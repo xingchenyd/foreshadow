@@ -1,0 +1,613 @@
+import * as crypto from 'node:crypto';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import {
+  DirEntryInfo,
+  GrepMatch,
+  GrepSearchResult,
+  ListDirResult,
+  ReadFileResult,
+} from '../types.js';
+import { PathGuard } from '../utils/path-guard.js';
+
+const IGNORED_SCAN_DIRS = new Set([
+  '.git',
+  'node_modules',
+  '.venv',
+  'venv',
+  'dist',
+  'dist-test',
+  '.next',
+  'coverage',
+  '__pycache__',
+]);
+
+export interface NormalizedReadOp {
+  kind: 'read_file';
+  canonicalPath: string;
+  absPath: string;
+  startLine: number;
+  endLine: number; // Infinity for unbounded wide read
+}
+
+export interface WideReadMaterial {
+  canonicalPath: string;
+  absPath: string;
+  startLine: number;
+  endLine: number; // Clamped or Infinity
+  segmentsSlice: string[];
+  totalLines: number;
+  lineEnding: 'LF' | 'CRLF' | 'MIXED';
+  mtimeMs: number;
+  size: number;
+  sha256: string;
+}
+
+export interface NormalizedListDirOp {
+  kind: 'list_dir';
+  canonicalDir: string;
+  absDir: string;
+  maxDepth: number;
+}
+
+export interface NormalizedGrepOp {
+  kind: 'grep_search';
+  canonicalDir: string;
+  absDir: string;
+  pattern: string;
+  isRegex: boolean;
+  caseSensitive: boolean;
+  includeGlob?: string;
+  maxResults: number;
+}
+
+/**
+ * Splits a string into line segments while preserving every original `\r\n` and `\n` terminator
+ * so `segments.join('') === rawContent` holds byte-for-byte for all strings.
+ */
+export function partitionPreservingLineEndings(rawContent: string): {
+  segments: string[];
+  lineEnding: 'LF' | 'CRLF' | 'MIXED';
+} {
+  if (rawContent.length === 0) {
+    return { segments: [], lineEnding: 'LF' };
+  }
+
+  const matches = rawContent.match(/[^\n]*\n|[^\n]+/g);
+  const segments = matches ?? [];
+
+  let crlfCount = 0;
+  let bareLfCount = 0;
+  for (const seg of segments) {
+    if (seg.endsWith('\r\n')) {
+      crlfCount++;
+    } else if (seg.endsWith('\n')) {
+      bareLfCount++;
+    }
+  }
+
+  let lineEnding: 'LF' | 'CRLF' | 'MIXED' = 'LF';
+  if (crlfCount > 0 && bareLfCount === 0) {
+    lineEnding = 'CRLF';
+  } else if (crlfCount > 0 && bareLfCount > 0) {
+    lineEnding = 'MIXED';
+  }
+
+  return { segments, lineEnding };
+}
+
+export function subsumesRead(
+  wide: Pick<NormalizedReadOp, 'canonicalPath' | 'startLine' | 'endLine'>,
+  narrow: Pick<NormalizedReadOp, 'canonicalPath' | 'startLine' | 'endLine'>
+): boolean {
+  return (
+    wide.canonicalPath === narrow.canonicalPath &&
+    wide.startLine <= narrow.startLine &&
+    wide.endLine >= narrow.endLine
+  );
+}
+
+export async function executeReadMaterial(
+  op: NormalizedReadOp
+): Promise<WideReadMaterial> {
+  const [rawBuffer, stat] = await Promise.all([
+    fs.promises.readFile(op.absPath),
+    fs.promises.stat(op.absPath),
+  ]);
+  const sha256 = crypto.createHash('sha256').update(rawBuffer).digest('hex');
+  const rawContent = rawBuffer.toString('utf8');
+  const { segments, lineEnding } = partitionPreservingLineEndings(rawContent);
+  const totalLines = segments.length;
+
+  const sliceStartIdx = Math.max(0, op.startLine - 1);
+  const sliceEndIdx = Number.isFinite(op.endLine)
+    ? Math.min(totalLines, op.endLine)
+    : totalLines;
+  const segmentsSlice =
+    sliceStartIdx < totalLines ? segments.slice(sliceStartIdx, sliceEndIdx) : [];
+
+  return {
+    canonicalPath: op.canonicalPath,
+    absPath: op.absPath,
+    startLine: op.startLine,
+    endLine: op.endLine,
+    segmentsSlice,
+    totalLines,
+    lineEnding,
+    mtimeMs: stat.mtimeMs,
+    size: stat.size,
+    sha256,
+  };
+}
+
+export function projectReadFile(
+  wide: WideReadMaterial,
+  narrow: Pick<NormalizedReadOp, 'canonicalPath' | 'startLine' | 'endLine'>
+): ReadFileResult {
+  const totalLines = wide.totalLines;
+  if (totalLines === 0) {
+    return {
+      path: narrow.canonicalPath,
+      content: '',
+      startLine: 0,
+      endLine: 0,
+      totalLines: 0,
+      byteLength: 0,
+      lineEnding: wide.lineEnding,
+    };
+  }
+
+  const reqStart = Math.max(1, Math.floor(narrow.startLine));
+  if (reqStart > totalLines) {
+    return {
+      path: narrow.canonicalPath,
+      content: '',
+      startLine: totalLines + 1,
+      endLine: totalLines,
+      totalLines,
+      byteLength: 0,
+      lineEnding: wide.lineEnding,
+    };
+  }
+
+  const clampedEnd = Number.isFinite(narrow.endLine)
+    ? Math.min(totalLines, Math.max(reqStart, Math.floor(narrow.endLine)))
+    : totalLines;
+
+  const offsetStart = reqStart - wide.startLine;
+  const offsetEnd = clampedEnd - wide.startLine + 1;
+  const content = wide.segmentsSlice.slice(offsetStart, offsetEnd).join('');
+
+  return {
+    path: narrow.canonicalPath,
+    content,
+    startLine: reqStart,
+    endLine: clampedEnd,
+    totalLines,
+    byteLength: Buffer.byteLength(content, 'utf8'),
+    lineEnding: wide.lineEnding,
+  };
+}
+
+/**
+ * Returns relative directory depth if `childDir` is equal to or strictly inside `parentDir`,
+ * or `-1` if `childDir` is not inside `parentDir`.
+ */
+export function computeSubdirDepth(parentDir: string, childDir: string): {
+  isInside: boolean;
+  subPrefix: string;
+  depthDelta: number;
+} {
+  if (parentDir === childDir) {
+    return { isInside: true, subPrefix: '', depthDelta: 0 };
+  }
+  if (parentDir === '') {
+    const parts = childDir.split('/').filter(Boolean);
+    return {
+      isInside: true,
+      subPrefix: `${childDir}/`,
+      depthDelta: parts.length,
+    };
+  }
+  if (childDir.startsWith(`${parentDir}/`)) {
+    const rel = childDir.slice(parentDir.length + 1);
+    const parts = rel.split('/').filter(Boolean);
+    return {
+      isInside: true,
+      subPrefix: `${rel}/`,
+      depthDelta: parts.length,
+    };
+  }
+  return { isInside: false, subPrefix: '', depthDelta: -1 };
+}
+
+export function subsumesListDir(
+  wideOp: NormalizedListDirOp,
+  wideResult: ListDirResult,
+  narrowOp: NormalizedListDirOp
+): boolean {
+  if (wideResult.isTruncated) {
+    return false;
+  }
+  const rel = computeSubdirDepth(wideOp.canonicalDir, narrowOp.canonicalDir);
+  if (!rel.isInside) {
+    return false;
+  }
+  return wideOp.maxDepth >= rel.depthDelta + narrowOp.maxDepth;
+}
+
+export async function executeDirectListDir(
+  op: NormalizedListDirOp
+): Promise<ListDirResult> {
+  const entries: DirEntryInfo[] = [];
+
+  async function walk(currentAbs: string, currentRel: string, depth: number): Promise<void> {
+    if (depth > op.maxDepth) return;
+    const dirents = await fs.promises.readdir(currentAbs, { withFileTypes: true });
+
+    for (const d of dirents) {
+      if (d.name.startsWith('.foreshadow') || IGNORED_SCAN_DIRS.has(d.name)) {
+        continue;
+      }
+      if (d.isSymbolicLink()) {
+        continue;
+      }
+      const entryAbs = path.join(currentAbs, d.name);
+      const entryRel = currentRel === '' ? d.name : `${currentRel}/${d.name}`;
+
+      if (d.isDirectory()) {
+        entries.push({
+          name: d.name,
+          relativePath: entryRel,
+          type: 'directory',
+          size: 0,
+          depth,
+        });
+        if (depth < op.maxDepth) {
+          await walk(entryAbs, entryRel, depth + 1);
+        }
+      } else if (d.isFile()) {
+        const st = await fs.promises.stat(entryAbs);
+        entries.push({
+          name: d.name,
+          relativePath: entryRel,
+          type: 'file',
+          size: st.size,
+          depth,
+        });
+      }
+    }
+  }
+
+  await walk(op.absDir, '', 1);
+  entries.sort((a, b) =>
+    a.relativePath < b.relativePath ? -1 : a.relativePath > b.relativePath ? 1 : 0
+  );
+
+  return {
+    path: op.canonicalDir,
+    maxDepth: op.maxDepth,
+    entries,
+    isTruncated: false,
+  };
+}
+
+export function projectListDir(
+  wideOp: NormalizedListDirOp,
+  wideResult: ListDirResult,
+  narrowOp: NormalizedListDirOp
+): ListDirResult {
+  const rel = computeSubdirDepth(wideOp.canonicalDir, narrowOp.canonicalDir);
+  const projected: DirEntryInfo[] = [];
+
+  for (const entry of wideResult.entries) {
+    if (rel.subPrefix !== '' && !entry.relativePath.startsWith(rel.subPrefix)) {
+      continue;
+    }
+    const rebasedRel =
+      rel.subPrefix === ''
+        ? entry.relativePath
+        : entry.relativePath.slice(rel.subPrefix.length);
+    if (rebasedRel === '') {
+      continue;
+    }
+    const rebasedDepth = entry.depth - rel.depthDelta;
+    if (rebasedDepth >= 1 && rebasedDepth <= narrowOp.maxDepth) {
+      projected.push({
+        name: entry.name,
+        relativePath: rebasedRel,
+        type: entry.type,
+        size: entry.size,
+        depth: rebasedDepth,
+      });
+    }
+  }
+
+  projected.sort((a, b) =>
+    a.relativePath < b.relativePath ? -1 : a.relativePath > b.relativePath ? 1 : 0
+  );
+
+  return {
+    path: narrowOp.canonicalDir,
+    maxDepth: narrowOp.maxDepth,
+    entries: projected,
+    isTruncated: false,
+  };
+}
+
+export function compileGlobMatcher(globPattern?: string): ((canonicalFile: string) => boolean) | null {
+  if (!globPattern || globPattern === '*' || globPattern === '**' || globPattern === '**/*') {
+    return null;
+  }
+  const normalized = globPattern.trim().replace(/\\/g, '/');
+  const matchBasenameOnly = !normalized.includes('/');
+
+  // Expand simple `{a,b}` alternation and glob tokens `*`, `**`, `?`
+  let regexSrc = '';
+  for (let i = 0; i < normalized.length; i++) {
+    const ch = normalized[i];
+    if (ch === '*') {
+      if (normalized[i + 1] === '*') {
+        if (normalized[i + 2] === '/') {
+          regexSrc += '(?:.+/)?';
+          i += 2;
+        } else {
+          regexSrc += '.*';
+          i += 1;
+        }
+      } else {
+        regexSrc += '[^/]*';
+      }
+    } else if (ch === '?') {
+      regexSrc += '[^/]';
+    } else if (ch === '{') {
+      const closeIdx = normalized.indexOf('}', i);
+      if (closeIdx !== -1) {
+        const options = normalized
+          .slice(i + 1, closeIdx)
+          .split(',')
+          .map((s) => s.replace(/[.+^$()|[\]\\]/g, '\\$&'));
+        regexSrc += `(?:${options.join('|')})`;
+        i = closeIdx;
+      } else {
+        regexSrc += '\\{';
+      }
+    } else if ('.+^$()|[]\\'.includes(ch)) {
+      regexSrc += `\\${ch}`;
+    } else {
+      regexSrc += ch;
+    }
+  }
+
+  const compiled = new RegExp(`^${regexSrc}$`);
+  return (canonicalFile: string): boolean => {
+    const target = matchBasenameOnly
+      ? path.posix.basename(canonicalFile)
+      : canonicalFile;
+    return compiled.test(target);
+  };
+}
+
+export function findLineMatchColumn(
+  lineText: string,
+  pattern: string,
+  isRegex: boolean,
+  caseSensitive: boolean
+): number {
+  if (pattern.length === 0) return 1;
+  if (isRegex) {
+    const flags = caseSensitive ? '' : 'i';
+    const re = new RegExp(pattern, flags);
+    const m = re.exec(lineText);
+    return m ? m.index + 1 : -1;
+  }
+  if (caseSensitive) {
+    const idx = lineText.indexOf(pattern);
+    return idx === -1 ? -1 : idx + 1;
+  }
+  const idx = lineText.toLowerCase().indexOf(pattern.toLowerCase());
+  return idx === -1 ? -1 : idx + 1;
+}
+
+export function subsumesGrep(
+  wideOp: NormalizedGrepOp,
+  wideResult: GrepSearchResult,
+  narrowOp: NormalizedGrepOp
+): boolean {
+  // SWAN Soundness Condition 1: A truncated wide grep cannot guarantee completeness
+  if (wideResult.isTruncated) {
+    return false;
+  }
+
+  // Condition 2: Narrow directory must lie inside wide directory
+  const dirRel = computeSubdirDepth(wideOp.canonicalDir, narrowOp.canonicalDir);
+  if (!dirRel.isInside) {
+    return false;
+  }
+
+  // Condition 3: Wide glob must be unconstrained or identical to narrow glob
+  const wideUnconstrainedGlob =
+    !wideOp.includeGlob ||
+    wideOp.includeGlob === '*' ||
+    wideOp.includeGlob === '**' ||
+    wideOp.includeGlob === '**/*';
+  if (!wideUnconstrainedGlob && wideOp.includeGlob !== narrowOp.includeGlob) {
+    return false;
+  }
+
+  // Condition 4: Pattern predicate implication (narrow match => wide match)
+  if (!wideOp.isRegex && !narrowOp.isRegex) {
+    if (wideOp.caseSensitive && !narrowOp.caseSensitive) {
+      return false;
+    }
+    if (wideOp.caseSensitive) {
+      return narrowOp.pattern.includes(wideOp.pattern);
+    }
+    return narrowOp.pattern.toLowerCase().includes(wideOp.pattern.toLowerCase());
+  }
+
+  if (wideOp.isRegex && narrowOp.isRegex) {
+    if (wideOp.pattern !== narrowOp.pattern) {
+      return false;
+    }
+    return !wideOp.caseSensitive || narrowOp.caseSensitive;
+  }
+
+  return false;
+}
+
+export async function executeDirectGrepSearch(
+  op: NormalizedGrepOp,
+  pathGuard: PathGuard
+): Promise<GrepSearchResult> {
+  const candidateFiles: Array<{ canonicalRel: string; absPath: string }> = [];
+  const globMatcher = compileGlobMatcher(op.includeGlob);
+
+  async function collectFiles(dirAbs: string): Promise<void> {
+    const st = await fs.promises.stat(dirAbs);
+    if (st.isFile()) {
+      const rel = pathGuard.resolve(dirAbs).canonicalRel;
+      if (!globMatcher || globMatcher(rel)) {
+        candidateFiles.push({ canonicalRel: rel, absPath: dirAbs });
+      }
+      return;
+    }
+
+    const dirents = await fs.promises.readdir(dirAbs, { withFileTypes: true });
+    for (const d of dirents) {
+      if (d.name.startsWith('.foreshadow') || IGNORED_SCAN_DIRS.has(d.name)) {
+        continue;
+      }
+      if (d.isSymbolicLink()) continue;
+      const fullAbs = path.join(dirAbs, d.name);
+      if (d.isDirectory()) {
+        await collectFiles(fullAbs);
+      } else if (d.isFile()) {
+        const rel = path
+          .relative(pathGuard.rootAbs, fullAbs)
+          .split(path.sep)
+          .join('/');
+        if (!globMatcher || globMatcher(rel)) {
+          candidateFiles.push({ canonicalRel: rel, absPath: fullAbs });
+        }
+      }
+    }
+  }
+
+  await collectFiles(op.absDir);
+  candidateFiles.sort((a, b) =>
+    a.canonicalRel < b.canonicalRel ? -1 : a.canonicalRel > b.canonicalRel ? 1 : 0
+  );
+
+  const allMatches: GrepMatch[] = [];
+
+  for (const file of candidateFiles) {
+    let buf: Buffer;
+    try {
+      buf = await fs.promises.readFile(file.absPath);
+    } catch {
+      continue;
+    }
+    // Skip binary files containing null bytes in first 1KB
+    const probeLen = Math.min(buf.length, 1024);
+    let isBinary = false;
+    for (let i = 0; i < probeLen; i++) {
+      if (buf[i] === 0) {
+        isBinary = true;
+        break;
+      }
+    }
+    if (isBinary) continue;
+
+    const text = buf.toString('utf8');
+    const { segments } = partitionPreservingLineEndings(text);
+    for (let idx = 0; idx < segments.length; idx++) {
+      const cleanLine = segments[idx].replace(/\r?\n$/, '');
+      const col = findLineMatchColumn(
+        cleanLine,
+        op.pattern,
+        op.isRegex,
+        op.caseSensitive
+      );
+      if (col !== -1) {
+        allMatches.push({
+          file: file.canonicalRel,
+          lineNumber: idx + 1,
+          column: col,
+          lineText: cleanLine,
+        });
+      }
+    }
+  }
+
+  const totalMatches = allMatches.length;
+  const isTruncated = totalMatches > op.maxResults;
+  const matches = isTruncated ? allMatches.slice(0, op.maxResults) : allMatches;
+
+  return {
+    pattern: op.pattern,
+    path: op.canonicalDir,
+    isRegex: op.isRegex,
+    caseSensitive: op.caseSensitive,
+    includeGlob: op.includeGlob,
+    matches,
+    totalMatches,
+    isTruncated,
+  };
+}
+
+export function projectGrepSearch(
+  wideResult: GrepSearchResult,
+  narrowOp: NormalizedGrepOp
+): GrepSearchResult {
+  const globMatcher = compileGlobMatcher(narrowOp.includeGlob);
+  const filtered: GrepMatch[] = [];
+
+  for (const m of wideResult.matches) {
+    if (narrowOp.canonicalDir !== '') {
+      const inTargetDir =
+        m.file === narrowOp.canonicalDir ||
+        m.file.startsWith(`${narrowOp.canonicalDir}/`);
+      if (!inTargetDir) continue;
+    }
+    if (globMatcher && !globMatcher(m.file)) {
+      continue;
+    }
+    const col = findLineMatchColumn(
+      m.lineText,
+      narrowOp.pattern,
+      narrowOp.isRegex,
+      narrowOp.caseSensitive
+    );
+    if (col !== -1) {
+      filtered.push({
+        file: m.file,
+        lineNumber: m.lineNumber,
+        column: col,
+        lineText: m.lineText,
+      });
+    }
+  }
+
+  filtered.sort((a, b) => {
+    if (a.file !== b.file) {
+      return a.file < b.file ? -1 : 1;
+    }
+    return a.lineNumber - b.lineNumber;
+  });
+
+  const totalMatches = filtered.length;
+  const isTruncated = totalMatches > narrowOp.maxResults;
+  const matches = isTruncated ? filtered.slice(0, narrowOp.maxResults) : filtered;
+
+  return {
+    pattern: narrowOp.pattern,
+    path: narrowOp.canonicalDir,
+    isRegex: narrowOp.isRegex,
+    caseSensitive: narrowOp.caseSensitive,
+    includeGlob: narrowOp.includeGlob,
+    matches,
+    totalMatches,
+    isTruncated,
+  };
+}

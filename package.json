@@ -1,0 +1,49 @@
+{
+  "name": "foreshadow",
+  "version": "1.0.0",
+  "description": "Thinking-stream speculative tool execution (SWAN wide-prefetch) & Copy-on-Write shadow dry-run runtime for AI coding agents",
+  "keywords": [
+    "ai-agents",
+    "coding-agent",
+    "speculative-execution",
+    "swan",
+    "mcp",
+    "copy-on-write",
+    "sandbox",
+    "deepseek",
+    "claude-code",
+    "sse-proxy"
+  ],
+  "homepage": "https://xingchenyd.github.io/foreshadow/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xingchenyd/foreshadow.git"
+  },
+  "license": "MIT",
+  "author": "xingchenyd",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "foreshadow": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "build:test": "tsc -p tsconfig.test.json",
+    "test": "npm run build && npm run build:test && node --test dist-test/tests",
+    "test:regression": "npm run build && npm run build:test && node --test dist-test/tests/regression.test.js",
+    "bench": "npm run build && node dist/cli.js bench"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2"
+  }
+}

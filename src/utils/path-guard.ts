@@ -1,0 +1,125 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+
+export class PathContainmentError extends Error {
+  public readonly code = 'ERR_PATH_CONTAINMENT';
+  public readonly attemptedPath: string;
+
+  constructor(attemptedPath: string, message?: string) {
+    super(
+      message ??
+        `Path "${attemptedPath}" escapes workspace containment boundary`
+    );
+    this.name = 'PathContainmentError';
+    this.attemptedPath = attemptedPath;
+  }
+}
+
+export interface ResolvedWorkspacePath {
+  /** Absolute native OS path for fs syscalls */
+  absPath: string;
+  /** Canonical POSIX workspace-relative path ("" for workspace root, "src/auth/jwt.ts" for files) */
+  canonicalRel: string;
+}
+
+/**
+ * Enforces strict workspace root containment and normalizes Windows/POSIX path separators
+ * into canonical forward-slash cache keys.
+ */
+export class PathGuard {
+  public readonly rootAbs: string;
+  public readonly rootReal: string;
+
+  constructor(workspaceRoot: string) {
+    this.rootAbs = path.resolve(workspaceRoot);
+    this.rootReal = fs.existsSync(this.rootAbs)
+      ? fs.realpathSync.native(this.rootAbs)
+      : this.rootAbs;
+  }
+
+  public resolve(inputPath: string = ''): ResolvedWorkspacePath {
+    if (typeof inputPath !== 'string') {
+      throw new PathContainmentError(String(inputPath), 'Path must be a string');
+    }
+    if (inputPath.includes('\0')) {
+      throw new PathContainmentError(inputPath, 'Null byte in path is forbidden');
+    }
+
+    const trimmed = inputPath.trim();
+    if (trimmed === '' || trimmed === '.' || trimmed === './' || trimmed === '.\\') {
+      return { absPath: this.rootAbs, canonicalRel: '' };
+    }
+
+    // Reject Windows drive-letter paths on non-Windows platforms (e.g. "C:\foo" on Linux)
+    if (process.platform !== 'win32' && /^[a-zA-Z]:[\\/]/.test(trimmed)) {
+      throw new PathContainmentError(
+        inputPath,
+        `Cross-drive path "${inputPath}" escapes workspace root`
+      );
+    }
+
+    // Normalize backslashes to forward slashes so "src\auth\jwt.ts" and "..\..\etc\passwd"
+    // resolve identically across both Windows and POSIX platforms.
+    const slashNormalized = trimmed.replace(/\\/g, '/');
+
+    // Reject UNC paths on all platforms unless workspace itself is UNC
+    if (slashNormalized.startsWith('//') && !this.rootAbs.startsWith('\\\\')) {
+      throw new PathContainmentError(inputPath, 'UNC network path is forbidden');
+    }
+
+    const absTarget = path.resolve(this.rootAbs, slashNormalized);
+    const relToRoot = path.relative(this.rootAbs, absTarget);
+
+    if (
+      relToRoot === '..' ||
+      relToRoot.startsWith(`..${path.sep}`) ||
+      relToRoot.startsWith('../') ||
+      path.isAbsolute(relToRoot)
+    ) {
+      throw new PathContainmentError(inputPath);
+    }
+
+    // Symlink / junction escape check against nearest existing ancestor
+    this.verifyRealAncestorContainment(absTarget, inputPath);
+
+    const canonicalRel =
+      relToRoot === ''
+        ? ''
+        : relToRoot
+            .split(path.sep)
+            .join('/')
+            .replace(/\/+$/, '');
+
+    return {
+      absPath: absTarget,
+      canonicalRel,
+    };
+  }
+
+  private verifyRealAncestorContainment(absTarget: string, rawInput: string): void {
+    let cursor = absTarget;
+    while (!fs.existsSync(cursor)) {
+      const parent = path.dirname(cursor);
+      if (parent === cursor) {
+        break;
+      }
+      cursor = parent;
+    }
+
+    if (fs.existsSync(cursor)) {
+      const realCursor = fs.realpathSync.native(cursor);
+      const relReal = path.relative(this.rootReal, realCursor);
+      if (
+        relReal === '..' ||
+        relReal.startsWith(`..${path.sep}`) ||
+        relReal.startsWith('../') ||
+        path.isAbsolute(relReal)
+      ) {
+        throw new PathContainmentError(
+          rawInput,
+          `Resolved realpath "${realCursor}" escapes workspace root "${this.rootReal}"`
+        );
+      }
+    }
+  }
+}
