@@ -1,0 +1,38 @@
+name: CI — Build, Test & Benchmark
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Node 22 (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install devDependencies
+        run: npm ci
+
+      - name: Typecheck & build runtime
+        run: npm run build
+
+      - name: Run full unit, integration & adversarial regression suites
+        run: npm test
+
+      - name: Run deterministic multi-turn benchmark
+        run: node dist/cli.js bench
