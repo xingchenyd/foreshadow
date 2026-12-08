@@ -72,8 +72,12 @@ export async function computeWorkspaceManifest(
             .split(path.sep)
             .join('/');
           const prev = previousManifest?.files.get(relPosix);
+          const outsideRacyWindow =
+            previousManifest !== undefined &&
+            Math.abs(previousManifest.computedAtMs - lstat.mtimeMs) > 50;
           if (
             prev &&
+            outsideRacyWindow &&
             prev.size === lstat.size &&
             prev.mtimeMs === lstat.mtimeMs
           ) {

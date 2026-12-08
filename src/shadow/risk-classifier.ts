@@ -119,7 +119,8 @@ const DESTRUCTIVE_RULES: readonly DestructiveRule[] = [
     reason: 'Destructive SQL DDL (`DROP` / `TRUNCATE`)',
   },
   {
-    pattern: /\b(?:fs\.(?:rmSync|rmdirSync|rm)|shutil\.rmtree)\b[^\r\n]*(?:recursive|src|\.)/i,
+    pattern:
+      /(?:\b(?:rmSync|rmdirSync|rmtree)\s*\(|\.\s*rm\s*\([^\r\n]*recursive)/i,
     reason: 'Programmatic recursive directory tree deletion',
   },
   {
@@ -186,7 +187,7 @@ export function shouldAirGapDependencyJunctions(
     return true;
   }
   // Also air-gap if command mutates package directories or runs recursive removal utilities
-  return /\b(?:npm\s+(?:install|i|ci|uninstall|prune)|pnpm\s+(?:add|install)|yarn\s+(?:add|install)|pip\s+install|rm\b|rmdir\b|del\b|unlink\b)\b/i.test(
+  return /\b(?:npm\s+(?:install|i|ci|uninstall|prune)|pnpm\s+(?:add|install)|yarn\s+(?:add|install)|pip\s+install|rm\b|rmdir\b|rmSync\b|rmdirSync\b|rmtree\b|Remove-Item\b|del\b|unlink\b)\b/i.test(
     command
   );
 }

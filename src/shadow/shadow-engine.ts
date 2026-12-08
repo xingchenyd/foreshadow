@@ -179,6 +179,10 @@ export class ShadowEngine {
     return active;
   }
 
+  public invalidateHostManifestCache(): void {
+    this.lastHostManifest = undefined;
+  }
+
   public async computeHostManifest(): Promise<WorkspaceManifest> {
     const manifest = await computeWorkspaceManifest(
       this.pathGuard.rootAbs,
@@ -550,6 +554,7 @@ export class ShadowEngine {
     session.disposed = true;
     session.receipt.commitSafety.status = 'COMMITTED';
     this.shadowCommitsSucceeded++;
+    this.invalidateHostManifestCache();
     await disposeShadowDirectory(session.shadowRootAbs, session.junctionAbsPaths);
 
     if (this.onWorkspaceCommitted) {

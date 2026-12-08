@@ -200,6 +200,7 @@ export class ForeshadowRuntime {
     await fs.promises.rename(tmpPath, resolved.absPath);
 
     const newGen = this.lattice.invalidateOnMutation([resolved.canonicalRel]);
+    this.shadow.invalidateHostManifestCache();
     this.speculator.onGenerationAdvanced();
     this.trie.upsertFile(resolved.canonicalRel, content);
     this.markov.observe('write_file');

@@ -417,7 +417,7 @@ export class ForeshadowMcpServer {
       case 'rollback_shadow': {
         if (typeof args.shadowId !== 'string') {
           throw new Error(
-            'rollback_shadow requires string parameter "rollback_shadow"'
+            'rollback_shadow requires string parameter "shadowId"'
           );
         }
         return this.runtime.rollbackShadow(args.shadowId);

@@ -229,14 +229,16 @@ export class SwanContainmentLattice {
   ): Promise<ResolvedToolEnvelope<ReadFileResult>> {
     const t0 = performance.now();
     const resolvedPath = this.pathGuard.resolve(req.path);
+    const normStart =
+      req.startLine !== undefined ? Math.max(1, Math.floor(req.startLine)) : 1;
     const normOp: NormalizedReadOp = {
       kind: 'read_file',
       canonicalPath: resolvedPath.canonicalRel,
       absPath: resolvedPath.absPath,
-      startLine: req.startLine !== undefined ? Math.max(1, Math.floor(req.startLine)) : 1,
+      startLine: normStart,
       endLine:
         req.endLine !== undefined && Number.isFinite(req.endLine)
-          ? Math.max(1, Math.floor(req.endLine))
+          ? Math.max(normStart, Math.floor(req.endLine))
           : Number.POSITIVE_INFINITY,
     };
 
@@ -287,6 +289,8 @@ export class SwanContainmentLattice {
             generation: this.workspaceGeneration,
           };
         }
+        // Task was invalidated mid-flight by a concurrent write_file: re-resolve at new generation!
+        return this.resolveReadFile(req, isSpeculativePrefetch);
       }
     }
 
@@ -725,7 +729,10 @@ export class SwanContainmentLattice {
       if (stat.size !== material.size) {
         return false;
       }
-      if (stat.mtimeMs === material.mtimeMs) {
+      // Racy-Git window guard: if file mtime is >50ms older than current wall clock and matches cached mtimeMs,
+      // trust stat without re-hashing; within the 50ms racy window, verify SHA-256 directly.
+      const outsideRacyWindow = Math.abs(Date.now() - stat.mtimeMs) > 50;
+      if (outsideRacyWindow && stat.mtimeMs === material.mtimeMs) {
         return true;
       }
       const buf = await fs.promises.readFile(material.absPath);
