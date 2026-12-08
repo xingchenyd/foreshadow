@@ -1,0 +1,281 @@
+import assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { performance } from 'node:perf_hooks';
+import { describe, it } from 'node:test';
+import {
+  executeDirectGrepSearch,
+  executeDirectListDir,
+  executeReadMaterial,
+  PathGuard,
+  projectReadFile,
+  SwanContainmentLattice,
+} from '../src/index.js';
+
+async function withTempWorkspace(
+  fn: (dir: string) => Promise<void>
+): Promise<void> {
+  const dir = await fs.promises.mkdtemp(
+    path.join(os.tmpdir(), 'foreshadow-contain-')
+  );
+  try {
+    await fn(dir);
+  } finally {
+    await fs.promises.rm(dir, { recursive: true, force: true });
+  }
+}
+
+describe('Pillar 2: SWAN Containment Lattice, Lossless Projections & In-Flight Coalescer', () => {
+  it('proves byte-for-byte equivalence of read_file narrow projections vs direct uncached execution', async () => {
+    await withTempWorkspace(async (ws) => {
+      const lfLines = Array.from(
+        { length: 60 },
+        (_, i) => `Line ${i + 1}: const alpha_${i + 1} = "λ-${i + 1}";`
+      ).join('\n') + '\n';
+      const crlfLines = Array.from(
+        { length: 40 },
+        (_, i) => `WinLine ${i + 1}: export const beta_${i + 1} = ${i};`
+      ).join('\r\n'); // Intentionally no trailing CRLF on final line
+
+      await fs.promises.writeFile(path.join(ws, 'lf.ts'), lfLines, 'utf8');
+      await fs.promises.writeFile(path.join(ws, 'crlf.ts'), crlfLines, 'utf8');
+      await fs.promises.writeFile(path.join(ws, 'empty.ts'), '', 'utf8');
+
+      const guard = new PathGuard(ws);
+      const lattice = new SwanContainmentLattice(guard);
+
+      await lattice.prefetchWideRead('lf.ts');
+      await lattice.prefetchWideRead('crlf.ts');
+      await lattice.prefetchWideRead('empty.ts');
+
+      const slicesToVerify: Array<[string, number, number]> = [
+        ['lf.ts', 1, 1],
+        ['lf.ts', 1, 15],
+        ['lf.ts', 18, 42],
+        ['lf.ts', 55, 999],
+        ['crlf.ts', 1, 10],
+        ['crlf.ts', 11, 39],
+        ['crlf.ts', 35, 40],
+        ['empty.ts', 1, 10],
+      ];
+
+      for (const [file, startLine, endLine] of slicesToVerify) {
+        const projected = await lattice.resolveReadFile({
+          kind: 'read_file',
+          path: file,
+          startLine,
+          endLine,
+        });
+        assert.equal(projected.source, 'swan_completed_hit');
+
+        const directMat = await executeReadMaterial({
+          kind: 'read_file',
+          canonicalPath: file,
+          absPath: path.join(ws, file),
+          startLine,
+          endLine,
+        });
+        const directRes = projectReadFile(directMat, {
+          canonicalPath: file,
+          startLine,
+          endLine,
+        });
+
+        assert.deepEqual(projected.result, directRes);
+      }
+    });
+  });
+
+  it('proves byte-for-byte equivalence of list_dir subtree & depth projections', async () => {
+    await withTempWorkspace(async (ws) => {
+      await fs.promises.mkdir(path.join(ws, 'src', 'auth', 'providers'), {
+        recursive: true,
+      });
+      await fs.promises.mkdir(path.join(ws, 'src', 'db'), { recursive: true });
+      await fs.promises.writeFile(path.join(ws, 'package.json'), '{}', 'utf8');
+      await fs.promises.writeFile(path.join(ws, 'src', 'index.ts'), 'export {};\n', 'utf8');
+      await fs.promises.writeFile(path.join(ws, 'src', 'auth', 'jwt.ts'), 'export const x = 1;\n', 'utf8');
+      await fs.promises.writeFile(
+        path.join(ws, 'src', 'auth', 'providers', 'oauth.ts'),
+        'export const oauth = true;\n',
+        'utf8'
+      );
+      await fs.promises.writeFile(path.join(ws, 'src', 'db', 'pool.ts'), 'export const pool = 1;\n', 'utf8');
+
+      const guard = new PathGuard(ws);
+      const lattice = new SwanContainmentLattice(guard);
+
+      // Wide root directory tree prefetch
+      await lattice.prefetchWideListDir('', 8);
+
+      const queries: Array<[string, number]> = [
+        ['', 1],
+        ['src', 1],
+        ['src', 2],
+        ['src/auth', 2],
+      ];
+
+      for (const [subDir, maxDepth] of queries) {
+        const projected = await lattice.resolveListDir({
+          kind: 'list_dir',
+          path: subDir,
+          maxDepth,
+        });
+        assert.equal(projected.source, 'swan_completed_hit');
+
+        const resolved = guard.resolve(subDir);
+        const direct = await executeDirectListDir({
+          kind: 'list_dir',
+          canonicalDir: resolved.canonicalRel,
+          absDir: resolved.absPath,
+          maxDepth,
+        });
+
+        assert.deepEqual(projected.result, direct);
+      }
+    });
+  });
+
+  it('proves byte-for-byte equivalence of grep_search projections and refuses truncated wide greps', async () => {
+    await withTempWorkspace(async (ws) => {
+      await fs.promises.mkdir(path.join(ws, 'src', 'auth'), { recursive: true });
+      await fs.promises.mkdir(path.join(ws, 'src', 'notes'), { recursive: true });
+
+      await fs.promises.writeFile(
+        path.join(ws, 'src', 'auth', 'jwt.ts'),
+        [
+          'export function verifySignature(token: string) {',
+          '  return verifyInternal(token);',
+          '}',
+          'function verifyInternal(t: string) { return t.length > 2; }',
+          'export const VERIFY_VERSION = 2;',
+        ].join('\n'),
+        'utf8'
+      );
+      await fs.promises.writeFile(
+        path.join(ws, 'src', 'auth', 'readme.md'),
+        'Documentation for verifySignature helper.\n',
+        'utf8'
+      );
+      await fs.promises.writeFile(
+        path.join(ws, 'src', 'notes', 'todo.ts'),
+        '// TODO: verifySignature audit\n',
+        'utf8'
+      );
+
+      const guard = new PathGuard(ws);
+      const lattice = new SwanContainmentLattice(guard);
+
+      // Wide untruncated case-insensitive grep on stem "verify"
+      await lattice.prefetchWideGrep('verify', '', 5000);
+
+      const narrowReq = {
+        kind: 'grep_search' as const,
+        pattern: 'verifySignature',
+        path: 'src/auth',
+        caseSensitive: true,
+        includeGlob: '*.ts',
+        maxResults: 5,
+      };
+
+      const projected = await lattice.resolveGrepSearch(narrowReq);
+      assert.equal(projected.source, 'swan_completed_hit');
+
+      const direct = await executeDirectGrepSearch(
+        {
+          kind: 'grep_search',
+          canonicalDir: 'src/auth',
+          absDir: path.join(ws, 'src', 'auth'),
+          pattern: 'verifySignature',
+          isRegex: false,
+          caseSensitive: true,
+          includeGlob: '*.ts',
+          maxResults: 5,
+        },
+        guard
+      );
+
+      assert.deepEqual(projected.result, direct);
+
+      // Verify soundness guard: a truncated wide grep (maxResults=1) MUST NOT subsume a narrow grep
+      const latticeTrunc = new SwanContainmentLattice(guard);
+      await latticeTrunc.prefetchWideGrep('verify', '', 1);
+      const fallback = await latticeTrunc.resolveGrepSearch(narrowReq);
+      assert.equal(fallback.source, 'direct_execution');
+      assert.deepEqual(fallback.result, direct);
+    });
+  });
+
+  it('evicts stale entries on external out-of-band disk edits via stat/SHA-256 freshness check', async () => {
+    await withTempWorkspace(async (ws) => {
+      const target = path.join(ws, 'config.ts');
+      await fs.promises.writeFile(target, 'export const PORT = 3000;\n', 'utf8');
+
+      const lattice = new SwanContainmentLattice(new PathGuard(ws));
+      await lattice.prefetchWideRead('config.ts');
+
+      const hit1 = await lattice.resolveReadFile({
+        kind: 'read_file',
+        path: 'config.ts',
+        startLine: 1,
+        endLine: 1,
+      });
+      assert.equal(hit1.source, 'swan_completed_hit');
+      assert.match(hit1.result.content, /3000/);
+
+      // External editor modifies file directly on disk WITHOUT calling runtime.writeFile
+      await fs.promises.writeFile(target, 'export const PORT = 9090;\n', 'utf8');
+
+      const afterExternalEdit = await lattice.resolveReadFile({
+        kind: 'read_file',
+        path: 'config.ts',
+        startLine: 1,
+        endLine: 1,
+      });
+      assert.equal(afterExternalEdit.source, 'direct_execution');
+      assert.match(afterExternalEdit.result.content, /9090/);
+    });
+  });
+
+  it('coalesces narrow requests onto an in-flight wide read Promise without duplicate IO', async () => {
+    await withTempWorkspace(async (ws) => {
+      const content = Array.from({ length: 30 }, (_, i) => `line-${i + 1}`).join('\n');
+      await fs.promises.writeFile(path.join(ws, 'slow.ts'), content, 'utf8');
+
+      let diskReads = 0;
+      const lattice = new SwanContainmentLattice(new PathGuard(ws), {
+        onUnderlyingExecution: async (kind) => {
+          if (kind === 'read_file') {
+            diskReads++;
+            await new Promise((r) => setTimeout(r, 120));
+          }
+        },
+      });
+
+      // Start wide prefetch at t=0 (will take ~120ms)
+      const widePromise = lattice.prefetchWideRead('slow.ts');
+      await new Promise((r) => setTimeout(r, 55));
+
+      // Arrive mid-flight at t=55ms with a narrow slice [5, 10]
+      const tNarrow = performance.now();
+      const narrowEnv = await lattice.resolveReadFile({
+        kind: 'read_file',
+        path: 'slow.ts',
+        startLine: 5,
+        endLine: 10,
+      });
+      const narrowWait = performance.now() - tNarrow;
+      await widePromise;
+
+      assert.equal(narrowEnv.source, 'swan_inflight_coalesced');
+      assert.equal(diskReads, 1);
+      assert.ok(
+        narrowWait < 105,
+        `Expected coalesced wait < 105ms, got ${narrowWait.toFixed(1)}ms`
+      );
+      assert.equal(narrowEnv.result.startLine, 5);
+      assert.equal(narrowEnv.result.endLine, 10);
+    });
+  });
+});

@@ -619,12 +619,11 @@ export class ShadowEngine {
     return new Promise((resolve) => {
       const startMs = performance.now();
       const isWin = process.platform === 'win32';
-      const shellCmd = isWin ? process.env.ComSpec || 'cmd.exe' : '/bin/sh';
-      const shellArgs = isWin ? ['/d', '/s', '/c', command] : ['-c', command];
 
-      const child = spawn(shellCmd, shellArgs, {
+      const child = spawn(command, {
         cwd: cwdAbs,
         env,
+        shell: true,
         detached: !isWin,
         windowsHide: true,
         stdio: ['ignore', 'pipe', 'pipe'],

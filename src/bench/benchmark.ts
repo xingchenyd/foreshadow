@@ -54,18 +54,16 @@ function runRawHostCommand(
   cwd: string
 ): Promise<{ exitCode: number | null; stdout: string; stderr: string }> {
   return new Promise((resolve) => {
-    const isWin = process.platform === 'win32';
-    const shell = isWin ? process.env.ComSpec || 'cmd.exe' : '/bin/sh';
-    const args = isWin ? ['/d', '/s', '/c', command] : ['-c', command];
     const env = { ...process.env };
     const nodeDir = path.dirname(process.execPath);
     const pathKey =
       Object.keys(env).find((k) => k.toUpperCase() === 'PATH') ?? 'PATH';
     env[pathKey] = `${nodeDir}${path.delimiter}${env[pathKey] ?? ''}`;
 
-    const child = spawn(shell, args, {
+    const child = spawn(command, {
       cwd,
       env,
+      shell: true,
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
