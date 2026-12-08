@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 460" width="1200" height="460" role="img" aria-label="DualPipe-Inspired Thinking-Stream Speculative Overlap Timeline">
+  <rect x="0" y="0" width="1200" height="460" rx="14" fill="#FFFFFF"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="458.5" rx="13.25" fill="none" stroke="#CBD5E1" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="34" y="36" fill="#0F172A" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="700">Figure 2 · Thinking-Stream Temporal Hiding (DualPipe-Style Reasoning &amp; I/O Overlap)</text>
+  <text x="34" y="56" fill="#64748B" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="11.5">Eliminating the reasoning-to-tool bubble by overlapping SSE token generation with Workspace-Trie wide prefetches &amp; CoW shadow runs</text>
+  <line x1="34" y1="70" x2="1166" y2="70" stroke="#E2E8F0" stroke-width="1"/>
+
+  <!-- Legend -->
+  <g transform="translate(650, 24)">
+    <rect x="0" y="0" width="13" height="13" rx="3" fill="#E2E8F0" stroke="#94A3B8"/>
+    <text x="19" y="11" fill="#334155" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5">LLM Reasoning</text>
+
+    <rect x="118" y="0" width="13" height="13" rx="3" fill="#4D6BFE"/>
+    <text x="137" y="11" fill="#334155" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5">SWAN Wide Prefetch</text>
+
+    <rect x="268" y="0" width="13" height="13" rx="3" fill="#10B981"/>
+    <text x="287" y="11" fill="#334155" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5">&lt;0.2ms Hit / Coalesce</text>
+
+    <rect x="424" y="0" width="13" height="13" rx="3" fill="#F43F5E"/>
+    <text x="443" y="11" fill="#334155" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5">Blocking / Hazard</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- LANE GROUP 1: TRADITIONAL SERIAL AGENT                                -->
+  <!-- ===================================================================== -->
+  <g transform="translate(34, 88)">
+    <rect x="0" y="0" width="1132" height="122" rx="10" fill="#F8FAFC" stroke="#E2E8F0"/>
+    <text x="18" y="24" fill="#334155" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">A. Traditional Serial Coding Agent — 504.62 ms Synchronous Tool Wait + Live Host Corruption Risk</text>
+
+    <!-- Lane Label -->
+    <text x="18" y="64" fill="#64748B" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="11" font-weight="600">LLM / Agent</text>
+    <text x="18" y="98" fill="#64748B" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="11" font-weight="600">Host Disk/CPU</text>
+
+    <!-- Serial Blocks -->
+    <!-- Think 1 -->
+    <rect x="122" y="44" width="235" height="30" rx="5" fill="#E2E8F0" stroke="#94A3B8"/>
+    <text x="239" y="63" text-anchor="middle" fill="#1E293B" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="11" font-weight="600">Stream &lt;think&gt; &quot;Check jwt.mjs...&quot;</text>
+    <rect x="122" y="80" width="235" height="26" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-dasharray="4 3"/>
+    <text x="239" y="97" text-anchor="middle" fill="#94A3B8" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.5">100% IDLE (Waiting for tool JSON)</text>
+
+    <!-- Blocking Read/Grep -->
+    <rect x="363" y="44" width="142" height="62" rx="5" fill="#FFE4E6" stroke="#F43F5E" stroke-width="1.2"/>
+    <text x="434" y="71" text-anchor="middle" fill="#BE123C" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="11" font-weight="700">BLOCKING I/O</text>
+    <text x="434" y="88" text-anchor="middle" fill="#E11D48" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10">list + grep + 3x read</text>
+    <text x="434" y="101" text-anchor="middle" fill="#BE123C" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="9.5" font-weight="700">(148.3 ms wait)</text>
+
+    <!-- Think 2 -->
+    <rect x="511" y="44" width="195" height="30" rx="5" fill="#E2E8F0" stroke="#94A3B8"/>
+    <text x="608" y="63" text-anchor="middle" fill="#1E293B" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="11" font-weight="600">Patch + &lt;think&gt; &quot;Run test&quot;</text>
+    <rect x="511" y="80" width="195" height="26" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-dasharray="4 3"/>
+    <text x="608" y="97" text-anchor="middle" fill="#94A3B8" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.5">100% IDLE</text>
+
+    <!-- Blocking Host Test -->
+    <rect x="712" y="44" width="195" height="62" rx="5" fill="#FFE4E6" stroke="#F43F5E" stroke-width="1.2"/>
+    <text x="809" y="71" text-anchor="middle" fill="#BE123C" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="11" font-weight="700">BLOCKING SUBPROCESS</text>
+    <text x="809" y="88" text-anchor="middle" fill="#E11D48" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10">node --test x2 (356.3 ms)</text>
+
+    <!-- Live Host rm -rf Hazard -->
+    <rect x="913" y="44" width="203" height="62" rx="5" fill="#F43F5E"/>
+    <text x="1014" y="71" text-anchor="middle" fill="#FFFFFF" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="11" font-weight="700">UNSAFE LIVE SHELL</text>
+    <text x="1014" y="89" text-anchor="middle" fill="#FFE4E6" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10">rm -rf wipes host src/auth!</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- LANE GROUP 2: FORESHADOW OVERLAPPED PIPELINE                          -->
+  <!-- ===================================================================== -->
+  <g transform="translate(34, 226)">
+    <rect x="0" y="0" width="1132" height="190" rx="10" fill="#F8FAFC" stroke="#4D6BFE" stroke-width="1.4"/>
+    <text x="18" y="25" fill="#0F172A" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">B. foreshadow Dual-Mode Pipeline — 56.15 ms Total Tool Wait (-88.87% / 8.99x) + 100% Host Merkle Preservation</text>
+
+    <!-- 3 Parallel Pipeline Lanes -->
+    <text x="18" y="64" fill="#334155" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.8" font-weight="600">1. SSE Wire-Tap</text>
+    <text x="18" y="108" fill="#4D6BFE" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.8" font-weight="700">2. SWAN Lattice</text>
+    <text x="18" y="152" fill="#059669" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.8" font-weight="700">3. CoW Shadow</text>
+
+    <!-- Turn 1 Overlapped -->
+    <rect x="122" y="45" width="235" height="30" rx="5" fill="#E2E8F0" stroke="#94A3B8"/>
+    <text x="239" y="64" text-anchor="middle" fill="#0F172A" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.8" font-weight="600">Stream &lt;think&gt; (0ms pass-through)</text>
+
+    <!-- Downward microtask tap arrow -->
+    <path d="M 168 75 L 168 89" stroke="#4D6BFE" stroke-width="1.6"/>
+    <rect x="138" y="89" width="219" height="30" rx="5" fill="#4D6BFE"/>
+    <text x="247" y="108" text-anchor="middle" fill="#FFFFFF" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="600">Trie Grounding -&gt; Wide Read/List/Grep</text>
+
+    <!-- Instant 3.47ms SWAN Projection -->
+    <rect x="362" y="45" width="76" height="74" rx="5" fill="#D1FAE5" stroke="#10B981" stroke-width="1.5"/>
+    <text x="400" y="75" text-anchor="middle" fill="#065F46" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="11" font-weight="700">Π(W, N)</text>
+    <text x="400" y="92" text-anchor="middle" fill="#047857" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10" font-weight="700">3.47 ms</text>
+    <text x="400" y="107" text-anchor="middle" fill="#059669" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="9.5">5/5 Hits!</text>
+
+    <!-- Write + Turn 2 Overlapped CoW Shadow Coalescing -->
+    <rect x="444" y="45" width="205" height="30" rx="5" fill="#E2E8F0" stroke="#94A3B8"/>
+    <text x="546" y="64" text-anchor="middle" fill="#0F172A" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="600">write(gen=2) + reasoning_content</text>
+
+    <path d="M 485 75 L 485 133" stroke="#4D6BFE" stroke-width="1.6" stroke-dasharray="3 2"/>
+    <rect x="466" y="133" width="234" height="32" rx="5" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1.4"/>
+    <text x="583" y="153" text-anchor="middle" fill="#1E3A8A" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">12.5ms CoW Snapshot + Pre-Run Test</text>
+
+    <!-- In-Flight Coalesce Block -->
+    <rect x="654" y="45" width="84" height="74" rx="5" fill="#D1FAE5" stroke="#10B981" stroke-width="1.5"/>
+    <text x="696" y="74" text-anchor="middle" fill="#065F46" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">COALESCE</text>
+    <text x="696" y="91" text-anchor="middle" fill="#047857" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10" font-weight="700">50.58 ms</text>
+    <text x="696" y="106" text-anchor="middle" fill="#059669" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="9">Attach W</text>
+
+    <!-- Turn 3 Merkle-Pinned Re-Verify Hit -->
+    <rect x="744" y="45" width="128" height="30" rx="5" fill="#E2E8F0" stroke="#94A3B8"/>
+    <text x="808" y="64" text-anchor="middle" fill="#0F172A" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.2" font-weight="600">thinking_delta T3</text>
+    <rect x="744" y="89" width="128" height="30" rx="5" fill="#4D6BFE"/>
+    <text x="808" y="108" text-anchor="middle" fill="#FFFFFF" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10" font-weight="600">Prefetch router.mjs</text>
+
+    <rect x="877" y="45" width="66" height="74" rx="5" fill="#D1FAE5" stroke="#10B981" stroke-width="1.5"/>
+    <text x="910" y="76" text-anchor="middle" fill="#065F46" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">2.10 ms</text>
+    <text x="910" y="94" text-anchor="middle" fill="#047857" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="9.5">2/2 Hits</text>
+
+    <!-- Turn 4 Air-Gapped Blast-Radius Interception -->
+    <rect x="950" y="45" width="166" height="120" rx="6" fill="#ECFDF5" stroke="#10B981" stroke-width="1.5"/>
+    <rect x="962" y="55" width="142" height="20" rx="4" fill="#FFE4E6" stroke="#F43F5E"/>
+    <text x="1033" y="69" text-anchor="middle" fill="#BE123C" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="9.5" font-weight="700">rm -rf Caught in CoW</text>
+    <text x="1033" y="95" text-anchor="middle" fill="#065F46" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">Air-Gap + 0-Trace</text>
+    <text x="1033" y="112" text-anchor="middle" fill="#065F46" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">Rollback (1.4 ms)</text>
+    <text x="1033" y="132" text-anchor="middle" fill="#047857" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="9.5">Host Merkle 100% Safe</text>
+    <text x="1033" y="149" text-anchor="middle" fill="#059669" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="9">SAVED 448.5 ms EARLIER!</text>
+  </g>
+
+  <!-- Time Axis Footer -->
+  <line x1="156" y1="434" x2="1140" y2="434" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="156" y="449" fill="#64748B" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.5">t = 0 ms (Turn 1 SSE Start)</text>
+  <text x="640" y="449" text-anchor="middle" fill="#4D6BFE" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">Wall-Clock Timeline  ---&gt;  448.47 ms Blocking Wait Eliminated</text>
+  <text x="1140" y="449" text-anchor="end" fill="#059669" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">Session Complete</text>
+</svg>

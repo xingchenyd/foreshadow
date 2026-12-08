@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-label="foreshadow Hero Architecture Banner">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#080B13"/>
+      <stop offset="55%" stop-color="#0B101D"/>
+      <stop offset="100%" stop-color="#0E1528"/>
+    </linearGradient>
+    <radialGradient id="cobaltGlow" cx="78%" cy="28%" r="46%">
+      <stop offset="0%" stop-color="#4D6BFE" stop-opacity="0.24"/>
+      <stop offset="65%" stop-color="#4D6BFE" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#4D6BFE" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lunarGlow" cx="18%" cy="15%" r="35%">
+      <stop offset="0%" stop-color="#94A3B8" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#94A3B8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="waveCobalt" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#4D6BFE" stop-opacity="0.05"/>
+      <stop offset="45%" stop-color="#4D6BFE" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0.75"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="380" rx="16" fill="url(#bgGrad)"/>
+  <rect x="0" y="0" width="1200" height="380" rx="16" fill="url(#cobaltGlow)"/>
+  <rect x="0" y="0" width="1200" height="380" rx="16" fill="url(#lunarGlow)"/>
+  <g><line x1="60" y1="0" x2="60" y2="380" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="120" y1="0" x2="120" y2="380" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="180" y1="0" x2="180" y2="380" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="240" y1="0" x2="240" y2="380" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="300" y1="0" x2="300" y2="380" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="360" y1="0" x2="360" y2="380" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="420" y1="0" x2="420" y2="380" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="480" y1="0" x2="480" y2="380" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="540" y1="0" x2="540" y2="380" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="600" y1="0" x2="600" y2="380" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="660" y1="0" x2="660" y2="380" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="720" y1="0" x2="720" y2="380" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="780" y1="0" x2="780" y2="380" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="840" y1="0" x2="840" y2="380" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="900" y1="0" x2="900" y2="380" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="960" y1="0" x2="960" y2="380" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="1020" y1="0" x2="1020" y2="380" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="1080" y1="0" x2="1080" y2="380" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="1140" y1="0" x2="1140" y2="380" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="0" y1="55" x2="1200" y2="55" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="0" y1="110" x2="1200" y2="110" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="0" y1="165" x2="1200" y2="165" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="0" y1="220" x2="1200" y2="220" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="0" y1="275" x2="1200" y2="275" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/><line x1="0" y1="330" x2="1200" y2="330" stroke="#1E293B" stroke-width="1" stroke-opacity="0.38"/></g>
+
+  <!-- Right-side Minimalist Orbital and Overlapped Dual-Wave Geometry -->
+  <g transform="translate(720, 26)">
+    <circle cx="285" cy="105" r="145" fill="none" stroke="#4D6BFE" stroke-opacity="0.16" stroke-width="1" stroke-dasharray="4 6"/>
+    <circle cx="285" cy="105" r="98" fill="none" stroke="#E2E8F0" stroke-opacity="0.12" stroke-width="1"/>
+    <path d="M 10 150 C 95 148, 130 58, 215 58 C 295 58, 330 132, 425 84" fill="none" stroke="url(#waveCobalt)" stroke-width="2.5"/>
+    <path d="M 10 174 C 105 170, 150 96, 238 96 C 315 96, 352 152, 425 118" fill="none" stroke="#10B981" stroke-opacity="0.45" stroke-width="1.8" stroke-dasharray="5 4"/>
+
+    <!-- Mini Telemetry Nodes on Wave -->
+    <g transform="translate(115, 72)">
+      <rect x="0" y="0" width="136" height="28" rx="6" fill="#131A2E" stroke="#4D6BFE" stroke-opacity="0.65"/>
+      <circle cx="14" cy="14" r="3.5" fill="#4D6BFE"/>
+      <text x="25" y="18" fill="#E2E8F0" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="600">SSE &lt;think&gt; Tap</text>
+    </g>
+    <g transform="translate(245, 114)">
+      <rect x="0" y="0" width="154" height="28" rx="6" fill="#0F1F24" stroke="#10B981" stroke-opacity="0.65"/>
+      <circle cx="14" cy="14" r="3.5" fill="#10B981"/>
+      <text x="25" y="18" fill="#D1FAE5" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="600">SWAN W ⊇ N (0.1ms)</text>
+    </g>
+    <g transform="translate(178, 162)">
+      <rect x="0" y="0" width="174" height="28" rx="6" fill="#13192B" stroke="#64748B" stroke-opacity="0.5"/>
+      <circle cx="14" cy="14" r="3.5" fill="#94A3B8"/>
+      <text x="25" y="18" fill="#CBD5E1" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.5">CoW Shadow + 5D Receipt</text>
+    </g>
+  </g>
+
+  <!-- Research Pill -->
+  <g transform="translate(56, 38)">
+    <rect x="0" y="0" width="448" height="28" rx="14" fill="#131B31" stroke="#4D6BFE" stroke-opacity="0.55" stroke-width="1"/>
+    <circle cx="16" cy="14" r="4" fill="#4D6BFE"/>
+    <text x="29" y="18" fill="#CBD5E1" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="11" font-weight="600" letter-spacing="0.6">SYSTEMS RUNTIME · SWAN (arXiv:2612.00940) · ZERO DEPS</text>
+  </g>
+
+  <!-- Brand and Core Thesis -->
+  <g transform="translate(56, 112)">
+    <text x="0" y="0" fill="#F8FAFC" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="48" font-weight="800" letter-spacing="-1.4">foreshadow</text>
+    <rect x="288" y="-31" width="66" height="24" rx="6" fill="#17203A" stroke="#4D6BFE" stroke-opacity="0.6"/>
+    <text x="321" y="-15" text-anchor="middle" fill="#93AAFD" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="11.5" font-weight="700">v1.0.0</text>
+
+    <text x="0" y="42" fill="#E2E8F0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="19.5" font-weight="600" letter-spacing="-0.2">
+      Thinking-Stream Speculative Tool Execution &amp; Copy-on-Write Shadow Dry-Run Runtime
+    </text>
+    <text x="0" y="72" fill="#94A3B8" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14.5">
+      Compatible with DeepSeek Harness (dsh), mu, Claude Code, Cline, OpenHands &amp; OpenAI / Anthropic / DeepSeek SSE Streams
+    </text>
+    <text x="0" y="98" fill="#64748B" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="12">
+      4-Format Split-Safe SSE Wire-Tap  ·  Workspace Symbol Trie  ·  In-Flight Coalescing  ·  Two-Phase SHA-256 MVCC Commit
+    </text>
+  </g>
+
+  <!-- 4 KPI Cards -->
+  
+    <g transform="translate(56, 252)">
+      <rect x="0" y="0" width="254" height="96" rx="10" fill="#101422" stroke="#242C42" stroke-width="1.2"/>
+      <rect x="0" y="0" width="254" height="3" rx="1.5" fill="#4D6BFE"/>
+      <text x="20" y="40" fill="#F8FAFC" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="27" font-weight="700" letter-spacing="-0.5">-88.87%</text>
+      <text x="20" y="63" fill="#94A3B8" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="0.9">BLOCKING TOOL WAIT</text>
+      <text x="20" y="81" fill="#64748B" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="11">504.62 ms  -&gt;  56.15 ms</text>
+    </g>
+    <g transform="translate(334, 252)">
+      <rect x="0" y="0" width="254" height="96" rx="10" fill="#101422" stroke="#242C42" stroke-width="1.2"/>
+      <rect x="0" y="0" width="254" height="3" rx="1.5" fill="#7C93FF"/>
+      <text x="20" y="40" fill="#F8FAFC" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="27" font-weight="700" letter-spacing="-0.5">8.99x</text>
+      <text x="20" y="63" fill="#94A3B8" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="0.9">END-TO-END SPEEDUP</text>
+      <text x="20" y="81" fill="#64748B" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="11">100% SWAN Lattice Hit Rate</text>
+    </g>
+    <g transform="translate(612, 252)">
+      <rect x="0" y="0" width="254" height="96" rx="10" fill="#101422" stroke="#242C42" stroke-width="1.2"/>
+      <rect x="0" y="0" width="254" height="3" rx="1.5" fill="#10B981"/>
+      <text x="20" y="40" fill="#F8FAFC" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="27" font-weight="700" letter-spacing="-0.5">12.55 ms</text>
+      <text x="20" y="63" fill="#94A3B8" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="0.9">HYBRID CoW SNAPSHOT</text>
+      <text x="20" y="81" fill="#64748B" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="11">FICLONE + Guarded Junctions</text>
+    </g>
+    <g transform="translate(890, 252)">
+      <rect x="0" y="0" width="254" height="96" rx="10" fill="#101422" stroke="#242C42" stroke-width="1.2"/>
+      <rect x="0" y="0" width="254" height="3" rx="1.5" fill="#34D399"/>
+      <text x="20" y="40" fill="#F8FAFC" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="27" font-weight="700" letter-spacing="-0.5">100.0%</text>
+      <text x="20" y="63" fill="#94A3B8" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="0.9">HOST MERKLE SAFETY</text>
+      <text x="20" y="81" fill="#64748B" font-family="'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace" font-size="11">2-Phase OCC · rm -rf Air-Gap</text>
+    </g>
+
+  <rect x="0.75" y="0.75" width="1198.5" height="378.5" rx="15.25" fill="none" stroke="#26304A" stroke-width="1.5"/>
+</svg>
