@@ -22,6 +22,18 @@ const IGNORED_SCAN_DIRS = new Set([
   '__pycache__',
 ]);
 
+function excludedFromScan(name: string): boolean {
+  return name.startsWith('.foreshadow') || IGNORED_SCAN_DIRS.has(name);
+}
+
+// An explicit scan can start inside a directory skipped by its ancestor.
+// Only inspect the suffix between the wide root and the requested target.
+function crossesExcludedPath(prefix: string): boolean {
+  return prefix.split('/').some(part =>
+    excludedFromScan(process.platform === 'win32' ? part.toLowerCase() : part)
+  );
+}
+
 export interface NormalizedReadOp {
   kind: 'read_file';
   canonicalPath: string;
@@ -230,10 +242,24 @@ export function subsumesListDir(
     return false;
   }
   const rel = computeSubdirDepth(wideOp.canonicalDir, narrowOp.canonicalDir);
-  if (!rel.isInside) {
+  if (!rel.isInside || crossesExcludedPath(rel.subPrefix)) {
     return false;
   }
   return wideOp.maxDepth >= rel.depthDelta + narrowOp.maxDepth;
+}
+
+// One queue per scan (or directory level). Never start one worker per file.
+async function forEachBounded<T>(
+  items: T[], limit: number, visit: (item: T, index: number) => Promise<void>
+): Promise<void> {
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const index = next++;
+      await visit(items[index], index);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
 }
 
 export async function executeDirectListDir(
@@ -245,37 +271,22 @@ export async function executeDirectListDir(
     if (depth > op.maxDepth) return;
     const dirents = await fs.promises.readdir(currentAbs, { withFileTypes: true });
 
+    const files = dirents.filter(d => d.isFile() && !excludedFromScan(d.name));
+    await forEachBounded(files, 16, async d => {
+      const st = await fs.promises.stat(path.join(currentAbs, d.name));
+      entries.push({
+        name: d.name,
+        relativePath: currentRel === '' ? d.name : currentRel + '/' + d.name,
+        type: 'file',
+        size: st.size,
+        depth,
+      });
+    });
     for (const d of dirents) {
-      if (d.name.startsWith('.foreshadow') || IGNORED_SCAN_DIRS.has(d.name)) {
-        continue;
-      }
-      if (d.isSymbolicLink()) {
-        continue;
-      }
-      const entryAbs = path.join(currentAbs, d.name);
-      const entryRel = currentRel === '' ? d.name : `${currentRel}/${d.name}`;
-
-      if (d.isDirectory()) {
-        entries.push({
-          name: d.name,
-          relativePath: entryRel,
-          type: 'directory',
-          size: 0,
-          depth,
-        });
-        if (depth < op.maxDepth) {
-          await walk(entryAbs, entryRel, depth + 1);
-        }
-      } else if (d.isFile()) {
-        const st = await fs.promises.stat(entryAbs);
-        entries.push({
-          name: d.name,
-          relativePath: entryRel,
-          type: 'file',
-          size: st.size,
-          depth,
-        });
-      }
+      if (!d.isDirectory() || excludedFromScan(d.name)) continue;
+      const relativePath = currentRel === '' ? d.name : currentRel + '/' + d.name;
+      entries.push({ name: d.name, relativePath, type: 'directory', size: 0, depth });
+      if (depth < op.maxDepth) await walk(path.join(currentAbs, d.name), relativePath, depth + 1);
     }
   }
 
@@ -421,7 +432,7 @@ export function subsumesGrep(
 
   // Condition 2: Narrow directory must lie inside wide directory
   const dirRel = computeSubdirDepth(wideOp.canonicalDir, narrowOp.canonicalDir);
-  if (!dirRel.isInside) {
+  if (!dirRel.isInside || crossesExcludedPath(dirRel.subPrefix)) {
     return false;
   }
 
@@ -475,7 +486,7 @@ export async function executeDirectGrepSearch(
 
     const dirents = await fs.promises.readdir(dirAbs, { withFileTypes: true });
     for (const d of dirents) {
-      if (d.name.startsWith('.foreshadow') || IGNORED_SCAN_DIRS.has(d.name)) {
+      if (excludedFromScan(d.name)) {
         continue;
       }
       if (d.isSymbolicLink()) continue;
@@ -499,27 +510,34 @@ export async function executeDirectGrepSearch(
     a.canonicalRel < b.canonicalRel ? -1 : a.canonicalRel > b.canonicalRel ? 1 : 0
   );
 
-  const allMatches: GrepMatch[] = [];
-
-  for (const file of candidateFiles) {
-    let buf: Buffer;
+  // Each worker owns one slot. Completion order cannot affect truncation or line order.
+  const byFile: GrepMatch[][] = candidateFiles.map(() => []);
+  const literal = op.caseSensitive ? op.pattern : op.pattern.toLowerCase();
+  await forEachBounded(candidateFiles, 8, async (file, index) => {
+    let text: string;
     try {
-      buf = await fs.promises.readFile(file.absPath);
-    } catch {
-      continue;
-    }
-    // Skip binary files containing null bytes in first 1KB
-    const probeLen = Math.min(buf.length, 1024);
-    let isBinary = false;
-    for (let i = 0; i < probeLen; i++) {
-      if (buf[i] === 0) {
-        isBinary = true;
-        break;
+      const fh = await fs.promises.open(file.absPath, 'r');
+      try {
+        const probe = Buffer.allocUnsafe(1024);
+        let used = 0;
+        while (used < probe.length) {
+          const { bytesRead } = await fh.read(probe, used, probe.length - used, used);
+          if (bytesRead === 0) break;
+          used += bytesRead;
+          if (probe.subarray(0, used).includes(0)) return;
+        }
+        // Positional reads above leave the file cursor at byte zero.
+        text = used < probe.length ? probe.toString('utf8', 0, used) : await fh.readFile('utf8');
+      } finally {
+        await fh.close();
       }
+    } catch {
+      return;
     }
-    if (isBinary) continue;
 
-    const text = buf.toString('utf8');
+    // A verbatim hit already passes the prefilter. Fold the whole file only on a miss.
+    if (!op.isRegex && !text.includes(op.pattern) &&
+        (op.caseSensitive || !text.toLowerCase().includes(literal))) return;
     const { segments } = partitionPreservingLineEndings(text);
     for (let idx = 0; idx < segments.length; idx++) {
       const cleanLine = segments[idx].replace(/\r?\n$/, '');
@@ -530,7 +548,7 @@ export async function executeDirectGrepSearch(
         op.caseSensitive
       );
       if (col !== -1) {
-        allMatches.push({
+        byFile[index].push({
           file: file.canonicalRel,
           lineNumber: idx + 1,
           column: col,
@@ -538,8 +556,9 @@ export async function executeDirectGrepSearch(
         });
       }
     }
-  }
+  });
 
+  const allMatches = byFile.flat();
   const totalMatches = allMatches.length;
   const isTruncated = totalMatches > op.maxResults;
   const matches = isTruncated ? allMatches.slice(0, op.maxResults) : allMatches;

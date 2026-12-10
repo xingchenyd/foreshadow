@@ -283,12 +283,12 @@ export class WorkspaceTrie {
       parsedLine = Number.parseInt(lineMatch[2], 10);
     }
 
-    const normalized = token.replace(/\\/g, '/').replace(/^\.\//, '');
+    let normalized = token.replace(/\\/g, '/').replace(/^\.\//, '');
 
-    // Reject path traversal probes immediately without touching disk
-    if (normalized.includes('..') || normalized.startsWith('/')) {
+    // Resolve absolute workspace references to the same keys used by the index.
+    if (normalized.includes('..') || normalized.startsWith('/') || /^[A-Za-z]:\//.test(normalized)) {
       try {
-        this.pathGuard.resolve(normalized);
+        normalized = this.pathGuard.resolve(normalized).canonicalRel;
       } catch (err) {
         if (err instanceof PathContainmentError) {
           this.bogusPreventedCount++;

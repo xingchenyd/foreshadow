@@ -386,85 +386,18 @@ export class SwanContainmentLattice {
       }
     }
 
-    // 2. Check In-Flight wide list_dir tasks
-    for (const task of this.inFlightLists.values()) {
-      if (task.invalidated) continue;
-      const candidateFakeResult: ListDirResult = {
-        path: task.op.canonicalDir,
-        maxDepth: task.op.maxDepth,
-        entries: [],
-        isTruncated: false,
-      };
-      if (subsumesListDir(task.op, candidateFakeResult, normOp)) {
-        const wideResult = await task.promise;
-        if (!task.invalidated && subsumesListDir(task.op, wideResult, normOp)) {
-          const projected = projectListDir(task.op, wideResult, normOp);
-          const waitMs = performance.now() - t0;
-          const saved = Math.max(0, task.executionDurationMs - waitMs);
-          if (!isSpeculativePrefetch) {
-            this.coalescedHits++;
-            this.totalSavedMs += saved;
-          }
-          return {
-            result: projected,
-            source: 'swan_inflight_coalesced',
-            waitMs,
-            savedMsEstimate: saved,
-            generation: this.workspaceGeneration,
-          };
-        }
-      }
-    }
-
-    // 3. Direct execution
-    const taskId = this.nextTaskId++;
-    const taskRecord: InFlightTask<NormalizedListDirOp, ListDirResult> = {
-      id: taskId,
-      generationAtStart: this.workspaceGeneration,
-      op: normOp,
-      invalidated: false,
-      startedAtMs: t0,
-      executionDurationMs: 0,
-      promise: Promise.resolve(null as unknown as ListDirResult),
-    };
-
-    const execPromise = (async (): Promise<ListDirResult> => {
-      const execStart = performance.now();
-      if (this.hooks.onUnderlyingExecution) {
-        await this.hooks.onUnderlyingExecution('list_dir', normOp.canonicalDir);
-      }
-      const res = await executeDirectListDir(normOp);
-      taskRecord.executionDurationMs = performance.now() - execStart;
-      return res;
-    })();
-
-    taskRecord.promise = execPromise;
-    this.inFlightLists.set(taskId, taskRecord);
-
-    try {
-      const res = await execPromise;
-      if (!taskRecord.invalidated) {
-        this.listCache.push({
-          generation: this.workspaceGeneration,
-          op: normOp,
-          result: res,
-          executionDurationMs: taskRecord.executionDurationMs,
-        });
+    return this.resolveScan(
+      normOp, isSpeculativePrefetch, t0, this.inFlightLists,
+      (op, result) => subsumesListDir(op, result ?? {
+        path: op.canonicalDir, maxDepth: op.maxDepth, entries: [], isTruncated: false,
+      }, normOp),
+      (op, result) => projectListDir(op, result, normOp),
+      () => executeDirectListDir(normOp),
+      entry => {
+        this.listCache.push(entry);
         if (this.listCache.length > 64) this.listCache.shift();
       }
-      if (!isSpeculativePrefetch) {
-        this.directExecutions++;
-      }
-      return {
-        result: res,
-        source: 'direct_execution',
-        waitMs: performance.now() - t0,
-        savedMsEstimate: 0,
-        generation: this.workspaceGeneration,
-      };
-    } finally {
-      this.inFlightLists.delete(taskId);
-    }
+    );
   }
 
   public async resolveGrepSearch(
@@ -508,88 +441,108 @@ export class SwanContainmentLattice {
       }
     }
 
-    // 2. In-flight wide grep coalescing check
-    for (const task of this.inFlightGreps.values()) {
-      if (task.invalidated) continue;
-      const optimisticUntruncated: GrepSearchResult = {
-        pattern: task.op.pattern,
-        path: task.op.canonicalDir,
-        isRegex: task.op.isRegex,
-        caseSensitive: task.op.caseSensitive,
-        includeGlob: task.op.includeGlob,
-        matches: [],
-        totalMatches: 0,
-        isTruncated: false,
-      };
-      if (subsumesGrep(task.op, optimisticUntruncated, normOp)) {
-        const wideResult = await task.promise;
-        if (!task.invalidated && subsumesGrep(task.op, wideResult, normOp)) {
-          const projected = projectGrepSearch(wideResult, normOp);
-          const waitMs = performance.now() - t0;
-          const saved = Math.max(0, task.executionDurationMs - waitMs);
-          if (!isSpeculativePrefetch) {
-            this.coalescedHits++;
-            this.totalSavedMs += saved;
-          }
-          return {
-            result: projected,
-            source: 'swan_inflight_coalesced',
-            waitMs,
-            savedMsEstimate: saved,
-            generation: this.workspaceGeneration,
-          };
-        }
-      }
-    }
-
-    // 3. Direct grep execution
-    const taskId = this.nextTaskId++;
-    const taskRecord: InFlightTask<NormalizedGrepOp, GrepSearchResult> = {
-      id: taskId,
-      generationAtStart: this.workspaceGeneration,
-      op: normOp,
-      invalidated: false,
-      startedAtMs: t0,
-      executionDurationMs: 0,
-      promise: Promise.resolve(null as unknown as GrepSearchResult),
-    };
-
-    const execPromise = (async (): Promise<GrepSearchResult> => {
-      const execStart = performance.now();
-      if (this.hooks.onUnderlyingExecution) {
-        await this.hooks.onUnderlyingExecution('grep_search', normOp.pattern);
-      }
-      const res = await executeDirectGrepSearch(normOp, this.pathGuard);
-      taskRecord.executionDurationMs = performance.now() - execStart;
-      return res;
-    })();
-
-    taskRecord.promise = execPromise;
-    this.inFlightGreps.set(taskId, taskRecord);
-
-    try {
-      const res = await execPromise;
-      if (!taskRecord.invalidated) {
-        this.grepCache.push({
-          generation: this.workspaceGeneration,
-          op: normOp,
-          result: res,
-          executionDurationMs: taskRecord.executionDurationMs,
-        });
+    return this.resolveScan(
+      normOp, isSpeculativePrefetch, t0, this.inFlightGreps,
+      (op, result) => subsumesGrep(op, result ?? {
+        pattern: op.pattern, path: op.canonicalDir, isRegex: op.isRegex,
+        caseSensitive: op.caseSensitive, includeGlob: op.includeGlob,
+        matches: [], totalMatches: 0, isTruncated: false,
+      }, normOp),
+      (_, result) => projectGrepSearch(result, normOp),
+      () => executeDirectGrepSearch(normOp, this.pathGuard),
+      entry => {
+        this.grepCache.push(entry);
         if (this.grepCache.length > 64) this.grepCache.shift();
       }
-      if (!isSpeculativePrefetch) {
-        this.directExecutions++;
+    );
+  }
+
+  /** Share equal scopes. Only a foreground strict descendant starts a second scan. */
+  private async resolveScan<
+    Op extends NormalizedListDirOp | NormalizedGrepOp,
+    Result extends ListDirResult | GrepSearchResult
+  >(
+    op: Op,
+    prefetch: boolean,
+    started: number,
+    tasks: Map<number, InFlightTask<Op, Result>>,
+    covers: (wide: Op, actual?: Result) => boolean,
+    project: (wide: Op, actual: Result) => Result,
+    execute: () => Promise<Result>,
+    remember: (entry: { generation: number; op: Op; result: Result; executionDurationMs: number }) => void
+  ): Promise<ResolvedToolEnvelope<Result>> {
+    for (;;) {
+      const generation = this.workspaceGeneration;
+      let wide: InFlightTask<Op, Result> | undefined;
+      for (const task of tasks.values()) {
+        if (task.invalidated || task.generationAtStart !== generation || !covers(task.op)) continue;
+        wide = task;
+        // Prefer a sibling caller's narrow scan to racing the same ancestor twice.
+        if (task.op.canonicalDir === op.canonicalDir) break;
+      }
+
+      // Ownership of the cache write and cleanup stays with the scan, not the winner.
+      const direct = () => {
+        const id = this.nextTaskId++;
+        const startedAtMs = performance.now();
+        const task: InFlightTask<Op, Result> = {
+          id, op, startedAtMs, generationAtStart: generation, invalidated: false, executionDurationMs: 0,
+          promise: Promise.resolve().then(async () => {
+            if (this.hooks.onUnderlyingExecution) {
+              await this.hooks.onUnderlyingExecution(op.kind, op.kind === 'list_dir' ? op.canonicalDir : op.pattern);
+            }
+            const result = await execute();
+            task.executionDurationMs = performance.now() - startedAtMs;
+            if (!task.invalidated && generation === this.workspaceGeneration) {
+              remember({ generation, op, result, executionDurationMs: task.executionDurationMs });
+            }
+            return result;
+          }).finally(() => tasks.delete(id)),
+        };
+        tasks.set(id, task);
+        return task.promise.then(result => ({ result, coalesced: false }));
+      };
+
+      let winner: { result: Result; coalesced: boolean };
+      if (!wide) {
+        winner = await direct();
+      } else if (prefetch || wide.op.canonicalDir === op.canonicalDir) {
+        const actual = await wide.promise;
+        if (wide.invalidated || generation !== this.workspaceGeneration) continue;
+        winner = covers(wide.op, actual)
+          ? { result: project(wide.op, actual), coalesced: true }
+          : await direct();
+      } else {
+        const candidate = wide;
+        const projected = candidate.promise.then(actual => {
+          if (candidate.invalidated || generation !== this.workspaceGeneration || !covers(candidate.op, actual)) {
+            throw new Error('In-flight scan cannot supply this projection');
+          }
+          return { result: project(candidate.op, actual), coalesced: true };
+        });
+        try {
+          winner = await Promise.any([direct(), projected]);
+        } catch (error) {
+          if (generation !== this.workspaceGeneration) continue;
+          // Both failed. Report the requested operation's error, not a speculative miss.
+          throw error instanceof AggregateError ? error.errors[0] : error;
+        }
+      }
+
+      // Mutation can happen after either promise resolves but before our continuation.
+      if (generation !== this.workspaceGeneration) continue;
+      const waitMs = performance.now() - started;
+      const saved = winner.coalesced && wide ? Math.max(0, wide.executionDurationMs - waitMs) : 0;
+      if (!prefetch) {
+        if (winner.coalesced) this.coalescedHits++;
+        else this.directExecutions++;
+        this.totalSavedMs += saved;
       }
       return {
-        result: res,
-        source: 'direct_execution',
-        waitMs: performance.now() - t0,
-        savedMsEstimate: 0,
-        generation: this.workspaceGeneration,
+        result: winner.result,
+        source: winner.coalesced ? 'swan_inflight_coalesced' : 'direct_execution',
+        waitMs, savedMsEstimate: saved, generation,
       };
-    } finally {
-      this.inFlightGreps.delete(taskId);
     }
   }
 
