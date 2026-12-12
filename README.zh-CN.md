@@ -6,7 +6,7 @@
 
 例如，Agent 读到 `cart.ts` 引用了 `price.ts`。Foreshadow 在本机预读单价文件，等 Agent 真的请求它时，检查文件是否仍然有效，再返回需要的行。猜错了就正常读取。预测无需再调用一个模型，未被请求的文件内容留在本机。
 
-**[下载 Windows x64 桌面版 0.3.0](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.0/Foreshadow-Agent-0.3.0-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.0/Foreshadow-Agent-0.3.0-win32-x64.zip.sha256) · [独立 MCP v1.3.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.3.0)
+**[下载 Windows x64 桌面版 0.3.1](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.1/Foreshadow-Agent-0.3.1-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.1/Foreshadow-Agent-0.3.1-win32-x64.zip.sha256) · [独立 MCP v1.3.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.3.0)
 
 [![Foreshadow 实际任务，左侧文件树，中间显示两次读取与写入结果，右侧是 cart.ts 源码](site/screenshots/workbench.png)](site/screenshots/workbench.png)
 
@@ -26,9 +26,9 @@
 1. 下载 ZIP 和旁边的校验文件。Windows PowerShell 中运行下方命令，核对哈希值后完整解压。预览版尚未签名。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Foreshadow-Agent-0.3.0-win32-x64.zip
-Get-Content .\Foreshadow-Agent-0.3.0-win32-x64.zip.sha256
-Expand-Archive .\Foreshadow-Agent-0.3.0-win32-x64.zip -DestinationPath .\Foreshadow
+Get-FileHash -Algorithm SHA256 .\Foreshadow-Agent-0.3.1-win32-x64.zip
+Get-Content .\Foreshadow-Agent-0.3.1-win32-x64.zip.sha256
+Expand-Archive .\Foreshadow-Agent-0.3.1-win32-x64.zip -DestinationPath .\Foreshadow
 & ".\Foreshadow\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
 ```
 

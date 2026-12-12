@@ -28,7 +28,8 @@ function fakeVault() {
   };
 }
 async function fixture(t,answer=()=> 'ok') {
-  const tmp=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'fs-wb-')));
+  const selected=fs.mkdtempSync(path.join(os.tmpdir(),'fs-wb-'));
+  const tmp=fs.realpathSync.native(selected);
   const a=path.join(tmp,'alpha'),b=path.join(tmp,'beta');
   fs.mkdirSync(a);fs.mkdirSync(b);
   const file=path.join(a,'cart.ts');
@@ -55,7 +56,10 @@ async function fixture(t,answer=()=> 'ok') {
   }
   t.after(async()=>{for(const s of all) await s.close();fs.rmSync(tmp,{recursive:true,force:true,maxRetries:5});});
   const wb=await boot();
-  await wb.selectProject(a);
+  // TEMP can contain a short user directory on Windows runners. Exercise
+  // selection with the original spelling, but compare against the native path.
+  await wb.selectProject(path.join(selected,'alpha'));
+  assert.equal(wb.getState().cwd, a);
   return {wb,boot,a,b,file,historyFile,submitted,starts,tmp,vault};
 }
 async function run(wb,options=ask) {

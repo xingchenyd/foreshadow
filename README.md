@@ -6,7 +6,7 @@
 
 Suppose an agent opens `cart.ts`, which imports `price.ts`. Foreshadow starts reading the price file locally. When the agent asks for it, Foreshadow checks freshness and returns the requested lines. A miss takes the ordinary read path. Prediction needs no extra model call. Unrequested file contents stay local.
 
-**[Download Agent 0.3.0 for Windows x64](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.0/Foreshadow-Agent-0.3.0-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.0/Foreshadow-Agent-0.3.0-win32-x64.zip.sha256) · [Standalone MCP v1.3.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.3.0)
+**[Download Agent 0.3.1 for Windows x64](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.1/Foreshadow-Agent-0.3.1-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.1/Foreshadow-Agent-0.3.1-win32-x64.zip.sha256) · [Standalone MCP v1.3.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.3.0)
 
 [![Foreshadow Agent showing the file tree, a live two-read Codex task and the source of cart.ts](site/screenshots/workbench.png)](site/screenshots/workbench.png)
 
@@ -26,9 +26,9 @@ Suppose an agent opens `cart.ts`, which imports `price.ts`. Foreshadow starts re
 1. Download the ZIP and checksum. Run the PowerShell commands below in the download folder. Compare the digest before extracting the unsigned preview.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Foreshadow-Agent-0.3.0-win32-x64.zip
-Get-Content .\Foreshadow-Agent-0.3.0-win32-x64.zip.sha256
-Expand-Archive .\Foreshadow-Agent-0.3.0-win32-x64.zip -DestinationPath .\Foreshadow
+Get-FileHash -Algorithm SHA256 .\Foreshadow-Agent-0.3.1-win32-x64.zip
+Get-Content .\Foreshadow-Agent-0.3.1-win32-x64.zip.sha256
+Expand-Archive .\Foreshadow-Agent-0.3.1-win32-x64.zip -DestinationPath .\Foreshadow
 & ".\Foreshadow\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
 ```
 

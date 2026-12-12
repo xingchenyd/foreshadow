@@ -1,6 +1,8 @@
-# Foreshadow Agent 0.3.0
+# Foreshadow Agent 0.3.1
 
-**English** · [简体中文](README.zh-CN.md) · [Windows x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.0/Foreshadow-Agent-0.3.0-win32-x64.zip) · [Release and checksum](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.3.0) · [Standalone MCP](../README.md)
+**English** · [简体中文](README.zh-CN.md) · [Windows x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.1/Foreshadow-Agent-0.3.1-win32-x64.zip) · [Release and checksum](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.3.1) · [Standalone MCP](../README.md)
+
+0.3.1 fixes project matching for Windows short paths. If a saved task used an alias such as `DOCUME~1`, reselect the project and start a new task.
 
 Open a local project, ask a coding agent to trace a call, and inspect the files and tools it used. With Codex you can also allow edits, review the resulting changes and save an encrypted checkpoint. The included Foreshadow tools anticipate one small file at a time. You can try them without signing in.
 
@@ -16,7 +18,7 @@ Open a local project, ask a coding agent to trace a call, and inspect the files 
 4. Try **Local demo** in the upper right. In a narrow layout, look for the circular play icon.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.3.0-win32-x64.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.3.1-win32-x64.zip
 ```
 
 The demo creates a temporary `cart.ts` that imports `price.ts`. It reads the cart, waits for local prefetch to finish, then requests the price. Expand each tool row to see the source and wait time. The fixture cleans up its two files and makes no model inference request. Waiting deliberately demonstrates reuse and cannot measure interactive speed.

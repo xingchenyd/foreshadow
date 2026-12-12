@@ -11,7 +11,7 @@ const omit=/^(?:\.git|node_modules|\.venv|\.env(?:\..*)?|\.ssh|\.aws|\.npmrc|\.f
 
 function projectRoot(cwd) {
   if (!cwd || !path.isAbsolute(cwd) || !fs.statSync(cwd,{throwIfNoEntry:false})?.isDirectory() ||
-      path.relative(cwd,fs.realpathSync(cwd))) throw new Error('请重新选择可用的项目目录。');
+      path.relative(cwd,fs.realpathSync.native(cwd))) throw new Error('请重新选择可用的项目目录。');
   return cwd;
 }
 function child(cwd,relative) {
@@ -24,7 +24,7 @@ function child(cwd,relative) {
       throw new Error('只允许预览项目内的普通文件。');
     }
     item=path.join(item,part);
-    if (fs.lstatSync(item).isSymbolicLink() || path.relative(item,fs.realpathSync(item))) throw new Error('不跟随链接。');
+    if (fs.lstatSync(item).isSymbolicLink() || path.relative(item,fs.realpathSync.native(item))) throw new Error('不跟随链接。');
   }
   return item;
 }

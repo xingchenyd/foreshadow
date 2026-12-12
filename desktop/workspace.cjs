@@ -128,7 +128,9 @@ class Workspace {
 
   async selectProject(directory) {
     this.idle();
-    const real = fs.realpathSync(directory);
+    // Git and async realpath expand Windows 8.3 aliases. Persist the same
+    // canonical root before comparing workspaces or starting a review.
+    const real = fs.realpathSync.native(directory);
     if (!fs.statSync(real).isDirectory()) throw new Error('请选取项目目录。');
     this.history.cwd = real;
     this.activeId = null;

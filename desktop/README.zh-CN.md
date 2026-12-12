@@ -1,6 +1,8 @@
-# Foreshadow Agent 0.3.0
+# Foreshadow Agent 0.3.1
 
-**简体中文** · [English](README.md) · [下载 Windows x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.0/Foreshadow-Agent-0.3.0-win32-x64.zip) · [发布页与校验文件](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.3.0) · [独立 MCP 接入](../README.zh-CN.md)
+**简体中文** · [English](README.md) · [下载 Windows x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.1/Foreshadow-Agent-0.3.1-win32-x64.zip) · [发布页与校验文件](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.3.1) · [独立 MCP 接入](../README.zh-CN.md)
+
+0.3.1 修复了 Windows 短路径下的项目识别问题。若旧任务使用类似 `DOCUME~1` 的路径，请重新选择项目目录，启动新任务。
 
 选一个本地项目，问编程助手某段代码是怎么工作的，再展开工具记录，查看它实际读了哪些文件。使用 Codex 时还可以允许它直接修改项目，逐个文件审查改动，或者保存加密检查点。内置的 Foreshadow 工具每次最多提前读一个小文件。没有账号也能先做本地验证。
 
@@ -16,7 +18,7 @@
 4. 点击右上角「本地验证」。窗口较窄时，入口会显示成圆形播放图标。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.3.0-win32-x64.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.3.1-win32-x64.zip
 ```
 
 本地验证会建立临时项目。应用先读 `cart.ts`，发现它引用了 `price.ts`，等预读完成后再请求 `price.ts`。展开两条工具记录，查看各自的来源和等待时间。验证结束会清理这两个临时文件，全程不发起模型推理。这里特意等了预读完成，耗时不能用来估算实际编程速度。
