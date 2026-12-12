@@ -48,7 +48,7 @@ async function setup(t, respond, prefetch = 'balanced', options = {}) {
   await fs.writeFile(path.join(cwd, 'main.ts'), 'import { rate } from "./rate.js";');
   await fs.writeFile(path.join(cwd, 'rate.ts'), 'export const rate = 101;');
   await session.start({ cwd, model, mode: 'read-only', prefetch,
-    ...(prefetch === 'smart' && { taskType: 'test', gitHistory: true }) });
+    ...(['smart', 'adaptive'].includes(prefetch) && { taskType: 'test', gitHistory: true }) });
   return { session, events, calls, cwd };
 }
 
@@ -304,18 +304,34 @@ test('cropping preserves valid JSON, complete rows and Unicode code points', () 
   }
 });
 
-test('smart mode passes the task and history options to the real CLI without adding telemetry to requests', async t => {
-  const { session, calls, events } = await setup(t, (res, i) => {
-    if (i === 1) return reply(res, { tool_calls: [call('main', 'read_file', { path: 'main.ts' })] });
-    if (i === 2) return reply(res, { tool_calls: [call('rate', 'read_file', { path: 'rate.ts' })] });
-    reply(res, { content: 'ok' });
-  }, 'smart');
-  await session.send('inspect');
-  assert.match(JSON.stringify(calls[2]), /rate = 101/);
-  assert.doesNotMatch(JSON.stringify(calls), /taskType|prediction|gitHistory|swan_completed_hit/);
-  const hits = events.filter(e => e.status === 'done' && e.source?.startsWith('swan_'));
-  assert.equal(events.at(-1).cacheHits, hits.length);
-  for (const hit of hits) if (hit.prediction) assert.equal(hit.prediction.taskType, 'test');
+for (const strategy of ['smart', 'adaptive']) {
+  test(strategy + ' passes task and Git settings to the real CLI without sending telemetry', async t => {
+    const { session, calls, events, cwd } = await setup(t, (res, i) => {
+      if (i === 1) return reply(res, { tool_calls: [call('main', 'read_file', { path: 'main.ts' })] });
+      if (i === 2) return reply(res, { tool_calls: [call('rate', 'read_file', { path: 'rate.ts' })] });
+      reply(res, { content: 'ok' });
+    }, strategy);
+    assert.deepEqual(session.tools.child.spawnargs.slice(1), [
+      cliPath, 'direct', '--workspace', cwd, '--prefetch', strategy, '--task-type', 'test', '--git-history'
+    ]);
+    await session.send('inspect');
+    assert.match(JSON.stringify(calls[2]), /rate = 101/);
+    assert.doesNotMatch(JSON.stringify(calls), /taskType|prediction|gitHistory|swan_completed_hit/);
+    const hits = events.filter(e => e.status === 'done' && e.source?.startsWith('swan_'));
+    assert.equal(events.at(-1).cacheHits, hits.length);
+    for (const hit of hits) if (hit.prediction) assert.equal(hit.prediction.taskType, 'test');
+  });
+}
+
+test('API default is adaptive with no Git history, and balanced/off discard stale options', async t => {
+  const { session, cwd } = await setup(t, () => assert.fail('no model request expected'));
+  const prefix = [cliPath, 'direct', '--workspace', cwd, '--prefetch'];
+  await session.start({ cwd, model });
+  assert.deepEqual(session.tools.child.spawnargs.slice(1), [...prefix, 'adaptive', '--task-type', 'auto']);
+  for (const prefetch of ['balanced', 'off']) {
+    await session.start({ cwd, model, prefetch, taskType: 'edit', gitHistory: true });
+    assert.deepEqual(session.tools.child.spawnargs.slice(1), [...prefix, prefetch]);
+  }
 });
 
 test('incomplete results and refusals do not contaminate history or trigger tools', async t => {

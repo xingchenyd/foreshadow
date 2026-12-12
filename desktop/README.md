@@ -1,8 +1,10 @@
-# Foreshadow Agent 0.3.1
+# Foreshadow Agent 0.4.0
 
-**English** · [简体中文](README.zh-CN.md) · [Windows x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.1/Foreshadow-Agent-0.3.1-win32-x64.zip) · [Release and checksum](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.3.1) · [Standalone MCP](../README.md)
+**English** · [简体中文](README.zh-CN.md) · [Windows x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.0/Foreshadow-Agent-0.4.0-win32-x64.zip) · [Release and checksum](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.4.0) · [Standalone MCP](../README.md)
 
-0.3.1 fixes project matching for Windows short paths. If a saved task used an alias such as `DOCUME~1`, reselect the project and start a new task.
+Version 0.4.0 defaults to **Adaptive prefetch** for desktop Codex and API tasks. Existing tasks retain their strategy. **Smart prefetch**, shown in the 0.3-series screenshots below, remains available.
+
+[Eight live Codex turns](../docs/LIVE.md) · [Four-repository replay](../docs/REPOSITORIES.md) · [0.4 Adaptive settings](../site/screenshots/adaptive-en.png)
 
 Open a local project, ask a coding agent to trace a call, and inspect the files and tools it used. With Codex you can also allow edits, review the resulting changes and save an encrypted checkpoint. The included Foreshadow tools anticipate one small file at a time. You can try them without signing in.
 
@@ -18,7 +20,7 @@ Open a local project, ask a coding agent to trace a call, and inspect the files 
 4. Try **Local demo** in the upper right. In a narrow layout, look for the circular play icon.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.3.1-win32-x64.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.4.0-win32-x64.zip
 ```
 
 The demo creates a temporary `cart.ts` that imports `price.ts`. It reads the cart, waits for local prefetch to finish, then requests the price. Expand each tool row to see the source and wait time. The fixture cleans up its two files and makes no model inference request. Waiting deliberately demonstrates reuse and cannot measure interactive speed.
@@ -34,7 +36,7 @@ If another client already handles your model sessions, [register the direct stdi
 ## First task
 
 1. Sign in with your official Codex installation. The bottom-left connection button shows the detected account type and version. Use **Models → Check again** after signing in. The package includes the local tool runtime but does not bundle Codex.
-2. Press **Ctrl+O** and select the project root. Use a small, trusted project first. Select **Codex default** or an available model, keep **Read only** and leave **Smart prefetch** on.
+2. Press **Ctrl+O** and select the project root. Use a small, trusted project first. Select **Codex default** or an available model, keep **Read only** and leave **Adaptive prefetch** on.
 3. Try this prompt. The quick suggestions fill the input for editing. They do not submit a request.
 
 > Use Foreshadow's list_dir to find the entry point. Read just its first 60 lines with read_file. Follow one relative import and explain the data flow with paths and line numbers. Leave the files untouched.
@@ -88,21 +90,24 @@ Later file edits, replacement, a changed directory identity or unsupported files
 
 ## Prefetch
 
-Open the arrow next to the prefetch switch **before sending the first message**. The switch quickly turns prediction off and back on. The three built-in operations are `read_file`, `list_dir` and `grep_search`. Only calls through Foreshadow supply clues. Codex's own tools, terminal commands and unrelated MCP servers bypass this cache.
+Open the arrow next to the prefetch switch **before sending the first message**. Select a strategy and click **Apply**. Switching prefetch off and back on restores your last enabled strategy. Start a new task to compare strategies. The local demo always uses Balanced to demonstrate one cache hit. The three built-in operations are `read_file`, `list_dir` and `grep_search`. Only calls through Foreshadow supply clues. Codex's own tools, terminal commands and unrelated MCP servers bypass this cache.
 
 | Setting | When to choose it |
 | --- | --- |
-| Smart prefetch | Desktop default. Rank dependencies, callers, definitions and source/test pairs. |
-| Balanced | Prefer simple relative imports and searches pointing to one source file. |
-| Off | Disable speculation while retaining ordinary on-demand caching. Useful as a control. |
+| Adaptive prefetch (`adaptive`) | Desktop default. Rank files as in Smart, then weigh evidence, ambiguity, file size and actual reuse before reading. |
+| Smart prefetch (`smart`) | Rank dependencies, callers, definitions and source/test pairs. Useful as a comparison for Adaptive. |
+| Balanced (`balanced`) | Prefer simple relative imports and searches pointing to one source file. |
+| Off (`off`) | Disable speculation while retaining ordinary on-demand caching. Useful as a control. |
 
-Smart mode uses **Automatic** by default. It infers the task from returned paths and search clues. Choose **Explore project** to follow dependencies, **Debug** to favor call sites, **Write tests** for source/test pairs, or **Edit code** for related implementation files. Choosing a prediction task never grants write permission.
+For example, when an entry point imports several modules, Adaptive can skip a large or weakly supported candidate. If the next two actual reads do not reuse a prefetched file, the same task type needs stronger evidence for the next prediction. A later hit can relax the threshold, and skipped attempts gradually allow retries. This feedback stays in the current tool process. Restarting that process in API mode starts fresh. Reducing speculative disk work can also mean missing a useful prefetch.
 
-Optional **local Git history** is off by default. When enabled for a root with a regular `.git` directory, one bounded local query examines filenames in up to 64 recent non-merge commits. Files must appear together at least twice. No author, commit message or diff is requested. If Git is unavailable or the repository uses a `.git` file, other clues still work.
+Adaptive and Smart use **Automatic** by default. It infers the task from returned paths and search clues. Choose **Explore project** to follow dependencies, **Debug** to favor call sites, **Write tests** for source/test pairs, or **Edit code** for related implementation files. Choosing a prediction task never grants write permission.
+
+Optional **local Git history** is off by default. When enabled for a root with a regular `.git` directory, one bounded local query examines filenames in up to 64 recent non-merge commits. Files must appear together at least twice. No author, commit message or diff is requested. If Git is unavailable or the repository uses a `.git` file, other clues still work. Only Adaptive and Smart support the task and Git options. Restoring a historical conversation retains its strategy and task type with Git history disabled.
 
 A score of 88/100 indicates relative rank, not an 88% probability. Up to four candidate paths can be checked. Only one background read can be active, with no queue or recursive predictions. Each tool session admits at most 64 source files, each up to 128 KiB and at most 8 MiB altogether. The predictor adds local CPU and disk work but issues **zero model requests for prediction**. A wrong guess can still waste work.
 
-In the [controlled prediction replay](../docs/PREDICTION.md), nine routes through this repository produced 15 follow-up reads. Off, balanced, smart automatic and smart with an explicit task reused 0, 5, 7 and 8 files respectively. When all 75 static import edges were weighted equally, balanced and smart automatic both hit 19. The replay waits for prefetch completion. These counts cannot predict end-to-end speed.
+**Earlier replay without Adaptive.** In the [controlled prediction replay](../docs/PREDICTION.md), nine routes through this repository produced 15 follow-up reads. Off, balanced, smart automatic and smart with an explicit task reused 0, 5, 7 and 8 files respectively. When all 75 static import edges were weighted equally, balanced and smart automatic both hit 19. The replay waits for prefetch completion. These counts cannot predict end-to-end speed.
 
 ## Model APIs
 
@@ -149,6 +154,8 @@ The screenshot shows a single 18.9-second turn with 80,741 input tokens, includi
 Those counts include host context, tools and the turn's multiple model requests. Response lengths and cache states differed. This historical pair is separate from the 0.3.0 screenshot. Neither establishes a stable speed, cost or quota multiplier. Consult your provider's actual usage for billing.
 
 ## Troubleshooting
+
+The Windows short-path matching fix shipped in 0.3.1. If an older task used an alias such as `DOCUME~1`, reselect the project and start a new task.
 
 | Symptom | What to check |
 | --- | --- |

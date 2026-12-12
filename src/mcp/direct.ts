@@ -5,9 +5,9 @@ import { ForeshadowRuntime } from '../runtime.js';
 import type { GrepSearchRequest, GrepSearchResult, ReadFileResult } from '../types.js';
 import { ForeshadowMcpServer } from './mcp-server.js';
 import {
-  SmartPredictor, SOURCE, SKIP_DIR, taskTypes, type PredictionInfo, type RankedCandidate, type TaskType,
+  AdaptiveAdmission, type AdaptiveStats, SmartPredictor, SOURCE, SKIP_DIR, taskTypes, type PredictionInfo, type RankedCandidate, type TaskType,
 } from './prediction.js';
-export type { PredictionInfo, RankedCandidate, TaskType } from './prediction.js';
+export type { AdaptiveStats, PredictionInfo, RankedCandidate, TaskType } from './prediction.js';
 
 const MAX_FILE = 128 * 1024;
 const MAX_READS = 64;
@@ -15,9 +15,9 @@ const MAX_PROBES = 4;
 
 export interface DirectMcpOptions {
   workspaceRoot: string;
-  prefetch?: 'balanced' | 'off' | 'smart';
+  prefetch?: 'balanced' | 'off' | 'smart' | 'adaptive';
   taskType?: TaskType;
-  /** Only in smart mode, and only for local repositories rooted at the workspace. */
+  /** Only in smart or adaptive mode, and only for local repositories rooted at the workspace. */
   gitHistory?: boolean;
   /** Explicit local observer. Contains relative paths; never sent over MCP. */
   onPrediction?: (candidates: readonly RankedCandidate[]) => void;
@@ -28,8 +28,9 @@ export interface DirectMcpOptions {
 export interface DirectStats {
   event: 'prefetch' | 'summary';
   prediction?: PredictionInfo;
-  /** Smart mode only. Counts at most the first reuse per admitted file. */
+  /** Smart and adaptive modes. Counts at most the first reuse per admitted file. */
   predictionHits?: number;
+  adaptive?: AdaptiveStats;
   gitHistory?: 'ready' | 'unavailable';
   attempted: number;
   completed: number;
@@ -87,7 +88,8 @@ type Hints = () => Hint[] | Promise<Hint[]>;
 class DirectRuntime extends ForeshadowRuntime {
   private active?: Promise<void>;
   private readonly smart?: SmartPredictor;
-  private readonly pending = new Map<string, PredictionInfo>();
+  private readonly pending = new Map<string, { prediction: PredictionInfo; actual: Promise<boolean> }>();
+  private readonly adaptive?: AdaptiveAdmission;
   private predictionHits = 0;
   private readonly attemptedFiles = new Set<string>();
   private readonly recentlyRead = new Set<string>();
@@ -99,13 +101,14 @@ class DirectRuntime extends ForeshadowRuntime {
   constructor(private readonly settings: DirectMcpOptions) {
     super({ workspaceRoot: settings.workspaceRoot, prefetch: 'off', indexOnStart: false });
     this.lattice.disableCompletedScanCache();
-    if (settings.prefetch !== undefined && !['balanced', 'off', 'smart'].includes(settings.prefetch)) {
-      throw new Error('direct requires balanced, smart or off prefetch');
+    if (settings.prefetch !== undefined && !['balanced', 'off', 'smart', 'adaptive'].includes(settings.prefetch)) {
+      throw new Error('direct requires balanced, smart, adaptive or off prefetch');
     }
     if (settings.taskType !== undefined && !taskTypes.includes(settings.taskType)) {
       throw new Error('Invalid direct task type');
     }
-    if (settings.prefetch === 'smart') {
+    if (settings.prefetch === 'adaptive') this.adaptive = new AdaptiveAdmission();
+    if (settings.prefetch === 'smart' || this.adaptive) {
       this.smart = new SmartPredictor(this.pathGuard.rootReal, settings.taskType ?? 'auto', settings.gitHistory === true);
     }
   }
@@ -115,14 +118,17 @@ class DirectRuntime extends ForeshadowRuntime {
     // Attribute the first successful reuse only. Repeated explicit reads also hit
     // the lattice, but those ordinary cache hits are not prediction wins.
     const file = response.result.path;
-    const prediction = this.pending.get(file);
+    const pending = this.pending.get(file);
     this.pending.delete(file);
+    const prediction = pending && response.source !== 'direct_execution' && await pending.actual
+      ? pending.prediction : undefined;
+    this.adaptive?.observe(file, !!prediction);
     if (this.settings.prefetch !== 'off') {
       this.recentlyRead.add(response.result.path);
       if (this.recentlyRead.size > 64) this.recentlyRead.delete(this.recentlyRead.values().next().value!);
       this.predict(() => this.smart ? this.smart.read(response.result) : references(response.result));
     }
-    if (prediction && response.source !== 'direct_execution') {
+    if (prediction) {
       this.predictionHits++;
       return { ...response, prediction };
     }
@@ -180,14 +186,35 @@ class DirectRuntime extends ForeshadowRuntime {
         const actual = await fs.realpath(absPath);
         if (path.relative(this.pathGuard.rootReal, actual).split(path.sep).join('/') !== canonicalRel) continue;
         if (this.stopping || this.recentlyRead.has(canonicalRel)) return;
+        if (this.adaptive && prediction) {
+          const decline = this.adaptive.reason(prediction, choices as RankedCandidate[], stat.size);
+          if (decline) {
+            this.adaptive.stats[decline]++;
+            return;
+          }
+        }
         this.attemptedFiles.add(canonicalRel);
-        if (prediction) this.pending.set(canonicalRel, prediction);
         this.admittedBytes += stat.size;
         try {
-          await this.lattice.prefetchWideRead(canonicalRel, stat.size);
+          if (prediction) {
+            // A speculative call that merely joined a foreground read or reused
+            // an old foreground cache entry cannot be credited with a later hit.
+            const read = this.lattice.resolveReadFile({
+              kind: 'read_file', path: canonicalRel, startLine: 1, endLine: Infinity,
+            }, true, stat.size);
+            const actual = read.then(r => r.source === 'direct_execution', () => false);
+            this.pending.set(canonicalRel, { prediction, actual });
+            this.adaptive?.admit(canonicalRel, prediction.taskType, stat.size);
+            await read;
+            if (!await actual) {
+              this.pending.delete(canonicalRel);
+              this.adaptive?.cancel(canonicalRel);
+            }
+          } else await this.lattice.prefetchWideRead(canonicalRel, stat.size);
           this.completed++;
         } catch {
           this.pending.delete(canonicalRel);
+          this.adaptive?.cancel(canonicalRel);
           this.failed++;
         }
       } catch {
@@ -197,6 +224,7 @@ class DirectRuntime extends ForeshadowRuntime {
       this.report('prefetch', prediction);
       return;
     }
+    if (this.adaptive && paths.length && !this.stopping) this.adaptive.stats.unavailable++;
   }
 
   private report(event: DirectStats['event'], prediction?: PredictionInfo): void {
@@ -204,6 +232,7 @@ class DirectRuntime extends ForeshadowRuntime {
     const metrics = this.lattice.getMetrics();
     this.settings.onStats({
       event,
+      ...(this.adaptive ? { adaptive: { ...this.adaptive.stats } } : {}),
       ...(this.smart ? { predictionHits: this.predictionHits } : {}),
       ...(prediction ? { prediction: structuredClone(prediction) } : {}),
       ...(this.smart?.historyState ? { gitHistory: this.smart.historyState } : {}),

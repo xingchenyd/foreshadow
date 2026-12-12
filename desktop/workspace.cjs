@@ -4,6 +4,7 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { runDemo } = require('./demo.cjs');
 const { beginReview } = require('./review.cjs');
+const { DEFAULT_PREFETCH, ranked, validPrefetch } = require('./prefetch.cjs');
 
 const MAX_TASKS = 40;
 const MAX_MESSAGES = 240;
@@ -270,7 +271,7 @@ class Workspace {
     const resume = this.current;
     const draft = resume?.status === 'draft';
     if (resume && !draft && resume.id !== this.liveId) throw new Error('这是历史记录。请新建任务。');
-    const { provider, mode, model, prefetch } = resume || request;
+    const { provider, mode, model, prefetch = DEFAULT_PREFETCH } = resume || request;
     const {taskType='auto',gitHistory=false}=resume || request;
     const text = typeof request.text === 'string' ? request.text.trim() : '';
     if (!text || text.length > 64000) throw new Error('请输入 1 至 64,000 个字符。');
@@ -278,8 +279,7 @@ class Workspace {
     if (this.api?.apiKey && text.includes(this.api.apiKey)) throw new Error('消息中包含已配置的 API 密钥，请删除后再发送。');
     const cwd = resume?.cwd || this.history.cwd;
     if (!cwd || !fs.existsSync(cwd) || !fs.statSync(cwd).isDirectory()) throw new Error('请先选择本地项目。');
-    if (!['codex','api'].includes(provider) || !['balanced','off','smart'].includes(prefetch) ||
-        !['auto','test','debug','explore','edit'].includes(taskType) || typeof gitHistory!=='boolean' ||
+    if (!['codex','api'].includes(provider) || !validPrefetch(prefetch, taskType, gitHistory) ||
         !['read-only','workspace-write'].includes(mode)) throw new Error('任务配置不受支持。');
     if (provider === 'codex') {
       if (!this.connection.ready || !this.codex) throw new Error('请先连接官方 Codex。');
@@ -290,7 +290,7 @@ class Workspace {
     if (draft && provider==='api' && (model!==this.api.model || resume.apiOrigin && resume.apiOrigin!==new URL(this.api.endpoint).origin)) {
       throw new Error('请重新连接原来的 API 服务和模型。');
     }
-    const options = {cwd,provider,mode,prefetch,taskType,gitHistory:prefetch==='smart' && gitHistory,
+    const options = {cwd,provider,mode,prefetch,taskType,gitHistory:ranked(prefetch) && gitHistory,
       apiOrigin:provider==='api'? new URL(this.api.endpoint).origin : undefined,model:provider === 'api' ? this.api.model : model || ''};
     const task = resume || this.makeTask(options, text);
     let prompt=text;
@@ -348,7 +348,7 @@ class Workspace {
         const engine = job.engine = task.provider === 'api' ? this.remote : this.codex;
         if (fresh) {
           const {cwd,model,mode,prefetch} = task;
-          const extra=prefetch==='smart' ? {taskType:task.taskType || 'auto',gitHistory:!!task.gitHistory} : {};
+          const extra=ranked(prefetch) ? {taskType:task.taskType || 'auto',gitHistory:!!task.gitHistory} : {};
           if (task.provider==='codex' && this.storage) extra.servers=this.storage.servers;
           const started = await engine.start({cwd,model,mode,prefetch,...extra});
           job.signal.signal.throwIfAborted();

@@ -8,6 +8,7 @@ const { isAbsolute } = require('node:path');
 const { createInterface } = require('node:readline');
 
 const provider = require('./providers.cjs');
+const { DEFAULT_PREFETCH, ranked, validPrefetch, directArgs } = require('./prefetch.cjs');
 const { TurnContext, normalizeArgs } = require('./context.cjs');
 const { validateApi } = provider;
 
@@ -59,11 +60,9 @@ function complete(settings, payload, signal) {
 class LocalTools {
   constructor({ nodePath, cliPath, nodeEnv }, { cwd, prefetch, taskType, gitHistory }) {
     this.id = 0;
-    const args = [cliPath, 'direct', '--workspace', cwd, '--prefetch', prefetch];
+    const args = directArgs(cliPath, cwd, prefetch, taskType, gitHistory);
     const env = nodeEnv?.ELECTRON_RUN_AS_NODE === '1' ? { ELECTRON_RUN_AS_NODE: '1' } : {};
-    if (prefetch === 'smart' || taskType !== 'auto') args.push('--task-type', taskType);
-    if (prefetch === 'smart' && gitHistory) {
-      args.push('--git-history');
+    if (ranked(prefetch) && gitHistory) {
       for (const key of ['PATH', 'SystemRoot', 'ProgramFiles']) {
         if (process.env[key]) env[key] = process.env[key];
       }
@@ -157,12 +156,10 @@ class ApiSession {
     this.emit = emit;
   }
 
-  async start({ cwd, model, mode = 'read-only', prefetch = 'balanced', taskType = 'auto', gitHistory = false }) {
+  async start({ cwd, model, mode = 'read-only', prefetch = DEFAULT_PREFETCH, taskType = 'auto', gitHistory = false }) {
     if (this.#closed) throw new Error('请新建 API 会话。');
     if (this.starting || this.#turn) throw new Error('当前会话仍在运行。');
-    if (mode !== 'read-only' || !['balanced', 'off', 'smart'].includes(prefetch) ||
-        !['auto', 'debug', 'test', 'explore', 'edit'].includes(taskType) ||
-        typeof gitHistory !== 'boolean') throw new Error('API 模式只支持只读工具。');
+    if (mode !== 'read-only' || !validPrefetch(prefetch, taskType, gitHistory)) throw new Error('API 模式只支持只读工具。');
     this.starting = true;
     try {
       const settings = validateApi({ ...this.#settings, model });

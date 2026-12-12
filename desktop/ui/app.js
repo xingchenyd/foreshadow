@@ -3,10 +3,11 @@
 (() => {
   const bridge = window.foreshadow;
   const $ = id => document.getElementById(id);
+  const ranked = strategy => strategy === 'adaptive' || strategy === 'smart';
   const review = createReviewPanel({ $, el, icon, bridge, invoke, warn });
   const panels = createWorkspacePanels({ $, bridge, el, icon, folder, warn, errorText, chooseProject });
   const extensions = createExtensions({
-    $, bridge, el, icon, invoke, panels, review, showSettingsError, settingsForTask: () => active || settings, setStrategy
+    $, bridge, el, icon, invoke, panels, review, ranked, showSettingsError, settingsForTask: () => active || settings, setStrategy
   });
   const prompt = $('prompt');
   const model = $('model');
@@ -24,7 +25,7 @@
     swan_inflight_coalesced: t('复用进行中读取'),
     direct_execution: t('直接执行')
   });
-  const defaults = { provider: 'codex', model: '', mode: 'read-only', prefetch: 'smart', taskType: 'auto', gitHistory: false };
+  const defaults = { provider: 'codex', model: '', mode: 'read-only', prefetch: 'adaptive', taskType: 'auto', gitHistory: false };
   let state = null;
   let active = null;
   let pending = false;
@@ -506,7 +507,7 @@
       prompt.value = '';
       invoke(async () => {
         try {
-          await bridge.run({ text, provider, model, mode, prefetch, taskType, gitHistory: prefetch === 'smart' && gitHistory });
+          await bridge.run({ text, provider, model, mode, prefetch, taskType, gitHistory: ranked(prefetch) && gitHistory });
         } catch (error) {
           if (!prompt.value) prompt.value = original;
           throw error;
@@ -588,7 +589,7 @@
     renderModels(settings);
     controls();
   };
-  let lastStrategy = 'smart';
+  let lastStrategy = defaults.prefetch;
   function setStrategy(strategy, taskType, gitHistory) {
     if (active || locked()) return;
     if (strategy !== 'off') lastStrategy = strategy;

@@ -6,7 +6,7 @@
 
 Suppose an agent opens `cart.ts`, which imports `price.ts`. Foreshadow starts reading the price file locally. When the agent asks for it, Foreshadow checks freshness and returns the requested lines. A miss takes the ordinary read path. Prediction needs no extra model call. Unrequested file contents stay local.
 
-**[Download Agent 0.3.1 for Windows x64](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.1/Foreshadow-Agent-0.3.1-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.1/Foreshadow-Agent-0.3.1-win32-x64.zip.sha256) · [Standalone MCP v1.3.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.3.0)
+**[Download Agent 0.4.0 for Windows x64](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.0/Foreshadow-Agent-0.4.0-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.0/Foreshadow-Agent-0.4.0-win32-x64.zip.sha256) · [Standalone MCP v1.4.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.4.0)
 
 [![Foreshadow Agent showing the file tree, a live two-read Codex task and the source of cart.ts](site/screenshots/workbench.png)](site/screenshots/workbench.png)
 
@@ -26,9 +26,9 @@ Suppose an agent opens `cart.ts`, which imports `price.ts`. Foreshadow starts re
 1. Download the ZIP and checksum. Run the PowerShell commands below in the download folder. Compare the digest before extracting the unsigned preview.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Foreshadow-Agent-0.3.1-win32-x64.zip
-Get-Content .\Foreshadow-Agent-0.3.1-win32-x64.zip.sha256
-Expand-Archive .\Foreshadow-Agent-0.3.1-win32-x64.zip -DestinationPath .\Foreshadow
+Get-FileHash -Algorithm SHA256 .\Foreshadow-Agent-0.4.0-win32-x64.zip
+Get-Content .\Foreshadow-Agent-0.4.0-win32-x64.zip.sha256
+Expand-Archive .\Foreshadow-Agent-0.4.0-win32-x64.zip -DestinationPath .\Foreshadow
 & ".\Foreshadow\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
 ```
 
@@ -51,7 +51,7 @@ Expand-Archive .\Foreshadow-Agent-0.3.1-win32-x64.zip -DestinationPath .\Foresha
 Use Git and Node.js 22 or newer. Build from the tagged source.
 
 ```sh
-git clone --branch v1.3.0 https://github.com/xingchenyd/foreshadow.git
+git clone --branch v1.4.0 https://github.com/xingchenyd/foreshadow.git
 cd foreshadow
 npm ci
 npm run build
@@ -68,7 +68,7 @@ Add this server in the host’s MCP settings. Substitute both absolute paths. Wi
       "args": [
         "/absolute/path/to/foreshadow/dist/cli.js", "direct",
         "--workspace", "/absolute/path/to/project",
-        "--prefetch", "smart", "--task-type", "auto"
+        "--prefetch", "adaptive", "--task-type", "auto"
       ]
     }
   }
@@ -78,10 +78,25 @@ Add this server in the host’s MCP settings. Substitute both absolute paths. Wi
 Alternatively, register the same command in [Codex CLI](https://developers.openai.com/codex/mcp/). In [T3 Code](https://github.com/pingdotgg/t3code/blob/main/docs/user/tools.md), fill in the command and args under project tools. Pick one setup, open a fresh session and ask explicitly for the Foreshadow tools.
 
 ```sh
-codex mcp add foreshadow -- node "/absolute/path/to/foreshadow/dist/cli.js" direct --workspace "/absolute/path/to/project" --prefetch smart --task-type auto
+codex mcp add foreshadow -- node "/absolute/path/to/foreshadow/dist/cli.js" direct --workspace "/absolute/path/to/project" --prefetch adaptive --task-type auto
 ```
 
 Use `list_dir`, `grep_search` and `read_file`. Set `startLine` and `endLine` to request a range. The CLI defaults to `balanced`. Use `--prefetch off` for a control or add `--stats` for diagnostics. No model key or endpoint change is required for the server. [Direct MCP](docs/DIRECT_MCP.md)
+
+## Choosing a prefetch policy
+
+New desktop tasks default to **Adaptive**. The CLI keeps **Balanced** as its default. Use the prefetch menu beside the desktop composer and start a new task.
+
+![Adaptive policy settings](site/screenshots/adaptive-en.png)
+
+| Policy | When to use it |
+| --- | --- |
+| `off` | Back-to-back calls, fast storage or a control measurement. |
+| `balanced` | Simple relative imports and single-file search hints. |
+| `smart` | Follow a call chain with more speculative coverage. |
+| `adaptive` | Limit unused reads even when that means foregoing some hits. |
+
+**Live observations.** In [eight Codex trials](docs/LIVE.md), both modes passed 4/4 checks. Adaptive took longer on all four pairs. The measurements show no end-to-end or quota advantage.
 
 ## How the next file is chosen
 
@@ -91,6 +106,8 @@ Use `list_dir`, `grep_search` and `read_file`. Set `startLine` and `endLine` to 
 4. **Serve the requested range.** Check freshness on reuse. Project a full read to a narrower range when possible. Repeat cache hits on the same prediction count only once toward successful predictions.
 
 See the [evaluation protocol](docs/PREDICTION.md) and [ranker](src/mcp/prediction.ts). Dynamic imports, shadowed names and unconventional layouts can mislead the heuristics.
+
+**Adaptive adds an admission decision.** Multiple competing imports reduce confidence. Larger files must clear a higher bar. A prediction unused after two more reads raises the threshold for the same task type. Hits and skipped opportunities gradually relax it. Feedback stays in the MCP process.
 
 ## Desktop capabilities
 
@@ -103,16 +120,34 @@ See the [evaluation protocol](docs/PREDICTION.md) and [ranker](src/mcp/predictio
 
 ### How often does read-ahead help?
 
-Nine fixed routes through this repository contain 24 reads and 15 follow-ups. The replay waits for prefetch at each step. Tool text and result data matched across all 24 reads in each mode.
+Nine fixed routes contain 24 reads and 15 follow-ups. The replay waits for prefetch after each step. Tool text and result data matched the control.
 
 | Policy | Prefetches | Follow-up hits | Foreground executions |
 | --- | ---: | ---: | ---: |
 | Off | 0 | 0 / 15 | 24 |
 | Balanced | 17 | 5 / 15 | 19 |
 | Smart, auto | 21 | 7 / 15 | 17 |
+| Adaptive, auto | 15 | 7 / 15 | 17 |
 | Smart, task specified | 20 | 8 / 15 | 16 |
+| Adaptive, task specified | 14 | 8 / 15 | 16 |
 
-Following all 75 relative import and export edges in `src` gave **19 / 75** hits for both Balanced and Smart Auto, with 116 and 140 prefetches respectively. Smart did 24 more speculative reads here. The replay measures reuse opportunities along selected paths. It cannot establish wall-clock speedup.
+Across [75 local import and export edges](docs/PREDICTION.md), Balanced, Smart Auto and Adaptive Auto recorded 19 hits each on 116, 140 and 115 prefetches. Each edge starts a new session, so the 25 fewer reads relative to Smart reflect candidate and cost filtering. In a separate single session that ignored 24 successive dependencies, feedback cut attempts from 24 to 7.
+
+On [32 routes through Express, Flask, Vue and ripgrep](docs/REPOSITORIES.md), Smart hit 34/98 reads and Adaptive 27/98 when each prefetch finished. Unused bytes fell from 635,627 to 268,773 (57.72%). In separate timing runs, Off was fastest with consecutive requests and Smart had the lowest foreground time with a 10 ms gap.
+
+### Codex turn time
+
+[Paired live tasks](docs/LIVE.md) used the same model once per policy per task. We checked answers and file states on three read-only tasks and one configuration repair. Each group made 15 Foreshadow calls. Adaptive recorded six prediction hits.
+
+| Four turns | Off | Adaptive |
+| --- | ---: | ---: |
+| Correct tasks | 4/4 | 4/4 |
+| Turn time | 65.441 s | 85.767 s |
+| Sum of internal tool waits | 44.258 ms | 44.746 ms |
+| Input plus output tokens | 358,975 | 376,182 |
+| Uncached input tokens | 61,864 | 58,721 |
+
+The timings cover only four small pairs. Local waits were a tiny fraction of each turn. Call counts, output length and cached input can vary. Actual charges cannot be inferred from these totals.
 
 ### How does this affect tokens?
 
@@ -133,6 +168,8 @@ npm test
 node --test "desktop/test/*.test.cjs"
 node scripts/eval-prediction.mjs --details
 node scripts/eval-context.cjs
+node scripts/eval-codex.mjs --dry-run
+node scripts/eval-codex.mjs --report < docs/codex-pairs.jsonl
 ```
 
 <details>

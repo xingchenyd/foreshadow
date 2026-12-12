@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const readline = require('node:readline');
+const { DEFAULT_PREFETCH, validPrefetch, directArgs } = require('./prefetch.cjs');
 
 const TOOLS = ['read_file', 'list_dir', 'grep_search'];
 const SOURCES = ['direct_execution', 'swan_completed_hit', 'swan_inflight_coalesced'];
@@ -127,14 +128,13 @@ class CodexSession {
     }
   }
 
-  async start({ cwd, model = '', mode = 'read-only', prefetch = 'balanced', taskType = 'auto', gitHistory = false, servers = [] }) {
+  async start({ cwd, model = '', mode = 'read-only', prefetch = DEFAULT_PREFETCH, taskType = 'auto', gitHistory = false, servers = [] }) {
     if (!this.ready || this.closed) throw new Error('请先登录并连接 Codex。');
     if (this.starting || this.active) throw new Error('当前会话仍在运行。');
     if (typeof cwd !== 'string' || !path.isAbsolute(cwd) || !fs.statSync(cwd, { throwIfNoEntry: false })?.isDirectory()) {
       throw new Error('请选择有效的项目目录。');
     }
-    if (!['read-only', 'workspace-write'].includes(mode) || !['balanced','off','smart'].includes(prefetch) ||
-        !['auto','debug','test','explore','edit'].includes(taskType) ||
+    if (!['read-only', 'workspace-write'].includes(mode) || !validPrefetch(prefetch, taskType, gitHistory) ||
         typeof model !== 'string') throw new Error('无效的会话设置。');
     this.starting = true;
     let id;
@@ -161,8 +161,7 @@ class CodexSession {
         // three read-only operations of the bundled direct server in this thread.
         config: { features: { apps: false, plugins: false }, mcp_servers: { ...extras, foreshadow: {
           command: this.nodePath,
-          args: [this.cliPath, 'direct', '--workspace', cwd, '--prefetch', prefetch,
-            ...(prefetch === 'smart' ? ['--task-type',taskType,...(gitHistory ? ['--git-history'] : [])] : [])],
+          args: directArgs(this.cliPath, cwd, prefetch, taskType, gitHistory),
           env: this.nodeEnv, enabled: true, required: true, startup_timeout_sec: 20,
           enabled_tools: [...TOOLS],
           tools: Object.fromEntries(TOOLS.map(name => [name, { approval_mode: 'approve' }])),

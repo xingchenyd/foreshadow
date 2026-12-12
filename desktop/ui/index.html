@@ -151,7 +151,7 @@
           <div class="prefetch-control">
           <label class="switch" title="根据工具返回的内容，尝试提前读取一个小文件">
             <input type="checkbox" id="prefetch" checked>
-            <span aria-hidden="true"></span><span id="prefetchTitle">智能预读</span>
+            <span aria-hidden="true"></span><span id="prefetchTitle">自适应预读</span>
           </label>
           <button type="button" id="prefetchOptions" class="icon-button" aria-label="预读与任务设置" title="预读与任务设置"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
           </div>
@@ -225,7 +225,8 @@
   <dialog id="preferences" aria-labelledby="preferencesTitle">
     <header><h2 id="preferencesTitle">预读与任务</h2><button class="icon-button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
     <label class="field">预读策略<select id="prefetchStrategy">
-      <option value="smart">智能预读</option><option value="balanced">均衡预读</option><option value="off">关闭预读</option>
+      <option value="adaptive">自适应预读</option><option value="smart">智能预读</option>
+      <option value="balanced">均衡预读</option><option value="off">关闭预读</option>
     </select></label>
     <p id="strategyNote"></p>
     <label class="field">任务类型<select id="taskType">
@@ -233,7 +234,7 @@
       <option value="debug">排查问题</option><option value="test">编写测试</option>
     </select></label>
     <label class="check-row"><input type="checkbox" id="gitHistory">用本地 Git 历史判断相关文件</label>
-    <p>设置仅用于本次任务。预读使用本地文件线索，无需额外模型请求。智能策略不保证命中。</p>
+    <p>预读只使用本地线索，无需额外模型请求。命中情况取决于实际读取顺序。</p>
     <div class="actions"><button class="secondary" data-close>取消</button><button class="primary" id="applyPrefetch">应用</button></div>
   </dialog>
   <dialog id="settings" aria-labelledby="settingsTitle">

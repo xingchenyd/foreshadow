@@ -74,6 +74,38 @@ async function run(workspace, request = ask) {
   return workspace.getState();
 }
 
+test('adaptive applies to both providers, stays fixed through follow-ups and restores without Git history', async t => {
+  const { workspace, project, codex, remote, open } = await fixture(t);
+  await workspace.selectProject(project);
+  await workspace.reconnect();
+  const adaptive = await run(workspace, { ...ask, prefetch: undefined });
+  assert.equal(adaptive.sessions[0].prefetch, 'adaptive');
+  assert.deepEqual(codex[0].starts[0], {
+    cwd: project, model: '', mode: 'read-only', prefetch: 'adaptive', taskType: 'auto', gitHistory: false
+  });
+  workspace.newTask();
+  await workspace.configureApi(config);
+  const initial = await run(workspace, { ...api, prefetch: 'adaptive', taskType: 'edit', gitHistory: true });
+  const followUp = await run(workspace, { ...api, text: '继续', prefetch: 'off' });
+  assert.equal(followUp.activeId, initial.activeId);
+  assert.equal(followUp.sessions[0].prefetch, 'adaptive');
+  assert.equal(followUp.sessions[0].gitHistory, true);
+  assert.deepEqual(remote[0].starts, [{
+    cwd: project, model: config.model, mode: 'read-only', prefetch: 'adaptive', taskType: 'edit', gitHistory: true
+  }]);
+  const reopened = open();
+  await reopened.configureApi(config);
+  reopened.openTask(initial.activeId);
+  reopened.resumeTask();
+  const draft = reopened.getState().sessions[0];
+  assert.equal(draft.prefetch, 'adaptive');
+  assert.equal(draft.taskType, 'edit');
+  assert.equal(draft.gitHistory, false);
+  await run(reopened, { text: 'next' });
+  assert.equal(remote[1].starts[0].prefetch, 'adaptive');
+  assert.equal(remote[1].starts[0].gitHistory, false);
+});
+
 test('real local demo keeps the selected project intact, reads through direct MCP and calls no engine', async t => {
   const { workspace, project, history, codex, remote } = await fixture(t);
   await workspace.selectProject(project);

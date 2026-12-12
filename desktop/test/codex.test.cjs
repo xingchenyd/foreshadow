@@ -51,9 +51,15 @@ function fakeServer(scenario) {
         assert.match(p.developerInstructions, /foreshadow.*read_file.*list_dir.*grep_search/);
         const writeMode = p.sandbox === 'workspace-write';
         assert.equal(p.model, writeMode ? 'example' : undefined);
+        const expected = scenario === 'profiles' ? [
+          ['adaptive', '--task-type', 'debug', '--git-history'],
+          ['smart', '--task-type', 'test', '--git-history'],
+          ['balanced'],
+          ['off'],
+        ][threadCount] : writeMode ? ['off'] : ['adaptive', '--task-type', 'auto'];
         assert.deepEqual(p.config, { features: { apps: false, plugins: false }, mcp_servers: { foreshadow: {
           command: process.execPath,
-          args: [__filename, 'direct', '--workspace', workspace, '--prefetch', writeMode ? 'off' : 'balanced'],
+          args: [__filename, 'direct', '--workspace', workspace, '--prefetch', ...expected],
           env: { ELECTRON_RUN_AS_NODE: '1' }, enabled: true, required: true, startup_timeout_sec: 20,
           enabled_tools: names,
           tools: Object.fromEntries(names.map(name => [name, { approval_mode: 'approve' }])),
@@ -167,6 +173,15 @@ else {
     });
     return { session, events, emitter };
   }
+
+  test('Codex thread starts forward task and Git options only for adaptive and smart profiles', async t => {
+    const { session } = fixture(t, 'profiles');
+    await session.connect();
+    await assert.rejects(session.start({ cwd: workspace, prefetch: 'adaptive', gitHistory: 'yes' }), /无效/);
+    for (const prefetch of ['adaptive', 'smart', 'balanced', 'off']) {
+      await session.start({ cwd: workspace, prefetch, taskType: prefetch === 'smart' ? 'test' : 'debug', gitHistory: true });
+    }
+  });
 
   test('official transport contract, anonymous UI identity, read-only and write sessions, two isolated turns', async t => {
     const { session, events } = fixture(t);

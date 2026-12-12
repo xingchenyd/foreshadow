@@ -33,7 +33,12 @@ function session(t: TestContext, workspaceRoot: string, options: Partial<DirectM
     workspaceRoot, prefetch: 'smart', onStats: event => stats.push(event),
     onPrediction: items => rankings.push([...items]), ...options,
   });
-  t.after(peer.close);
+  let closed = false;
+  const finish = async () => {
+    if (!closed) { closed = true; await peer.close(); }
+    return stats.at(-1)!;
+  };
+  t.after(async () => { await finish(); });
   const invoke = async (name: string, args: object) => {
     const reply = await peer.server.handleJsonRpc({
       id: 1, jsonrpc: '2.0', method: 'tools/call', params: { name, arguments: args },
@@ -43,7 +48,7 @@ function session(t: TestContext, workspaceRoot: string, options: Partial<DirectM
     return reply?.result as ToolResponse;
   };
   return {
-    stats, rankings, invoke,
+    stats, rankings, invoke, finish,
     read: (file: string, range: object = {}) => invoke('read_file', { path: file, ...range }),
   };
 }
@@ -55,12 +60,12 @@ const calls = {
   'tests/cart.test.ts': 'test("shopping", () => {})\n',
 };
 
-it('CLI smart stdio ranks an actual call and explains its first hit without changing compact text',
+for (const mode of ['smart', 'adaptive']) it('CLI ' + mode + ' stdio ranks an actual call and explains its first hit without changing compact text',
   { timeout: 15_000 }, async t => {
     const ws = await fixture(t, calls);
     const child = spawn(process.execPath, [
       path.resolve(__dirname, '../src/cli.js'), 'direct', '--workspace', ws,
-      '--prefetch=smart', '--task-type', 'debug', '--stats',
+      '--prefetch=' + mode, '--task-type', 'debug', '--stats',
     ], { env: {}, windowsHide: true, signal: t.signal });
     const exit = once(child, 'close');
     t.after(() => { if (child.exitCode === null) child.kill(); });
@@ -90,6 +95,9 @@ it('CLI smart stdio ranks an actual call and explains its first hit without chan
     do { summary = JSON.parse((await events.next()).value); } while (summary.event !== 'summary');
     assert.equal(summary.predictionHits, 1);
     assert.equal(summary.completedHits, 2);
+    if (mode === 'adaptive') {
+      assert.equal(summary.adaptive.unusedBytes, 0);
+    }
     assert.deepEqual(await exit, [0, null]);
   });
 
@@ -226,4 +234,146 @@ it('keeps the 64-file lifetime limit with one 128 KiB admission per foreground o
   assert.equal(p.stats.length, 64);
   assert.equal(p.stats.at(-1)?.admittedBytes, 8 * 1024 * 1024);
   assert.equal((await p.read('dep65.ts')).structuredContent.source, 'direct_execution');
+});
+
+it('adaptive abstains from weak neighbors, equal debug imports, costly files and missing targets', async t => {
+  const root = await fixture(t, {
+    ...calls,
+    'src/tie.ts': 'import "./one.ts";\nimport "./two.ts";\n',
+    'src/one.ts': 'one', 'src/two.ts': 'two',
+    'src/bulk.ts': 'x'.repeat(100 * 1024),
+    'src/costly.ts': 'import "./bulk.ts";\n',
+    'src/missing.ts': 'import "./no-such-file.ts";\n',
+  });
+  const guarded = session(t, root, { prefetch: 'adaptive', taskType: 'debug' });
+  await guarded.read('src/tie.ts');
+  await guarded.read('src/costly.ts');
+  await guarded.read('src/missing.ts');
+  const outcome = await guarded.finish();
+  assert.equal(outcome.attempted, 0);
+  assert.equal(outcome.adaptive?.ambiguous, 1);
+  assert.equal(outcome.adaptive?.cost, 1);
+  assert.equal(outcome.adaptive?.unavailable, 1);
+
+  const graph = session(t, root, { prefetch: 'adaptive' });
+  await graph.read('src/cart.ts');
+  assert.ok((await graph.read('src/pay.ts')).structuredContent.prediction?.reasons.includes('call'));
+  // Only a common parent suggests idle.ts, so it should not be fetched.
+  assert.equal((await graph.read('src/idle.ts')).structuredContent.source, 'direct_execution');
+  const summary = await graph.finish();
+  assert.equal(summary.predictionHits, 1);
+  assert.ok(summary.adaptive!.weak > 0);
+  assert.equal(summary.attempted, 1);
+});
+
+it('adaptive credits a delayed reuse exactly once and leaves unrelated user reads unchanged', async t => {
+  const root = await fixture(t, {
+    'first.ts': 'import "./late.ts";\n', 'late.ts': 'line 1\nline 2\n', 'a.ts': 'one', 'b.ts': 'two',
+  });
+  const p = session(t, root, { prefetch: 'adaptive' });
+  const off = session(t, root, { prefetch: 'off' });
+  for (const file of ['first.ts', 'a.ts', 'b.ts']) {
+    assert.equal((await p.read(file)).content[0].text, (await off.read(file)).content[0].text);
+  }
+  const range = { startLine: 2, endLine: 2 };
+  const reused = await p.read('late.ts', range);
+  assert.equal(reused.content[0].text, (await off.read('late.ts', range)).content[0].text);
+  assert.ok(reused.structuredContent.prediction);
+  assert.equal((await p.read('late.ts')).structuredContent.prediction, undefined);
+  const summary = await p.finish();
+  assert.equal(summary.completedHits, 2);
+  assert.equal(summary.predictionHits, 1);
+  assert.equal(summary.adaptive?.missedWithinWindow, 1);
+  assert.equal(summary.adaptive?.lateHits, 1);
+  assert.equal(summary.adaptive?.unusedBytes, 0);
+});
+
+it('an adaptive stale read falls back without claiming a prediction win on later cache hits', async t => {
+  const root = await fixture(t, { 'a.ts': 'import "./b.ts";', 'b.ts': 'small' });
+  const p = session(t, root, { prefetch: 'adaptive' });
+  await p.read('a.ts');
+  await fs.writeFile(path.join(root, 'b.ts'), 'externally changed');
+  const current = await p.read('b.ts');
+  assert.equal(current.structuredContent.source, 'direct_execution');
+  assert.equal(current.structuredContent.prediction, undefined);
+  assert.equal((await p.read('b.ts')).structuredContent.prediction, undefined);
+  const summary = await p.finish();
+  assert.equal(summary.predictionHits, 0);
+  assert.equal(summary.adaptive?.unusedBytes, Buffer.byteLength('small'));
+});
+
+it('a speculative lookup of an existing foreground cache entry never earns prediction credit', async t => {
+  const files: Record<string, string> = { 'old.ts': 'old', 'hint.ts': 'import "./old.ts";' };
+  for (let i = 0; i < 65; i++) files['other' + i + '.ts'] = '// plain';
+  const root = await fixture(t, files);
+  const p = session(t, root, { prefetch: 'adaptive' });
+  await p.read('old.ts');
+  // Leave the 64-entry recent-read set while remaining in the ordinary cache.
+  for (let i = 0; i < 65; i++) await p.read('other' + i + '.ts');
+  await p.read('hint.ts');
+  const served = await p.read('old.ts');
+  assert.equal(served.structuredContent.source, 'swan_completed_hit');
+  assert.equal(served.structuredContent.prediction, undefined);
+  const summary = await p.finish();
+  assert.equal(summary.attempted, 1);
+  assert.equal(summary.predictionHits, 0);
+  assert.equal(summary.adaptive?.unusedBytes, 0);
+});
+
+it('unfollowed reads tighten the adaptive threshold, then successful reuse restores it', async t => {
+  const files: Record<string, string> = {};
+  for (let i = 0; i < 24; i++) {
+    files['request' + i + '.ts'] = 'import "./target' + i + '.ts";';
+    files['target' + i + '.ts'] = 'value ' + i;
+  }
+  const root = await fixture(t, files);
+  const p = session(t, root, { prefetch: 'adaptive' });
+  for (let i = 0; i < 12; i++) await p.read('request' + i + '.ts');
+  const initial = p.stats.at(-1)!.attempted;
+  assert(initial > 0 && initial < 12);
+  const follow = [];
+  for (let i = 12; i < 24; i++) {
+    await p.read('request' + i + '.ts');
+    follow.push(Boolean((await p.read('target' + i + '.ts')).structuredContent.prediction));
+  }
+  const summary = await p.finish();
+  assert.ok(summary.adaptive!.feedback > 0);
+  assert.ok(summary.attempted < 24);
+  assert.equal(summary.predictionHits, follow.filter(Boolean).length);
+  assert.ok(follow.slice(-4).every(Boolean));
+  // Feedback stays in this instance. A new instance starts from the same base scores.
+  const fresh = session(t, root, { prefetch: 'adaptive' });
+  await fresh.read('request20.ts');
+  assert.ok((await fresh.read('target20.ts')).structuredContent.prediction);
+});
+
+it('adaptive keeps task feedback separate and never admits more than 8 MiB', async t => {
+  const files: Record<string, string> = { 'tests/example.test.ts': '// paired source' };
+  for (let i = 0; i < 8; i++) {
+    files['unused' + i + '.ts'] = 'import "./noFollow' + i + '.ts";';
+    files['noFollow' + i + '.ts'] = 'unused';
+  }
+  const large = 'x'.repeat(128 * 1024);
+  files['src/example.ts'] = large;
+  for (let i = 0; i < 65; i++) {
+    files['call' + i + '.ts'] = 'import { target } from "./code' + i + '.ts";\ntarget();';
+    files['code' + i + '.ts'] = large;
+  }
+  const root = await fixture(t, files);
+  const auto = session(t, root, { prefetch: 'adaptive' });
+  for (let i = 0; i < 8; i++) await auto.read('unused' + i + '.ts');
+  await auto.read('tests/example.test.ts');
+  assert.equal((await auto.read('src/example.ts')).structuredContent.prediction?.taskType, 'test');
+  assert.ok((await auto.finish()).adaptive!.feedback > 0);
+  const p = session(t, root, { prefetch: 'adaptive', taskType: 'debug' });
+  for (let i = 0; i < 65; i++) {
+    await p.read('call' + i + '.ts');
+    const result = await p.read('code' + i + '.ts', { startLine: 1, endLine: 1 });
+    assert.equal(result.structuredContent.source, i < 64 ? 'swan_completed_hit' : 'direct_execution');
+  }
+  const summary = await p.finish();
+  assert.equal(summary.attempted, 64);
+  assert.equal(summary.predictionHits, 64);
+  assert.equal(summary.admittedBytes, 8 * 1024 * 1024);
+  assert.equal(summary.adaptive?.unusedBytes, 0);
 });

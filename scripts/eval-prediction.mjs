@@ -68,10 +68,14 @@ const project = [
 // A second project baseline with no chosen navigation order. For every ordered,
 // unique static source-to-source edge, replay the importer and then that target.
 // The TypeScript compiler finds the edges independently of Foreshadow's parser.
-async function allRelativeEdges() {
+async function sourceFiles() {
   const directory = path.join(repo, 'src');
-  const files = (await fs.readdir(directory, { recursive: true })).filter(file => file.endsWith('.ts'))
+  return (await fs.readdir(directory, { recursive: true })).filter(file => file.endsWith('.ts'))
     .map(file => 'src/' + file.split(path.sep).join('/')).sort();
+}
+
+async function allRelativeEdges() {
+  const files = await sourceFiles();
   const routes = [];
   for (const file of files) {
     const source = ts.createSourceFile(file, await fs.readFile(path.join(repo, file), 'utf8'), ts.ScriptTarget.Latest);
@@ -89,6 +93,39 @@ async function allRelativeEdges() {
   }
   assert(routes.length);
   return routes;
+}
+
+// Eight deterministic permutations of every source file. Each file appears
+// exactly once per trace. No next-file information is passed to the predictor.
+async function shuffledSources() {
+  const files = await sourceFiles();
+  const traces = [];
+  for (let seed = 1; seed <= 8; seed++) {
+    let state = seed;
+    const permutation = [...files];
+    for (let i = permutation.length - 1; i > 0; i--) {
+      state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+      const j = Math.floor((state / 2 ** 32) * (i + 1));
+      [permutation[i], permutation[j]] = [permutation[j], permutation[i]];
+    }
+    traces.push(['shuffle-' + seed, 'auto', ...permutation]);
+  }
+  return traces;
+}
+
+// No feedback labels are injected. The client ignores consecutive explicit
+// dependencies, then starts following the same kind of hint in the same session.
+const lowReuse = ['ignored dependencies', 'auto'];
+const recovery = ['ignored then followed', 'auto'];
+const phaseLength = 12;
+for (let i = 0; i < phaseLength * 2; i++) {
+  const root = 'sequences/source-' + i + '.ts';
+  const target = 'sequences/target-' + i + '.ts';
+  fixture[root] = 'import "./target-' + i + '.ts";\n';
+  fixture[target] = 'export const value = ' + i + ';\n';
+  lowReuse.push(root);
+  recovery.push(root);
+  if (i >= phaseLength) recovery.push(target);
 }
 
 async function prepare() {
@@ -114,20 +151,30 @@ async function prepare() {
 }
 
 async function replay(root, [name, task, ...steps], mode) {
-  const isSmart = mode.startsWith('smart');
+  const ranked = mode.startsWith('smart') || mode.startsWith('adaptive');
   const stats = [];
+  const warmedAt = new Map();
+  let shortlist = [], currentStep = -1, immediate = 0, withinTwo = 0;
   const peer = createDirectMcp({
-    workspaceRoot: root, prefetch: isSmart ? 'smart' : mode,
-    taskType: mode === 'smart-auto' ? 'auto' : task,
-    gitHistory: mode === 'smart-task-git',
-    onStats: ev => stats.push(ev),
+    workspaceRoot: root, prefetch: mode.split('-')[0],
+    taskType: mode.endsWith('-auto') ? 'auto' : task,
+    gitHistory: mode.endsWith('-git'),
+    onPrediction: items => { shortlist = items; },
+    onStats: ev => {
+      stats.push(ev);
+      if (ev.event === 'prefetch' && ev.prediction) {
+        warmedAt.set(shortlist[ev.prediction.rank - 1].path, currentStep);
+      }
+    },
   });
   const hash = createHash('sha256');
   const seen = new Set();
   let hits = 0, reused = 0, reads = 0, transitions = 0;
   const signals = [];
+  let midpoint;
   try {
     for (const [id, step] of steps.entries()) {
+      currentStep = id;
       const [tool, args] = typeof step === 'string' ? read(step) : step;
       const reply = await peer.server.handleJsonRpc({
         jsonrpc: '2.0', id, method: 'tools/call', params: { name: tool, arguments: args },
@@ -143,28 +190,40 @@ async function replay(root, [name, task, ...steps], mode) {
         if (source === 'swan_completed_hit') {
           hits++;
           reused += (await fs.stat(path.join(root, args.path))).size;
-          if (isSmart) {
+          if (ranked) {
             assert(prediction);
+            const gap = id - warmedAt.get(args.path);
+            assert(gap >= 1);
+            if (gap === 1) immediate++;
+            if (gap <= 2) withinTwo++;
             signals.push(prediction.reasons);
           }
         } else assert.equal(source, 'direct_execution');
       }
       await peer.waitForPrefetch();
+      if (name === recovery[0] && id + 1 === phaseLength) {
+        midpoint = { attempts: stats.at(-1)?.attempted ?? 0, hits };
+      }
     }
   } finally {
     await peer.close();
   }
-  const { attempted, failed, admittedBytes, directExecutions, gitHistory, predictionHits } = stats.at(-1);
-  if (isSmart) assert.equal(predictionHits, hits);
+  const { attempted, failed, admittedBytes, directExecutions, gitHistory, predictionHits, adaptive } = stats.at(-1);
+  if (adaptive) assert.equal(adaptive.unusedBytes, admittedBytes - reused);
+  if (ranked) assert.equal(predictionHits, hits);
   assert.ok(attempted <= Math.min(steps.length, 64) && admittedBytes <= attempted * 128 * 1024);
   assert.equal(failed, 0);
-  if (mode === 'smart-task-git') assert.equal(gitHistory, 'ready');
+  if (mode.endsWith('-git')) assert.equal(gitHistory, 'ready');
   assert.equal(directExecutions + hits, steps.length);
   assert.ok(reused <= admittedBytes);
   return {
     name, task, mode, calls: steps.length, reads, transitions, hits, attempted,
     directExecutions, admittedBytes, unusedBytes: admittedBytes - reused, signals,
-    sha256: hash.digest('hex'),
+    ...(ranked ? { immediate, withinTwo } : {}),
+    sha256: hash.digest('hex'), ...(adaptive ? { adaptive } : {}),
+    ...(midpoint ? { firstPhase: midpoint, recoveryPhase: {
+      attempts: attempted - midpoint.attempts, hits: hits - midpoint.hits, opportunities: phaseLength,
+    } } : {}),
   };
 }
 
@@ -184,18 +243,30 @@ async function evaluate(root, tasks, modes) {
     const sum = key => rows.reduce((n, row) => n + row[key], 0);
     return { mode, traces: tasks.length, calls: sum('calls'), reads: sum('reads'), transitions: sum('transitions'),
       hits: sum('hits'), attempts: sum('attempted'), direct: sum('directExecutions'), bytes: sum('admittedBytes'),
-      unusedBytes: sum('unusedBytes'), matchingOutputs: sum('calls') };
+      unusedBytes: sum('unusedBytes'), matchingOutputs: sum('calls'),
+      ...(rows[0].immediate !== undefined ? { immediate: sum('immediate'), withinTwo: sum('withinTwo') } : {}),
+      ...(rows[0].adaptive ? { feedbackSkips: rows.reduce((n, row) => n + row.adaptive.feedback, 0),
+        lateHits: rows.reduce((n, row) => n + row.adaptive.lateHits, 0) } : {}),
+      ...(rows[0].recoveryPhase ? { firstPhase: rows[0].firstPhase, recoveryPhase: rows[0].recoveryPhase } : {}) };
   });
   return { summary, ...(process.argv.includes('--details') ? { runs } : {}) };
 }
 
 try {
   await prepare();
-  const modes = ['balanced', 'smart-auto', 'smart-task'];
-  const fixtureRuns = await evaluate(scratch, workload, [...modes, 'smart-task-git']);
+  const modes = ['balanced', 'smart-auto', 'adaptive-auto', 'smart-task', 'adaptive-task'];
+  const fixtureRuns = await evaluate(scratch, workload, [...modes, 'smart-task-git', 'adaptive-task-git']);
   const sourceRuns = await evaluate(repo, project, modes);
-  const allEdges = await evaluate(repo, await allRelativeEdges(), ['balanced', 'smart-auto']);
-  console.log(JSON.stringify({ fixture: fixtureRuns, foreshadow: sourceRuns, allEdges }, null, 2));
+  const controls = ['balanced', 'smart-auto', 'adaptive-auto'];
+  const allEdges = await evaluate(repo, await allRelativeEdges(), controls);
+  const permutations = await shuffledSources();
+  const shuffled = await evaluate(repo, permutations, controls);
+  const partial = permutations.map(([name, task, ...files]) =>
+    [name, task, ...files.slice(0, Math.ceil(files.length / 2))]);
+  const partialShuffle = await evaluate(repo, partial, controls);
+  const lowHit = await evaluate(scratch, [lowReuse], controls);
+  const recovered = await evaluate(scratch, [recovery], controls);
+  console.log(JSON.stringify({ fixture: fixtureRuns, foreshadow: sourceRuns, allEdges, shuffled, partialShuffle, lowHit, recovered }, null, 2));
 } finally {
   await fs.rm(scratch, { recursive: true, force: true, maxRetries: 3 });
 }

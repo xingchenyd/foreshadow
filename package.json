@@ -1,6 +1,6 @@
 {
   "name": "foreshadow",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Local read-ahead for coding agents over stdio MCP, with optional stream prediction and shadow workspaces",
   "keywords": [
     "ai-agents",

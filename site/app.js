@@ -78,7 +78,7 @@ function switchPanel(trigger, target, show) {
 function renderCapture() {
   const button = $('[data-screen][aria-pressed="true"]');
   const name = $('[data-image]:not([hidden])').dataset.image;
-  const image = name === 'workbench' && english ? 'workbench-en' : name;
+  const image = english && ['workbench','adaptive'].includes(name) ? name+'-en' : name;
   $('#summary').textContent = button.querySelector('.desc .'+(english?'en':'zh')).textContent;
   for (const img of document.querySelectorAll('#preview img, #zoom img')) {
     img.src = './screenshots/'+image+'.png';
@@ -93,11 +93,12 @@ $('#zoom').onclick = () => $('#zoom').close();
 const args = ['/absolute/path/to/foreshadow/dist/cli.js','direct','--workspace','/absolute/path/to/project'];
 const direct = 'node '+args.join(' ');
 const configs = {
-  build:['git clone --branch v1.3.0 https://github.com/xingchenyd/foreshadow.git','cd foreshadow','npm ci','npm run build'].join('\n'),
+  build:['git clone --branch v1.4.0 https://github.com/xingchenyd/foreshadow.git','cd foreshadow','npm ci','npm run build'].join('\n'),
   direct,
+  adaptive:direct+' --prefetch adaptive --task-type auto --stats',
   smart:direct+' --prefetch smart --task-type test --stats',
-  json:JSON.stringify({mcpServers:{foreshadow:{command:'node', args}}},null,2),
-  codex:'codex mcp add foreshadow -- '+direct,
+  json:JSON.stringify({mcpServers:{foreshadow:{command:'node',args:[...args,'--prefetch','adaptive']}}},null,2),
+  codex:'codex mcp add foreshadow -- '+direct+' --prefetch adaptive',
   off:direct+' --prefetch off'
 };
 const commands = document.querySelectorAll('[data-cfg-key]');

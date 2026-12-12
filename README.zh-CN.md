@@ -6,7 +6,7 @@
 
 例如，Agent 读到 `cart.ts` 引用了 `price.ts`。Foreshadow 在本机预读单价文件，等 Agent 真的请求它时，检查文件是否仍然有效，再返回需要的行。猜错了就正常读取。预测无需再调用一个模型，未被请求的文件内容留在本机。
 
-**[下载 Windows x64 桌面版 0.3.1](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.1/Foreshadow-Agent-0.3.1-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.1/Foreshadow-Agent-0.3.1-win32-x64.zip.sha256) · [独立 MCP v1.3.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.3.0)
+**[下载 Windows x64 桌面版 0.4.0](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.0/Foreshadow-Agent-0.4.0-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.0/Foreshadow-Agent-0.4.0-win32-x64.zip.sha256) · [独立 MCP v1.4.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.4.0)
 
 [![Foreshadow 实际任务，左侧文件树，中间显示两次读取与写入结果，右侧是 cart.ts 源码](site/screenshots/workbench.png)](site/screenshots/workbench.png)
 
@@ -26,9 +26,9 @@
 1. 下载 ZIP 和旁边的校验文件。Windows PowerShell 中运行下方命令，核对哈希值后完整解压。预览版尚未签名。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Foreshadow-Agent-0.3.1-win32-x64.zip
-Get-Content .\Foreshadow-Agent-0.3.1-win32-x64.zip.sha256
-Expand-Archive .\Foreshadow-Agent-0.3.1-win32-x64.zip -DestinationPath .\Foreshadow
+Get-FileHash -Algorithm SHA256 .\Foreshadow-Agent-0.4.0-win32-x64.zip
+Get-Content .\Foreshadow-Agent-0.4.0-win32-x64.zip.sha256
+Expand-Archive .\Foreshadow-Agent-0.4.0-win32-x64.zip -DestinationPath .\Foreshadow
 & ".\Foreshadow\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
 ```
 
@@ -51,7 +51,7 @@ Expand-Archive .\Foreshadow-Agent-0.3.1-win32-x64.zip -DestinationPath .\Foresha
 准备 Git 和 Node.js 22 或更新版本。从固定版本构建服务，项目根目录执行下列命令。
 
 ```sh
-git clone --branch v1.3.0 https://github.com/xingchenyd/foreshadow.git
+git clone --branch v1.4.0 https://github.com/xingchenyd/foreshadow.git
 cd foreshadow
 npm ci
 npm run build
@@ -68,7 +68,7 @@ node dist/cli.js --help
       "args": [
         "/absolute/path/to/foreshadow/dist/cli.js", "direct",
         "--workspace", "/absolute/path/to/project",
-        "--prefetch", "smart", "--task-type", "auto"
+        "--prefetch", "adaptive", "--task-type", "auto"
       ]
     }
   }
@@ -78,10 +78,25 @@ node dist/cli.js --help
 也可在 [Codex CLI](https://developers.openai.com/codex/mcp/) 注册同一命令。使用 [T3 Code](https://github.com/pingdotgg/t3code/blob/main/docs/user/tools.md) 时可在项目工具设置中填入上方命令和参数。两种配置任选其一，重开会话后让助手明确使用 Foreshadow。
 
 ```sh
-codex mcp add foreshadow -- node "/absolute/path/to/foreshadow/dist/cli.js" direct --workspace "/absolute/path/to/project" --prefetch smart --task-type auto
+codex mcp add foreshadow -- node "/absolute/path/to/foreshadow/dist/cli.js" direct --workspace "/absolute/path/to/project" --prefetch adaptive --task-type auto
 ```
 
 可用工具为 `list_dir`、`grep_search`、`read_file`。用 `startLine` 和 `endLine` 请求指定范围。CLI 省略预读选项时使用 `balanced`，用 `--prefetch off` 做对照。调试时追加 `--stats`。独立 MCP 无需模型密钥，也无需修改请求地址。 [Direct MCP](docs/DIRECT_MCP.md)
+
+## 如何选预读策略
+
+桌面版新任务默认开启 **自适应**。CLI 的 `direct` 保留 **均衡** 默认值。下面的设置入口位于桌面输入区的预读菜单，切换策略后新建任务。
+
+![自适应预读设置](site/screenshots/adaptive.png)
+
+| 模式 | 适用场景 |
+| --- | --- |
+| `off` 关闭 | 快速连续发出请求、本机文件访问已经很快，或需要基线测量。 |
+| `balanced` 均衡 | 少量相对导入与单文件搜索线索。 |
+| `smart` 智能 | 预计会顺着调用链连续浏览，优先覆盖更多文件。 |
+| `adaptive` 自适应 | 想限制无效预读，允许跳过部分可能命中的候选。 |
+
+**真实任务观测。** [八轮 Codex 对照](docs/LIVE.md)中两组各 4 项都通过，但开启自适应后四次都更慢。当前读盘优化尚未证明能加快整轮模型任务或节省订阅额度。
 
 ## 智能预读如何选文件
 
@@ -91,6 +106,8 @@ codex mcp add foreshadow -- node "/absolute/path/to/foreshadow/dist/cli.js" dire
 4. **按需交付。** 工具请求到来时检查缓存有效性，支持从完整读取结果中截取行区间。重复读取已缓存的文件不会重复算作一次成功预测。
 
 详见 [预测算法与评测](docs/PREDICTION.md) 和 [排序实现](src/mcp/prediction.ts)。动态引用、同名函数和不常见的目录布局会影响判断。
+
+**自适应再决定是否预读。** 多个普通导入竞争时降低置信度，读取大文件时提高门槛。若接下来的两次文件读取都未用到预测，后续同类任务更谨慎。命中或连续跳过后逐步放宽。反馈只在当前 MCP 进程内生效。
 
 ## 桌面工作台的技术特点
 
@@ -103,16 +120,34 @@ codex mcp add foreshadow -- node "/absolute/path/to/foreshadow/dist/cli.js" dire
 
 ### 预读能命中多少次？
 
-在本仓库固定 9 条代码导航路线，共 24 次读取，其中首读后的访问有 15 次。每一步都等待预读完成。四种设置返回的 24 份工具文本及实际数据逐项一致。
+本仓库 9 条固定导航路线共 24 次读取，首读后有 15 次可评价的访问。脚本每步都等预读完成。工具正文和结果数据与关闭时一致。
 
 | 策略 | 预读文件次数 | 后续命中 | 前台执行次数 |
 | --- | ---: | ---: | ---: |
 | 关闭 | 0 | 0 / 15 | 24 |
 | 均衡 | 17 | 5 / 15 | 19 |
 | 智能自动 | 21 | 7 / 15 | 17 |
+| 自适应自动 | 15 | 7 / 15 | 17 |
 | 智能指定任务 | 20 | 8 / 15 | 16 |
+| 自适应指定任务 | 14 | 8 / 15 | 16 |
 
-换成遍历 `src` 下全部 75 条相对导入和导出关系，均衡与智能自动均命中 **19 / 75**，分别做了 116 和 140 次预读。智能模式在此场景多读了 24 次。回放只反映给定路线上的复用机会，无法推算真实任务提速。
+[全量依赖回放](docs/PREDICTION.md)逐一访问 75 条本地相对导入和导出关系。均衡、智能自动和自适应自动各命中 19 次，分别预读 116、140 和 115 次。自适应比智能少 25 次。每条边使用独立会话，这部分变化来自候选与成本筛选。另测连续错过依赖 24 次时，反馈使预读从 24 次降到 7 次。
+
+[Express、Flask、Vue 与 ripgrep 的 32 条路线](docs/REPOSITORIES.md)里，预读完成后，智能命中 34/98，自适应命中 27/98。未复用字节从 635,627 降到 268,773，减少 57.72%。另测连续请求时关闭预读最快。每次间隔 10 毫秒时，智能模式的前台处理时间最低。
+
+### Codex 整轮耗时
+
+[真实模型对照](docs/LIVE.md)使用相同模型，每项任务各跑一次关闭和自适应。三个只读任务和一个配置修复均核对答案与最终文件状态。两组分别调用 Foreshadow 15 次，自适应命中 6 次。
+
+| 四轮合计 | 关闭 | 自适应 |
+| --- | ---: | ---: |
+| 任务正确 | 4/4 | 4/4 |
+| 整轮耗时 | 65.441 秒 | 85.767 秒 |
+| 工具等待合计 | 44.258 毫秒 | 44.746 毫秒 |
+| 输入与输出 token 合计 | 358,975 | 376,182 |
+| 非缓存输入 token | 61,864 | 58,721 |
+
+只测了四对小任务。工具等待时间只占很小一部分。请求次数、输出长度和缓存状态会波动，单次合计无法推断费用。
 
 ### 会多用多少 token？
 
@@ -133,6 +168,8 @@ npm test
 node --test "desktop/test/*.test.cjs"
 node scripts/eval-prediction.mjs --details
 node scripts/eval-context.cjs
+node scripts/eval-codex.mjs --dry-run
+node scripts/eval-codex.mjs --report < docs/codex-pairs.jsonl
 ```
 
 <details>

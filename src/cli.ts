@@ -31,7 +31,7 @@ function printHelp(): void {
   console.log(`foreshadow v${VERSION} — Local MCP read-ahead and shadow workspaces
 
 Usage:
-  foreshadow direct --workspace . [--prefetch balanced|smart|off] [--stats]
+  foreshadow direct --workspace . [--prefetch balanced|smart|adaptive|off] [--stats]
                     [--task-type auto|debug|test|explore|edit] [--git-history]
   foreshadow serve [--port 8787] [--upstream URL] [--workspace .] [--output compact]
   foreshadow proxy [--port 8787] [--upstream https://api.deepseek.com] [--workspace .]
@@ -43,8 +43,9 @@ Usage:
 direct uses stdio only. It always exposes three read-only tools with compact
 text and requires no proxy, model endpoint or credentials. --stats uses stderr.
   --prefetch smart              Rank local call, import, search and test hints
-  --task-type <type>            Smart ranking task (default auto)
-  --git-history                 Opt into one local, name-only Git log in smart mode
+  --prefetch adaptive           Gate smart predictions on evidence, cost and recent reuse
+  --task-type <type>            Smart/adaptive task (default auto)
+  --git-history                 Opt into one local, name-only Git log in smart/adaptive mode
 serve shares one cache between the SSE proxy and the stdio MCP server.
   --prefetch balanced|off|full   serve defaults to balanced, proxy and mcp to full
   --output compact|full         MCP text only, defaults to full
@@ -99,8 +100,8 @@ async function main(): Promise<void> {
       throw new Error('direct requires read-only tools and compact output');
     }
     const prefetch = parseFlag(args, '--prefetch', 'balanced');
-    if (prefetch !== 'balanced' && prefetch !== 'off' && prefetch !== 'smart') {
-      throw new Error('direct requires --prefetch balanced, smart or off');
+    if (prefetch !== 'balanced' && prefetch !== 'off' && prefetch !== 'smart' && prefetch !== 'adaptive') {
+      throw new Error('direct requires --prefetch balanced, smart, adaptive or off');
     }
     const taskType = parseFlag(args, '--task-type', 'auto') as TaskType;
     if (!taskTypes.includes(taskType)) throw new Error('--task-type must be auto, debug, test, explore or edit');

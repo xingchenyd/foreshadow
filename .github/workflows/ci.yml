@@ -45,5 +45,11 @@ jobs:
           node scripts/eval-prediction.mjs > prediction.json
           node scripts/eval-context.cjs > context.json
 
+      - name: Verify task fixtures and the published paired report without calling a model
+        shell: bash
+        run: |
+          node scripts/eval-codex.mjs --dry-run
+          node scripts/eval-codex.mjs --report < docs/codex-pairs.jsonl
+
       - name: Run scripted benchmark without injected I/O delay
         run: node dist/cli.js bench --io-ms 0

@@ -241,3 +241,80 @@ export class SmartPredictor {
     return ranked.length > 1 && ranked[0].score === ranked[1].score ? [] : ranked;
   }
 }
+
+// Admission is separate from ranking. A candidate is never trained on the next
+// request until that request completes. No state crosses a direct MCP session.
+type Decline = 'weak' | 'ambiguous' | 'cost' | 'feedback' | 'unavailable';
+export interface AdaptiveStats extends Record<Decline, number> {
+  missedWithinWindow: number;
+  lateHits: number;
+  unusedBytes: number;
+}
+
+interface Trial {
+  bytes: number;
+  task: Task;
+  age: number;
+}
+
+export class AdaptiveAdmission {
+  private readonly trials = new Map<string, Trial>();
+  private readonly debt = new Map<Task, number>();
+  public readonly stats: AdaptiveStats = {
+    weak: 0, ambiguous: 0, cost: 0, feedback: 0, unavailable: 0,
+    missedWithinWindow: 0, lateHits: 0, unusedBytes: 0,
+  };
+
+  public admit(file: string, task: Task, bytes: number): void {
+    this.trials.set(file, { task, bytes, age: 0 });
+    this.stats.unusedBytes += bytes;
+  }
+
+  public cancel(file: string): void {
+    const trial = this.trials.get(file);
+    if (trial) this.stats.unusedBytes -= trial.bytes;
+    this.trials.delete(file);
+  }
+
+  public observe(file: string, reused: boolean): void {
+    for (const [target, trial] of this.trials) {
+      const { task, bytes } = trial;
+      const penalty = this.debt.get(task) ?? 0;
+      if (target === file && reused) {
+        if (trial.age >= 2) this.stats.lateHits++;
+        this.cancel(target);
+        this.debt.set(task, Math.max(0, penalty - 18));
+      } else if (trial.age < 2 && (target === file || trial.age + 1 === 2)) {
+        // The forecast is stale or the next two reads went elsewhere.
+        trial.age = 2;
+        this.stats.missedWithinWindow++;
+        this.debt.set(task, Math.min(48, penalty + 12 + (bytes > 24 * 1024 ? 6 : 0)));
+      } else if (trial.age < 2) trial.age++;
+    }
+  }
+
+  public reason(hint: PredictionInfo, alternatives: readonly RankedCandidate[], bytes: number): Decline | undefined {
+    const { taskType: task, score, reasons } = hint;
+    const floor = { explore: 48, debug: 50, test: 50, edit: 50 }[task];
+    // A shared importer is too weak on its own. Multiple tied plain imports
+    // provide weaker evidence than a named call or a matching test.
+    const plain = reasons.includes('import') && !reasons.includes('call');
+    const rivals = plain ? alternatives.filter(item => item.score >= score && item.reasons.includes('import')).length : 1;
+    const confidence = score + (plain && rivals === 1 ? 4 : 0);
+    if (confidence < floor || reasons.every(r => r === 'graph-peer' || r === 'listed')) return 'weak';
+    // Charge for each doubling of plausible competitors. Linear growth would
+    // suppress virtually all imports in ordinary entry modules.
+    const margin = confidence - floor - 4 * Math.floor(Math.log2(Math.max(1, rivals)));
+    if (margin < 0) return 'ambiguous';
+    const sizeCost = bytes > 96 * 1024 ? 34 : bytes > 48 * 1024 ? 18 :
+      bytes > 24 * 1024 ? 10 : bytes > 12 * 1024 ? 5 : 0;
+    if (margin < sizeCost) return 'cost';
+    const penalty = this.debt.get(task) ?? 0;
+    if (margin < sizeCost + penalty) {
+      // Make room for a recovery trial after several otherwise viable skips.
+      this.debt.set(task, penalty - Math.min(4, penalty));
+      return 'feedback';
+    }
+    return;
+  }
+}
