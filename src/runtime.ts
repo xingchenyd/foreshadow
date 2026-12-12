@@ -27,6 +27,8 @@ import { PathGuard } from './utils/path-guard.js';
 
 export interface ForeshadowRuntimeOptions {
   workspaceRoot: string;
+  /** Skip workspace enumeration when the caller relies on tool results only. */
+  indexOnStart?: boolean;
   prefetch?: PrefetchPolicy;
   maxConcurrentSpeculations?: number;
   defaultVerifyCommand?: string;
@@ -59,7 +61,7 @@ export class ForeshadowRuntime {
   constructor(options: ForeshadowRuntimeOptions) {
     this.pathGuard = new PathGuard(options.workspaceRoot);
     this.workspaceRoot = this.pathGuard.rootAbs;
-    this.trie = new WorkspaceTrie(this.workspaceRoot);
+    this.trie = new WorkspaceTrie(this.workspaceRoot, { indexOnStart: options.indexOnStart });
     this.markov = new MarkovPredictor();
     this.lattice = new SwanContainmentLattice(
       this.pathGuard,

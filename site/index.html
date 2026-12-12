@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>foreshadow v1.1.0 · Local tool prefetch and shadow workspaces</title>
+  <title>foreshadow v1.2.0 · Local read-only MCP tools for coding agents</title>
   <meta
     name="description"
-    content="Prefetch tool results from available model streams. Share one cache across SSE and MCP, and preview changes in a workspace copy."
+    content="Read, list and search local files through stdio MCP. Keep your official client connection and prefetch one small file at a time without a proxy."
   />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,24 +14,24 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=1.1.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.2.0" />
 </head>
 <body>
   <!-- Sticky Research Navigation -->
   <header class="topbar">
     <div class="container topbar-inner">
-      <a href="https://github.com/xingchenyd/foreshadow/releases/tag/v1.1.0" class="brand">
+      <a href="https://github.com/xingchenyd/foreshadow/releases/tag/v1.2.0" class="brand">
         <span class="brand-mark">◈</span>
         <span class="mono">foreshadow</span>
-        <span class="brand-version">v1.1.0</span>
+        <span class="brand-version">v1.2.0</span>
       </a>
 
       <nav class="nav-links">
-        <a href="#bento" data-i18n="nav_bento">Architecture</a>
-        <a href="#simulator" data-i18n="nav_sim">Trace replay</a>
-        <a href="#visualizations" data-i18n="nav_viz">Benchmarks</a>
+        <a href="#configs" data-i18n="nav_configs">Local setup</a>
+        <a href="#bento" data-i18n="nav_bento">Research</a>
+        <a href="#simulator" data-i18n="nav_sim">Replay</a>
+        <a href="#visualizations" data-i18n="nav_viz">Stream results</a>
         <a href="#algebra" data-i18n="nav_algebra">SWAN &amp; tests</a>
-        <a href="#configs" data-i18n="nav_configs">Integrations</a>
       </nav>
 
       <div class="nav-actions">
@@ -64,33 +64,33 @@
       <div class="container hero">
         <div class="research-eyebrow">
           <span class="status-dot"></span>
-          <span data-i18n="hero_eyebrow">LOCAL PREFETCH · SINGLE PROCESS · NODE 22</span>
+          <span data-i18n="hero_eyebrow">DIRECT · STDIO MCP · NODE 22</span>
         </div>
 
         <h1>
-          <span data-i18n="hero_h1_a">Read ahead while the</span>
-          <span class="cobalt-accent" data-i18n="hero_h1_b">model streams.</span>
+          <span data-i18n="hero_h1_a">Keep your</span>
+          <span class="cobalt-accent" data-i18n="hero_h1_b">official sign-in.</span>
           <br />
-          <span data-i18n="hero_h1_c">Preview changes in a</span>
-          <span class="cobalt-accent" data-i18n="hero_h1_d">shadow workspace.</span>
+          <span data-i18n="hero_h1_c">Prefetch</span>
+          <span class="cobalt-accent" data-i18n="hero_h1_d">locally.</span>
         </h1>
 
-        <p class="hero-lead" data-i18n="hero_lead">When a model stream names a file, foreshadow can read it before the agent asks for a line range. The new serve command connects the SSE proxy and MCP tools to the same cache. Prediction runs locally without an extra model request.</p>
+        <p class="hero-lead" data-i18n="hero_lead">Your client connects to the model as usual. Foreshadow runs as a local stdio MCP server. It uses its own file reads and search results to anticipate one small file at a time. Direct mode needs no proxy, HTTP listener, upstream address or API key.</p>
 
         <div class="hero-tags">
-          <span class="tag-chip">SSE + MCP · serve</span>
-          <span class="tag-chip">Workspace Symbol Trie</span>
-          <span class="tag-chip">SWAN Containment (W ⊇ N)</span>
-          <span class="tag-chip">In-Flight Promise Coalescing</span>
-          <span class="tag-chip">Shadow Workspace</span>
-          <span class="tag-chip">SHA-256 Conflict Check</span>
+          <span class="tag-chip">stdio MCP</span>
+          <span class="tag-chip">direct</span>
+          <span class="tag-chip">read_file</span>
+          <span class="tag-chip">list_dir</span>
+          <span class="tag-chip">grep_search</span>
+          <span class="tag-chip">compact</span>
         </div>
 
         <div class="hero-cta-row">
-          <a href="#simulator" class="btn-cobalt" data-i18n="hero_cta_sim">▶ Replay a coding task</a>
+          <a href="#configs" class="btn-cobalt" data-i18n="hero_cta_sim">Set up local MCP ↓</a>
           <div class="cli-box">
             <span class="cli-prompt">$</span>
-            <code id="heroCliCmd">node dist/cli.js serve --output compact --tools read-only</code>
+            <code id="heroCliCmd">node /absolute/path/to/foreshadow/dist/cli.js direct --workspace /absolute/path/to/project</code>
             <button class="btn-mini-copy" type="button" data-copy-id="heroCliCmd" data-i18n="btn_copy">
               Copy
             </button>
@@ -99,45 +99,81 @@
 
         <div class="kpi-grid">
           <div class="kpi-card">
-            <div class="kpi-num">-88.87<span class="kpi-unit">%</span></div>
-            <div class="kpi-title" data-i18n="kpi1_title">Tool wait reduction</div>
-            <div class="kpi-sub" data-i18n="kpi1_sub">Scripted demo · 504.62 → 56.15 ms</div>
+            <div class="kpi-num">3</div>
+            <div class="kpi-title" data-i18n="kpi1_title">Read-only tools</div>
+            <div class="kpi-sub" data-i18n="kpi1_sub">Read files, list folders and search</div>
           </div>
           <div class="kpi-card">
-            <div class="kpi-num">6<span class="kpi-unit">/18</span></div>
-            <div class="kpi-title" data-i18n="kpi2_title">Short-window hits</div>
-            <div class="kpi-sub" data-i18n="kpi2_sub">426 files · six read tasks, three runs each</div>
+            <div class="kpi-num">1</div>
+            <div class="kpi-title" data-i18n="kpi2_title">File prefetched at a time</div>
+            <div class="kpi-sub" data-i18n="kpi2_sub">No queue or recursive prediction</div>
           </div>
           <div class="kpi-card emerald-top">
-            <div class="kpi-num">12<span class="kpi-unit">/18</span></div>
-            <div class="kpi-title" data-i18n="kpi3_title">Long-window hits</div>
-            <div class="kpi-sub" data-i18n="kpi3_sub">Same tasks · 1.5 s of extra lead time</div>
+            <div class="kpi-num">128<span class="kpi-unit"> KiB</span></div>
+            <div class="kpi-title" data-i18n="kpi3_title">Maximum file size for prefetch</div>
+            <div class="kpi-sub" data-i18n="kpi3_sub">Larger files stay on demand</div>
           </div>
           <a class="kpi-card emerald-top" href="#tokens">
             <div class="kpi-num">0<span class="kpi-unit"> LLM ↘</span></div>
-            <div class="kpi-title" data-i18n="kpi4_title">Extra model requests for prediction</div>
-            <div class="kpi-sub" data-i18n="kpi4_sub">MCP messages still use context</div>
+            <div class="kpi-title" data-i18n="kpi4_title">Extra model calls for prediction</div>
+            <div class="kpi-sub" data-i18n="kpi4_sub">Tool descriptions and results still use tokens</div>
           </a>
         </div>
       </div>
     </div>
 
     <!-- =================================================================== -->
+    <!-- LOCAL SETUP: DIRECT MCP                                             -->
+    <!-- =================================================================== -->
+    <section id="configs" class="section-block">
+      <div class="container">
+        <div class="section-kicker" data-i18n="cfg_kicker">LOCAL SETUP · DIRECT · STDIO</div>
+        <h2 class="section-heading" data-i18n="cfg_heading">Let your client start Foreshadow</h2>
+        <p class="section-lead" data-i18n="cfg_lead">Build the CLI first and replace both paths below with absolute paths. In T3 Code, add a command under Settings → Tools and limit it to this project. For Codex, use the MCP CLI. Register once, then check that your chosen agent lists all three tools in a new session. Keep your current account and model endpoint.</p>
+
+        <div class="config-box">
+          <div class="config-tabs">
+            <button class="tab-pill" type="button" aria-pressed="false" data-cfg-key="build" data-i18n="cfg_build">Build</button>
+            <button class="tab-pill active" type="button" aria-pressed="true" data-cfg-key="direct" data-i18n="cfg_direct">Local command</button>
+            <button class="tab-pill" type="button" aria-pressed="false" data-cfg-key="json" data-i18n="cfg_json">MCP JSON</button>
+            <button class="tab-pill" type="button" aria-pressed="false" data-cfg-key="codex" data-i18n="cfg_codex">Codex CLI</button>
+            <button class="tab-pill" type="button" aria-pressed="false" data-cfg-key="off" data-i18n="cfg_off">Disable prefetch</button>
+          </div>
+          <div class="code-stage">
+            <button id="copyCfgBtn" data-copy-id="cfgCodeBlock" class="btn-mini-copy floating-copy" type="button" data-i18n="btn_copy">
+              Copy
+            </button>
+            <pre><code id="cfgCodeBlock">node /absolute/path/to/foreshadow/dist/cli.js direct --workspace /absolute/path/to/project</code></pre>
+          </div>
+        </div>
+
+        <p class="section-lead" data-i18n="cfg_mode">The host chooses which tools to use. Foreshadow only sees calls to its own read_file, list_dir and grep_search. It returns compact results and cannot take over built-in tools or run commands in direct mode. Append --prefetch off to keep the tools without predictions.</p>
+        <p class="section-lead" data-i18n="cfg_example">For example, reading a TypeScript file that imports ./utils may warm utils.ts. A complete search with 1–16 matches in a single source file may also trigger a read. Without a clear candidate, the tool waits for the next request.</p>
+        <p class="section-lead" data-i18n="cfg_replay">Direct mode in a local replay · With prefetch off and on, the same six tool calls returned identical compact text. Of three files prefetched (101 bytes), two were reused and one (27 bytes) was unused. The test waited for prefetching to finish. It does not measure task speed or account usage.</p>
+        <div class="direct-links">
+          <a class="cobalt-accent" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/DIRECT_MCP.md" data-i18n="cfg_guide">Direct setup and verification ↗</a>
+          <a class="cobalt-accent" href="https://t3.codes/docs/tools" data-i18n="cfg_t3">T3 Code tools ↗</a>
+          <a class="cobalt-accent" href="https://developers.openai.com/codex/mcp/" data-i18n="cfg_codex_help">Codex MCP ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
     <!-- SECTION 2: MOONSHOT-STYLE 12-COLUMN ASYMMETRIC BENTO GRID (6 CARDS) -->
     <!-- =================================================================== -->
     <section id="bento" class="section-block">
       <div class="container">
-        <div class="section-kicker" data-i18n="bento_kicker">ARCHITECTURE · LOCAL EXECUTION</div>
-        <h2 class="section-heading" data-i18n="bento_heading">How a stream becomes a tool result</h2>
-        <p class="section-lead" data-i18n="bento_lead">One Node.js 22 process can serve both the proxy and tool calls on Windows or POSIX. The runtime uses built-in modules.</p>
+        <div class="section-kicker" data-i18n="bento_kicker">EARLIER RESEARCH · STREAMING RUNTIME</div>
+        <h2 class="section-heading" data-i18n="bento_heading">How the earlier stream experiments work</h2>
+        <p class="section-lead" data-i18n="bento_lead">The following examples illustrate the separate stream and shadow workspace runtime. The direct command uses local tool results only. It does not inspect model streams, build a startup symbol index or run shadow commands.</p>
 
         <div class="bento-grid">
           <!-- Card 1 (span 7): DualPipe Thinking-Stream Overlap -->
           <div class="bento-card span-7">
             <div>
               <div class="bento-tag">PILLAR 01 · TEMPORAL HIDING</div>
-              <h3 data-i18n="b1_title">Overlap streaming and local work</h3>
-              <p data-i18n="b1_desc">The proxy forwards chunks as they arrive. If the provider exposes a supported stream, a local parser can spot a file or test command and start work early. The timeline illustrates one scripted run.</p>
+              <h3 data-i18n="b1_title">Historical demo · Streaming and local work</h3>
+              <p data-i18n="b1_desc">The earlier stream experiment read fragments of a scripted response and started selected work before the tool call arrived. The timeline below illustrates that experiment.</p>
             </div>
             <div class="mini-visual">
               <div class="dp-lane">
@@ -283,9 +319,9 @@
     <!-- =================================================================== -->
     <section id="simulator" class="section-block">
       <div class="container">
-        <div class="section-kicker" data-i18n="sim_kicker">BROWSER SIMULATION · SCRIPTED STREAMS</div>
-        <h2 class="section-heading" data-i18n="sim_heading">Replay a tool request and preview changes</h2>
-        <p class="section-lead" data-i18n="sim_lead">These presets replay a scripted demo. Follow the stream, compare tool waits and try a conflicting edit. This page never starts a model, runs a shell command or changes files.</p>
+        <div class="section-kicker" data-i18n="sim_kicker">EARLIER STREAM MODE · BROWSER SIMULATION</div>
+        <h2 class="section-heading" data-i18n="sim_heading">Replay the earlier stream experiment</h2>
+        <p class="section-lead" data-i18n="sim_lead">These scripted presets demonstrate the stream runtime and shadow copies. They do not run direct mode or contact any model. Changes are simulated in the browser.</p>
 
         <div class="sim-card">
           <div class="sim-header">
@@ -445,9 +481,9 @@
     <!-- =================================================================== -->
     <section id="visualizations" class="section-block">
       <div class="container">
-        <div class="section-kicker" data-i18n="viz_kicker">MEASUREMENTS · SCRIPTED REPLAYS</div>
-        <h2 class="section-heading" data-i18n="viz_heading">How much waiting does prefetching save?</h2>
-        <p class="section-lead" data-i18n="viz_lead">The 25-file demo adds 18 ms of latency to uncached I/O. Its 8.99× ratio covers blocking tool wait only. In a separate 426-file replay, all 36 paired results matched, but some searches took longer. Both use scripted streams.</p>
+        <div class="section-kicker" data-i18n="viz_kicker">HISTORICAL MEASUREMENTS · STREAM MODE</div>
+        <h2 class="section-heading" data-i18n="viz_heading">Tool wait in the stream experiments</h2>
+        <p class="section-lead" data-i18n="viz_lead">These scripted stream replays do not measure direct mode. The 25-file demo adds 18 ms to uncached reads and scans. Blocking tool wait fell from 504.62 to 56.15 ms (−88.87%, 8.99×). This ratio does not describe whole-task speed. In a separate 426-file replay, 36 paired reads matched, but some searches took longer.</p>
 
         <div class="viz-top-grid">
           <!-- Chart 1: Interactive Grouped Benchmark & Sandbox Overhead -->
@@ -481,7 +517,7 @@
             <a class="cobalt-accent" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/REAL_WORLD_EVAL.md" data-i18n="traceSource">Read the benchmark method ↗</a>
           </div>
           <div class="table-card" tabindex="0"><table><thead id="latencyHeaders"></thead><tbody id="latencyRows"></tbody></table></div>
-          <p class="viz-sub" data-i18n="traceNote">Three runs per task and window. The long window adds 1.5 seconds before the tool call. That time is excluded from tool wait. In the short window the median snapshot took 429.51 ms on NTFS with regular file copying.</p>
+          <p class="viz-sub" data-i18n="traceNote">Across six read tasks with three runs each, the stream experiment recorded 6/18 short-window hits and 12/18 long-window hits. The long window adds 1.5 seconds before the tool call. That time is excluded from tool wait. In the short window the median snapshot took 429.51 ms on NTFS with regular file copying.</p>
         </div>
 
         <!-- Chart 3: Interactive Scaling Curve (1..25 Turns) -->
@@ -513,8 +549,8 @@
         <div class="viz-card" id="tokens">
           <div class="viz-card-header">
             <div>
-              <h3 data-i18n="token_title">Does prefetching cost extra tokens?</h3>
-              <p class="viz-sub" data-i18n="token_input">20 synthetic files · 10 fixed tool calls · o200k_base · compact MCP text</p>
+              <h3 data-i18n="token_title">Earlier serve replay · How much context did the tools use?</h3>
+              <p class="viz-sub" data-i18n="token_input">serve mode only · 20 synthetic files · 10 fixed calls · compact text counted with o200k_base</p>
             </div>
             <a class="cobalt-accent" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/TOKEN_BUDGET.md" data-i18n="token_method">Measurement notes ↗</a>
           </div>
@@ -530,8 +566,8 @@
           </div>
           <p class="viz-sub" data-i18n="token_defs">With the same calls, the 3 read-only tool definitions take 305 tokens versus 700 for all 9. Across the 10 results, compact MCP text uses 1,934 tokens, compared with 2,327 for plain JSON. The client decides which fields enter the prompt.</p>
           <p class="viz-sub" data-i18n="token_output">In this run full MCP text used 3,825 tokens. Timing fields vary. The comparison counts only content[0].text.</p>
-          <p class="viz-sub" data-i18n="token_note">The predictor reads an existing stream locally. Tool descriptions and results may still enter the model context. Prefetching also uses CPU and disk. Actual credits depend on the client, model and plan.</p>
-          <p class="viz-sub"><a class="cobalt-accent" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/USAGE.md" data-i18n="usage_link">Read upstream usage counters ↗</a></p>
+          <p class="viz-sub" data-i18n="token_note">This loopback test used the older serve command. It did not measure direct sessions, end-to-end billing or account quotas. Actual context use depends on the host, tools and workload.</p>
+          <p class="viz-sub"><a class="cobalt-accent" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/USAGE.md" data-i18n="usage_link">Historical stream usage counters ↗</a></p>
         </div>
       </div>
     </section>
@@ -541,7 +577,7 @@
     <!-- =================================================================== -->
     <section id="algebra" class="section-block">
       <div class="container">
-        <div class="section-kicker" data-i18n="alg_kicker">PROJECTION RULES · REGRESSION CASES</div>
+        <div class="section-kicker" data-i18n="alg_kicker">STREAM RUNTIME · SELECTED REGRESSION CASES</div>
         <h2 class="section-heading" data-i18n="alg_heading">When can a result be reused?</h2>
         <p class="section-lead" data-i18n="alg_lead">Explore four projection rules in pseudocode and nine selected regression cases. Check the linked CI run for current test results.</p>
 
@@ -642,33 +678,6 @@
       </div>
     </section>
 
-    <!-- =================================================================== -->
-    <!-- SECTION 6: DROP-IN AGENT CONFIG HUB & PRIOR-ART MATRIX              -->
-    <!-- =================================================================== -->
-    <section id="configs" class="section-block">
-      <div class="container">
-        <div class="section-kicker" data-i18n="cfg_kicker">GET STARTED · NODE 22</div>
-        <h2 class="section-heading" data-i18n="cfg_heading">One process for the stream and MCP tools</h2>
-        <p class="section-lead" data-i18n="cfg_lead">Build the CLI once, then let your MCP client start serve over stdio. Set the model endpoint in the same client to http://127.0.0.1:8787/v1 and replace the example paths and upstream address. Running proxy and mcp separately creates two caches.</p>
-
-        <div class="config-box">
-          <div class="config-tabs">
-            <button class="tab-pill" type="button" data-cfg-key="build" data-i18n="cfg_build">Build</button>
-            <button class="tab-pill active" type="button" data-cfg-key="shared" data-i18n="cfg_shared">Shared MCP + SSE</button>
-            <button class="tab-pill" type="button" data-cfg-key="only" data-i18n="cfg_only">MCP only</button>
-            <button class="tab-pill" type="button" data-cfg-key="config" data-i18n="cfg_config">Runtime settings</button>
-          </div>
-          <div class="code-stage">
-            <button id="copyCfgBtn" class="btn-mini-copy floating-copy" type="button" data-i18n="btn_copy">
-              Copy
-            </button>
-            <pre><code id="cfgCodeBlock"></code></pre>
-          </div>
-        </div>
-
-        <p class="section-lead" data-i18n="cfg_mode">serve defaults to balanced prefetch. It prioritizes file reads and avoids automatic repository-wide scans. Set --prefetch off to stop predictions or full to allow broad scans. --output compact shortens MCP text while retaining structured results. The examples use --tools read-only for read, list and search. Omit it to expose all tools.</p>
-      </div>
-    </section>
   </main>
 
   <!-- Technical Citation & Research Footer -->
@@ -692,7 +701,7 @@
           <strong class="mono" style="color: var(--text-primary);">foreshadow</strong> · MIT License · Zero Runtime Dependencies · Node.js ≥ 22.0.0
         </div>
         <div class="mono" style="display: flex; flex-wrap: wrap; gap: 18px;">
-          <a href="https://github.com/xingchenyd/foreshadow/releases/tag/v1.1.0" data-i18n="download">Download v1.1.0 ↗</a>
+          <a href="https://github.com/xingchenyd/foreshadow/releases/tag/v1.2.0" data-i18n="download">Download v1.2.0 ↗</a>
           <a href="https://github.com/xingchenyd/foreshadow" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
           <a href="https://github.com/xingchenyd/foreshadow/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener noreferrer">Architecture ↗</a>
           <a href="https://github.com/xingchenyd/foreshadow/actions/workflows/ci.yml" target="_blank" rel="noopener noreferrer">GitHub Actions ↗</a>
@@ -701,6 +710,6 @@
     </div>
   </footer>
 
-  <script src="./app.js?v=1.1.0"></script>
+  <script src="./app.js?v=1.2.0"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import * as path from 'node:path';
+import { createDirectMcp } from './mcp/direct.js';
 import { VERSION } from './version.js';
 import {
   formatBenchmarkReport,
@@ -26,9 +27,10 @@ function parseFlag(args: string[], flag: string, fallback?: string): string | un
 }
 
 function printHelp(): void {
-  console.log(`foreshadow v${VERSION} — Thinking-Stream Speculative Execution (SWAN) & CoW Shadow Runtime
+  console.log(`foreshadow v${VERSION} — Local MCP read-ahead and shadow workspaces
 
 Usage:
+  foreshadow direct --workspace . [--prefetch balanced|off] [--stats]
   foreshadow serve [--port 8787] [--upstream URL] [--workspace .] [--output compact]
   foreshadow proxy [--port 8787] [--upstream https://api.deepseek.com] [--workspace .]
   foreshadow mcp   [--workspace .] [--verify-cmd "npm test"]
@@ -36,6 +38,8 @@ Usage:
   foreshadow bench [--io-ms 0] [--json]   Scripted I/O delay in ms (default 18)
   foreshadow --help | --version
 
+direct uses stdio only. It always exposes three read-only tools with compact
+text and requires no proxy, model endpoint or credentials. --stats uses stderr.
 serve shares one cache between the SSE proxy and the stdio MCP server.
   --prefetch balanced|off|full   serve defaults to balanced, proxy and mcp to full
   --output compact|full         MCP text only, defaults to full
@@ -76,6 +80,39 @@ async function main(): Promise<void> {
   const workspaceRoot = path.resolve(
     parseFlag(args, '--workspace', process.cwd())!
   );
+  if (subcommand === 'direct') {
+    for (let i = 1; i < args.length; i++) {
+      const flag = args[i].split('=', 1)[0];
+      if (args[i] === '--stats') continue;
+      if (!['--workspace', '--prefetch', '--output', '--tools'].includes(flag)) {
+        throw new Error('direct accepts only --workspace, --prefetch, --stats, --tools read-only and --output compact');
+      }
+      if (!args[i].includes('=')) i++;
+    }
+    if (parseFlag(args, '--tools', 'read-only') !== 'read-only' ||
+        parseFlag(args, '--output', 'compact') !== 'compact') {
+      throw new Error('direct requires read-only tools and compact output');
+    }
+    const prefetch = parseFlag(args, '--prefetch', 'balanced');
+    if (prefetch !== 'balanced' && prefetch !== 'off') {
+      throw new Error('direct requires --prefetch balanced or off');
+    }
+    const session = createDirectMcp({
+      workspaceRoot,
+      prefetch,
+      onStats: args.includes('--stats') ? stats => console.error(JSON.stringify(stats)) : undefined,
+    });
+    const stdio = session.server.startStdio();
+    process.once('SIGINT', stdio.close);
+    process.once('SIGTERM', stdio.close);
+    try {
+      await stdio.closed;
+    } finally {
+      await session.close();
+    }
+    return;
+  }
+
   const verifyCmd = parseFlag(args, '--verify-cmd');
 
   if (subcommand === 'serve' || subcommand === 'mcp' || subcommand === 'proxy') {

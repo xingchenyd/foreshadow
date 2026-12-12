@@ -119,13 +119,35 @@ export function subsumesRead(
   );
 }
 
+/** Read only an admitted file's byte count, even if it grows in the meantime. */
+async function boundedMaterial(absPath: string, limit: number): Promise<[Buffer, fs.Stats]> {
+  const file = await fs.promises.open(absPath, 'r');
+  try {
+    const initial = await file.stat();
+    if (!initial.isFile() || initial.size > limit) throw new Error('Prefetch byte limit exceeded');
+    const data = Buffer.alloc(initial.size);
+    let used = 0;
+    while (used < data.length) {
+      const { bytesRead } = await file.read(data, used, data.length - used, used);
+      if (!bytesRead) throw new Error('File shortened during prefetch');
+      used += bytesRead;
+    }
+    const final = await file.stat();
+    if (final.size !== initial.size || final.mtimeMs !== initial.mtimeMs) {
+      throw new Error('File changed during prefetch');
+    }
+    return [data, final];
+  } finally {
+    await file.close();
+  }
+}
+
 export async function executeReadMaterial(
-  op: NormalizedReadOp
+  op: NormalizedReadOp, prefetchLimit?: number
 ): Promise<WideReadMaterial> {
-  const [rawBuffer, stat] = await Promise.all([
-    fs.promises.readFile(op.absPath),
-    fs.promises.stat(op.absPath),
-  ]);
+  const [rawBuffer, stat] = prefetchLimit === undefined
+    ? await Promise.all([fs.promises.readFile(op.absPath), fs.promises.stat(op.absPath)])
+    : await boundedMaterial(op.absPath, prefetchLimit);
   const sha256 = crypto.createHash('sha256').update(rawBuffer).digest('hex');
   const rawContent = rawBuffer.toString('utf8');
   const { segments, lineEnding } = partitionPreservingLineEndings(rawContent);

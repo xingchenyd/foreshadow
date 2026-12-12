@@ -1,7 +1,7 @@
 {
   "name": "foreshadow",
-  "version": "1.1.0",
-  "description": "Thinking-stream speculative tool execution (SWAN wide-prefetch) & Copy-on-Write shadow dry-run runtime for AI coding agents",
+  "version": "1.2.0",
+  "description": "Local read-ahead for coding agents over stdio MCP, with optional stream prediction and shadow workspaces",
   "keywords": [
     "ai-agents",
     "coding-agent",

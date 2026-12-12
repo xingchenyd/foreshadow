@@ -128,9 +128,9 @@ export class WorkspaceTrie {
   private fileSymbolsMap = new Map<string, Set<string>>();
   private bogusPreventedCount = 0;
 
-  constructor(workspaceRoot: string) {
+  constructor(workspaceRoot: string, options: { indexOnStart?: boolean } = {}) {
     this.pathGuard = new PathGuard(workspaceRoot);
-    this.rebuildIndex();
+    if (options.indexOnStart !== false) this.rebuildIndex();
   }
 
   public rebuildIndex(): void {

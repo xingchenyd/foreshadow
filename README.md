@@ -2,13 +2,13 @@
   <img src="./assets/hero-banner.svg" width="100%" alt="foreshadow · Local tool prefetch and shadow workspaces"/>
 </p>
 
-[Website](https://xingchenyd.github.io/foreshadow/) · [v1.1.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.1.0) · [English](README.md) · [简体中文](README.zh-CN.md) · [CI](https://github.com/xingchenyd/foreshadow/actions/workflows/ci.yml) · [MIT](LICENSE)
+[Website](https://xingchenyd.github.io/foreshadow/) · [v1.2.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.2.0) · [English](README.md) · [简体中文](README.zh-CN.md) · [CI](https://github.com/xingchenyd/foreshadow/actions/workflows/ci.yml) · [MIT](LICENSE)
 
-# Foreshadow · local prefetch for coding agents
+# Foreshadow · read ahead for coding agents
 
-If a supported model stream mentions `orders.ts`, Foreshadow can read the file before the agent asks for lines 10–20. The tool returns that slice, reuses pending work or falls back to a normal read. No prediction model, model key or npm runtime dependency is needed for the local predictor. The client still pays for its own model calls.
+When the agent reads `orders.ts` through Foreshadow and the file imports `./prices`, a local task can start reading `prices.ts`. If the next call needs lines 10–20, reuse that slice. A wrong guess falls back to an ordinary read. No predicted content is sent to the agent until requested.
 
-**In v1.1, use `serve` for a shared cache.** It runs an HTTP streaming proxy and a stdio MCP server on a single runtime. Two independent `proxy` and `mcp` processes have separate caches. The [CLI integration test](tests/serve.test.ts) checks that a first read hits after a prediction and reads directly when prediction is off.
+**Start with `direct` in v1.2.0.** Keep your existing agent login and model provider. Foreshadow receives only the tool calls routed to this local stdio server. It needs no model key, HTTP listener, endpoint change or prediction model. The host’s native file and shell tools do not pass through it.
 
 ## Connect a client
 
@@ -22,7 +22,7 @@ npm run build
 node dist/cli.js --help
 ```
 
-Have your MCP host launch this process. Use absolute paths, your normal provider origin and a free local port. Keep stdin open. In the same client, route its streaming model endpoint to `http://127.0.0.1:8787/v1` for a provider using `/v1`, and enable Foreshadow's tools. Avoid duplicating the base path. The JSON illustrates one common host format.
+Add a project-scoped local server in [T3 Code Settings → Tools](https://github.com/pingdotgg/t3code/blob/main/docs/user/tools.md) or register the same command in [Codex](https://developers.openai.com/codex/mcp/). Use absolute paths for both arguments, then start a fresh session. Each process serves one project.
 
 ```json
 {
@@ -30,17 +30,19 @@ Have your MCP host launch this process. Use absolute paths, your normal provider
     "foreshadow": {
       "command": "node",
       "args": [
-        "/absolute/path/to/foreshadow/dist/cli.js", "serve",
-        "--workspace", "/absolute/path/to/project",
-        "--upstream", "https://api.openai.com", "--port", "8787",
-        "--prefetch", "balanced", "--tools", "read-only", "--output", "compact"
+        "/absolute/path/to/foreshadow/dist/cli.js", "direct",
+        "--workspace", "/absolute/path/to/project"
       ]
     }
   }
 }
 ```
 
-The client must support both a configurable endpoint and stdio MCP for this route. Only signals actually exposed in SSE can drive stream-based prediction. Registering MCP alone gives access to tools without connecting the provider stream. See [real upstream usage counters](docs/USAGE.md).
+The three tools are `read_file`, `list_dir` and `grep_search`. Direct mode uses compact output and balanced read-ahead of at most one source file up to 128 KiB at a time. Append `--prefetch off` for a control. The [six-call replay](docs/DIRECT_MCP.md) predicted three files totaling 101 bytes. Two were reused and one was unused. Both runs returned identical tool text. Tool registration and requested results can still use model context. No account quota or end-to-end speed was measured.
+
+## Optional legacy stream integration
+
+The following options concern applications authorized to use stream middleware. Keep the `direct` setup above for a normal agent login. The older `serve` process shares its stream events and tool cache. [Upstream usage reporting](docs/USAGE.md) applies only to the streaming path.
 
 | Option | Behavior |
 | --- | --- |
@@ -51,7 +53,7 @@ The client must support both a configurable endpoint and stdio MCP for this rout
 | `--output compact` | Sends minified tool text, using columns for repeated entries. Keeps full MCP structured content. Default `full` includes telemetry in the text. |
 | `--verify-cmd` | In all-tools mode, only the exact configured command, mentioned in backticks, is eligible for prefetch. Omit to disable it. |
 
-## Token budget and performance
+## Historical stream and serve benchmarks
 
 In a [20-file loopback replay](docs/TOKEN_BUDGET.md), each policy forwarded ten identical requests. The ten compact tool results were byte-identical at **1,934 tokens** for off, balanced and full. The unformatted result objects cost 2,327 tokens, and the recorded full MCP text cost 3,825 including timing metadata. Three read-only tool definitions cost 305 tokens, versus 700 for all nine. These are independent `o200k_base` counts. A host can serialize, cache or repeat them differently. No online account was billed in this test.
 

@@ -11,35 +11,35 @@
   let activeMarkovState = 'grep_search';
   let activeBlastTab = 'destructive';
   let activeAlgebraOp = 'read';
-  let activeCfgKey = 'shared';
+  let activeCfgKey = 'direct';
   let traceTimer = null;
 
   const activeRadarSeries = new Set(['shortSerial', 'shortPrefetch', 'longSerial', 'longPrefetch']);
 
   const I18N = {
     en: {
-      nav_bento: 'Architecture',
-      nav_sim: "Trace replay",
-      nav_viz: "Benchmarks",
+      nav_bento: "Research",
+      nav_sim: "Replay",
+      nav_viz: "Stream results",
       nav_algebra: "SWAN & tests",
-      nav_configs: 'Integrations',
-      hero_eyebrow: "LOCAL PREFETCH · SINGLE PROCESS · NODE 22",
-      hero_h1_a: "Read ahead while the",
-      hero_h1_b: "model streams.",
-      hero_h1_c: "Preview changes in a",
-      hero_h1_d: "shadow workspace.",
-      hero_lead: "When a model stream names a file, foreshadow can read it before the agent asks for a line range. The new serve command connects the SSE proxy and MCP tools to the same cache. Prediction runs locally without an extra model request.",
-      hero_cta_sim: "▶ Replay a coding task",
+      nav_configs: "Local setup",
+      hero_eyebrow: "DIRECT · STDIO MCP · NODE 22",
+      hero_h1_a: "Keep your",
+      hero_h1_b: "official sign-in.",
+      hero_h1_c: "Prefetch",
+      hero_h1_d: "locally.",
+      hero_lead: "Your client connects to the model as usual. Foreshadow runs as a local stdio MCP server. It uses its own file reads and search results to anticipate one small file at a time. Direct mode needs no proxy, HTTP listener, upstream address or API key.",
+      hero_cta_sim: "Set up local MCP ↓",
       btn_copy: 'Copy',
-      kpi1_title: "Tool wait reduction",
-      kpi2_title: "Short-window hits",
-      kpi3_title: "Long-window hits",
-      kpi4_title: "Extra model requests for prediction",
-      bento_kicker: "ARCHITECTURE · LOCAL EXECUTION",
-      bento_heading: "How a stream becomes a tool result",
-      bento_lead: "One Node.js 22 process can serve both the proxy and tool calls on Windows or POSIX. The runtime uses built-in modules.",
-      b1_title: "Overlap streaming and local work",
-      b1_desc: "The proxy forwards chunks as they arrive. If the provider exposes a supported stream, a local parser can spot a file or test command and start work early. The timeline illustrates one scripted run.",
+      kpi1_title: "Read-only tools",
+      kpi2_title: "File prefetched at a time",
+      kpi3_title: "Maximum file size for prefetch",
+      kpi4_title: "Extra model calls for prediction",
+      bento_kicker: "EARLIER RESEARCH · STREAMING RUNTIME",
+      bento_heading: "How the earlier stream experiments work",
+      bento_lead: "The following examples illustrate the separate stream and shadow workspace runtime. The direct command uses local tool results only. It does not inspect model streams, build a startup symbol index or run shadow commands.",
+      b1_title: "Historical demo · Streaming and local work",
+      b1_desc: "The earlier stream experiment read fragments of a scripted response and started selected work before the tool call arrived. The timeline below illustrates that experiment.",
       b2_title: "Resolve paths and symbols",
       b2_desc: "Try a filename, an exported function or a typo in this sample index. The browser only searches the examples below.",
       b3_title: "SWAN · Narrow a wider result",
@@ -50,9 +50,9 @@
       b5_desc: "The runtime tries to clone files and can fall back to copying them. It checks file hashes before applying changes. A workspace copy is not an operating system sandbox.",
       b6_title: "Next tool probabilities from local history",
       b6_desc: "Select a tool to see an example transition distribution. In full mode, search results can trigger prefetches of the top matches. The numbers below are illustrative.",
-      sim_kicker: "BROWSER SIMULATION · SCRIPTED STREAMS",
-      sim_heading: "Replay a tool request and preview changes",
-      sim_lead: "These presets replay a scripted demo. Follow the stream, compare tool waits and try a conflicting edit. This page never starts a model, runs a shell command or changes files.",
+      sim_kicker: "EARLIER STREAM MODE · BROWSER SIMULATION",
+      sim_heading: "Replay the earlier stream experiment",
+      sim_lead: "These scripted presets demonstrate the stream runtime and shadow copies. They do not run direct mode or contact any model. Changes are simulated in the browser.",
       btn_play: '▶ Play Trace',
       btn_reset: '↺ Reset',
       sim_stream_hdr: "1. Sample SSE stream",
@@ -68,9 +68,9 @@
       occ_chk_label: 'Simulate concurrent human edit on host jwt.mjs (MVCC conflict)',
       btn_commit: "✓ Apply changes",
       btn_rollback: "↺ Discard copy",
-      viz_kicker: "MEASUREMENTS · SCRIPTED REPLAYS",
-      viz_heading: "How much waiting does prefetching save?",
-      viz_lead: "The 25-file demo adds 18 ms of latency to uncached I/O. Its 8.99× ratio covers blocking tool wait only. In a separate 426-file replay, all 36 paired results matched, but some searches took longer. Both use scripted streams.",
+      viz_kicker: "HISTORICAL MEASUREMENTS · STREAM MODE",
+      viz_heading: "Tool wait in the stream experiments",
+      viz_lead: "These scripted stream replays do not measure direct mode. The 25-file demo adds 18 ms to uncached reads and scans. Blocking tool wait fell from 504.62 to 56.15 ms (−88.87%, 8.99×). This ratio does not describe whole-task speed. In a separate 426-file replay, 36 paired reads matched, but some searches took longer.",
       c1_title: "Figure 1 · Tool wait in the scripted demo",
       c1_sub: "25 files · hover a bar for the recorded time",
       c2_title: "Figure 2 · Six tasks on a real repository",
@@ -79,7 +79,7 @@
       c3_sub: "What if each turn had the tool wait in Figure 1? Vary other work and the fraction of turns that see the full benefit. This model ignores added local overhead.",
       lbl_think_slider: "Other work per turn",
       lbl_files_slider: "Share of turns benefiting",
-      alg_kicker: "PROJECTION RULES · REGRESSION CASES",
+      alg_kicker: "STREAM RUNTIME · SELECTED REGRESSION CASES",
       alg_heading: "When can a result be reused?",
       alg_lead: "Explore four projection rules in pseudocode and nine selected regression cases. Check the linked CI run for current test results.",
       r1_t: '1–3 Byte <think> Tag & UTF-8 Splits',
@@ -100,56 +100,63 @@
       r8_d: "For recent writes, a hash check can catch a same-size edit with a matching timestamp.",
       r9_t: "Dependency links in a shadow workspace",
       r9_d: "The regression checks that the runtime skips dependency links for the test command and that the sample dependency survives.",
-      cfg_kicker: "GET STARTED · NODE 22",
-      cfg_heading: "One process for the stream and MCP tools",
-      cfg_lead: "Build the CLI once, then let your MCP client start serve over stdio. Set the model endpoint in the same client to http://127.0.0.1:8787/v1 and replace the example paths and upstream address. Running proxy and mcp separately creates two caches.",
-      kpi1_sub: "Scripted demo · 504.62 → 56.15 ms",
-      kpi2_sub: "426 files · six read tasks, three runs each",
-      kpi3_sub: "Same tasks · 1.5 s of extra lead time",
-      kpi4_sub: "MCP messages still use context",
+      cfg_kicker: "LOCAL SETUP · DIRECT · STDIO",
+      cfg_heading: "Let your client start Foreshadow",
+      cfg_lead: "Build the CLI first and replace both paths below with absolute paths. In T3 Code, add a command under Settings → Tools and limit it to this project. For Codex, use the MCP CLI. Register once, then check that your chosen agent lists all three tools in a new session. Keep your current account and model endpoint.",
+      kpi1_sub: "Read files, list folders and search",
+      kpi2_sub: "No queue or recursive prediction",
+      kpi3_sub: "Larger files stay on demand",
+      kpi4_sub: "Tool descriptions and results still use tokens",
       cfg_build: "Build",
-      cfg_shared: "Shared MCP + SSE",
-      cfg_only: "MCP only",
-      cfg_config: "Runtime settings",
-      cfg_mode: "serve defaults to balanced prefetch. It prioritizes file reads and avoids automatic repository-wide scans. Set --prefetch off to stop predictions or full to allow broad scans. --output compact shortens MCP text while retaining structured results. The examples use --tools read-only for read, list and search. Omit it to expose all tools.",
+      cfg_mode: "The host chooses which tools to use. Foreshadow only sees calls to its own read_file, list_dir and grep_search. It returns compact results and cannot take over built-in tools or run commands in direct mode. Append --prefetch off to keep the tools without predictions.",
       traceTitle: "426 files · tool wait by task (P50, ms)",
       traceSource: "Read the benchmark method ↗",
-      traceNote: "Three runs per task and window. The long window adds 1.5 seconds before the tool call. That time is excluded from tool wait. In the short window the median snapshot took 429.51 ms on NTFS with regular file copying.",
-      token_title: "Does prefetching cost extra tokens?",
+      traceNote: "Across six read tasks with three runs each, the stream experiment recorded 6/18 short-window hits and 12/18 long-window hits. The long window adds 1.5 seconds before the tool call. That time is excluded from tool wait. In the short window the median snapshot took 429.51 ms on NTFS with regular file copying.",
+      token_title: "Earlier serve replay · How much context did the tools use?",
       token_method: "Measurement notes ↗",
-      token_input: "20 synthetic files · 10 fixed tool calls · o200k_base · compact MCP text",
+      token_input: "serve mode only · 20 synthetic files · 10 fixed calls · compact text counted with o200k_base",
       token_predict: "Prefetch mode",
       token_upstream: "Forwarded requests",
       token_extra: "Extra model requests",
       token_return: "Tool result tokens",
       token_defs: "With the same calls, the 3 read-only tool definitions take 305 tokens versus 700 for all 9. Across the 10 results, compact MCP text uses 1,934 tokens, compared with 2,327 for plain JSON. The client decides which fields enter the prompt.",
-      download: "Download v1.1.0 ↗", usage_link: "Read upstream usage counters ↗",
+      download: "Download v1.2.0 ↗",
+      usage_link: "Historical stream usage counters ↗",
       token_output: "In this run full MCP text used 3,825 tokens. Timing fields vary. The comparison counts only content[0].text.",
-      token_note: "The predictor reads an existing stream locally. Tool descriptions and results may still enter the model context. Prefetching also uses CPU and disk. Actual credits depend on the client, model and plan.",
+      token_note: "This loopback test used the older serve command. It did not measure direct sessions, end-to-end billing or account quotas. Actual context use depends on the host, tools and workload.",
+      cfg_direct: "Local command",
+      cfg_json: "MCP JSON",
+      cfg_codex: "Codex CLI",
+      cfg_off: "Disable prefetch",
+      cfg_example: "For example, reading a TypeScript file that imports ./utils may warm utils.ts. A complete search with 1–16 matches in a single source file may also trigger a read. Without a clear candidate, the tool waits for the next request.",
+      cfg_replay: "Direct mode in a local replay · With prefetch off and on, the same six tool calls returned identical compact text. Of three files prefetched (101 bytes), two were reused and one (27 bytes) was unused. The test waited for prefetching to finish. It does not measure task speed or account usage.",
+      cfg_guide: "Direct setup and verification ↗",
+      cfg_t3: "T3 Code tools ↗",
+      cfg_codex_help: "Codex MCP ↗",
     },
     zh: {
-      nav_bento: '核心架构',
+      nav_bento: "原理与实验",
       nav_sim: "轨迹回放",
-      nav_viz: "评测数据",
+      nav_viz: "流式模式实测",
       nav_algebra: "SWAN 与测试",
-      nav_configs: 'Agent 接入',
-      hero_eyebrow: "本地预取 · 单进程共享缓存 · NODE 22",
-      hero_h1_a: "模型生成时，",
-      hero_h1_b: "提前读取代码。",
-      hero_h1_c: "提交前，",
-      hero_h1_d: "在副本里验证改动。",
-      hero_lead: "当模型输出流提到某个文件，foreshadow 可以先读入文件，等智能体请求指定行时直接截取。新版 serve 让 SSE 代理与 MCP 工具共享同一份缓存。预测在本机完成，无需额外请求大模型。",
-      hero_cta_sim: "▶ 回放一次编程任务",
+      nav_configs: "本地接入",
+      hero_eyebrow: "DIRECT · 本地 STDIO MCP · NODE 22",
+      hero_h1_a: "官方账号",
+      hero_h1_b: "直连模型。",
+      hero_h1_c: "项目文件",
+      hero_h1_d: "本地预读。",
+      hero_lead: "模型请求仍由原客户端通过官方账号发送。Foreshadow 通过标准输入输出提供本地 MCP 工具，根据这些工具的读取和搜索结果，每次最多预读一个小文件。direct 无需反向代理，不监听 HTTP 端口，也无需配置上游地址或 API 密钥。",
+      hero_cta_sim: "配置本地 MCP ↓",
       btn_copy: '复制',
-      kpi1_title: "工具等待时间降幅",
-      kpi2_title: "短窗口命中次数",
-      kpi3_title: "长窗口命中次数",
+      kpi1_title: "只读工具",
+      kpi2_title: "同时预读的文件上限",
+      kpi3_title: "单个预读文件的大小上限",
       kpi4_title: "预测额外发起的模型请求",
-      bento_kicker: "系统架构 · 本地执行",
-      bento_heading: "从流式输出到工具返回",
-      bento_lead: "一个 Node.js 22 进程就能处理模型流与工具请求。运行时只使用内置模块，支持 Windows 和 POSIX。",
-      b1_title: "让模型生成和工具执行同时进行",
-      b1_desc: "代理收到数据就转发。当接口提供受支持的可见流式内容时，本地解析器会寻找文件名或已配置的测试命令，尽早开始工作。下图以脚本回放为例。",
+      bento_kicker: "历史研究 · 流式运行时",
+      bento_heading: "早期流式实验的工作原理",
+      bento_lead: "以下展示另一套流式预取和工作副本实验。direct 只根据本地工具结果预测，不读取模型输出流，不在启动时建立全仓符号索引，也不执行副本命令。",
+      b1_title: "历史演示 · 模型流与本地执行",
+      b1_desc: "早期实验利用脚本生成的响应片段，在工具调用到达前开始部分工作。下图为当时的时序示例。",
       b2_title: "从文件名和函数名找到路径",
       b2_desc: "试试文件名、导出函数或拼写有误的路径。这里使用内置示例索引，不读取你的工作区。",
       b3_title: "SWAN · 从完整结果中提取片段",
@@ -160,9 +167,9 @@
       b5_desc: "运行时优先尝试文件克隆，不支持时退回普通复制。应用变更前会复核文件哈希。工作副本只用于预演，不能替代操作系统级沙箱。",
       b6_title: "根据本地调用记录估计下一步操作",
       b6_desc: "选择当前工具，查看下一步操作的示例概率。full 模式可以根据历史转移概率，在搜索完成后预读排名靠前的文件。下方数值用于演示。",
-      sim_kicker: "浏览器仿真 · 脚本轨迹",
-      sim_heading: "回放工具请求，预览文件变更",
-      sim_lead: "选择预设轨迹，对照流式输出和工具等待时间，再尝试模拟并发修改。网页只回放脚本，不请求模型，不执行命令，也不改动文件。",
+      sim_kicker: "历史流式模式 · 浏览器仿真",
+      sim_heading: "回放早期流式实验",
+      sim_lead: "脚本轨迹演示了流式预取和工作副本。这里没有运行 direct，也不请求模型，所有文件变更均为浏览器中的模拟。",
       btn_play: '▶ 播放轨迹',
       btn_reset: '↺ 重置',
       sim_stream_hdr: "1. SSE 示例流",
@@ -178,9 +185,9 @@
       occ_chk_label: '模拟人类开发者并发修改宿主机 jwt.mjs（触发 MVCC 冲突保护）',
       btn_commit: "✓ 应用变更",
       btn_rollback: "↺ 丢弃副本",
-      viz_kicker: "实测结果 · 脚本回放",
-      viz_heading: "预取究竟能节省多少等待？",
-      viz_lead: "25 个文件的演示给每次未缓存的读盘或扫描增加 18 毫秒延迟。8.99 倍仅描述工具阻塞等待时间的比值。另一组 426 个文件的回放中，36 对读取结果全部一致，部分搜索却更慢。两组实验都使用脚本生成的模型输出流。",
+      viz_kicker: "历史测量 · 流式模式",
+      viz_heading: "流式模式节省了多少工具等待？",
+      viz_lead: "两组结果均来自早期流式回放，不能用来衡量 direct 的速度。25 个文件的演示给未命中缓存的读盘或扫描增加 18 毫秒延迟，工具阻塞等待从 504.62 毫秒降至 56.15 毫秒（下降 88.87%）。8.99 倍仅指等待时间之比，不代表整个任务加速。426 个文件的回放里，36 对读取结果一致，部分搜索耗时更长。",
       c1_title: "图 1 · 脚本演示中的工具等待",
       c1_sub: "25 个文件 · 悬停查看各轮毫秒数",
       c2_title: "图 2 · 真实仓库的六类读取任务",
@@ -189,7 +196,7 @@
       c3_sub: "假设每轮的工具等待与图 1 合计值相同。调整每轮其他耗时和获得完整收益的轮次比例，比较预计总用时。此推演忽略额外本地开销。",
       lbl_think_slider: "每轮其他耗时",
       lbl_files_slider: "受益轮次占比",
-      alg_kicker: "结果复用规则 · 回归用例",
+      alg_kicker: "流式运行时 · 部分回归用例",
       alg_heading: "哪些结果可以复用？",
       alg_lead: "切换四种操作，查看复用条件与示例伪代码。下方选列九项回归用例，最新测试结果见页尾的持续集成记录。",
       r1_t: '1–3 字节 <think> 标签切分与中文 UTF-8 跨块重组',
@@ -210,32 +217,39 @@
       r8_d: "针对刚发生的写入，额外比对哈希，以识别时间戳和长度均未改变的内容更新。",
       r9_t: "工作副本中的依赖链接",
       r9_d: "用例核对指定命令下工作副本是否跳过依赖链接，以及测试依赖是否保持原样。",
-      cfg_kicker: "开始使用 · NODE 22",
-      cfg_heading: "让模型流与工具请求进入同一个进程",
-      cfg_lead: "先构建 CLI，再让 MCP 客户端通过标准输入输出启动 serve。将同一客户端中的模型地址设为 http://127.0.0.1:8787/v1，并替换示例路径和上游地址。分别启动 proxy 与 mcp 会产生两份独立缓存。",
-      kpi1_sub: "脚本演示 · 504.62 → 56.15 毫秒",
-      kpi2_sub: "426 个文件 · 6 类读取各测 3 次",
-      kpi3_sub: "相同任务 · 额外留出 1.5 秒预取",
-      kpi4_sub: "工具描述与结果仍会占用上下文",
+      cfg_kicker: "本地接入 · DIRECT · STDIO",
+      cfg_heading: "用原客户端启动 Foreshadow",
+      cfg_lead: "先构建 CLI，再将下方两处路径替换为本机绝对路径。用 T3 Code 时，在 Settings → Tools 中添加命令，并将范围限定到当前项目。用 Codex 时，可通过官方 MCP 命令注册。选择一种方式注册，新开会话并确认所选智能体能看到三个工具。原有登录和模型地址保持不变。",
+      kpi1_sub: "读取文件、列出目录、搜索内容",
+      kpi2_sub: "不排队，不递归预测",
+      kpi3_sub: "大文件按需读取",
+      kpi4_sub: "工具描述和结果仍占用上下文",
       cfg_build: "构建",
-      cfg_shared: "共享 MCP 与 SSE",
-      cfg_only: "仅 MCP",
-      cfg_config: "运行参数",
-      cfg_mode: "serve 默认使用 balanced，优先读取文件，不自动扫描整个仓库。--prefetch off 关闭预测，full 允许更广的扫描。--output compact 可缩短文本回复，同时保留结构化结果。示例中的 --tools read-only 只开放读取、列目录和搜索，省略此项可启用全部工具。",
+      cfg_mode: "宿主决定调用哪些工具。只有交给 Foreshadow 的 read_file、list_dir、grep_search 请求才会进入本地进程。direct 返回紧凑结果，不会接管内置工具，也不能运行命令。追加 --prefetch off 可保留工具并关闭预读。",
       traceTitle: "426 个文件 · 各任务工具等待中位数（毫秒）",
       traceSource: "查看实验方法与原始记录 ↗",
-      traceNote: "每种任务在两个窗口下各运行 3 次。长窗口在请求前额外等待 1.5 秒，这段时间不计入工具等待。短窗口下，NTFS 使用普通复制，快照耗时中位数为 429.51 毫秒。",
-      token_title: "预测会多消耗多少 Token？",
+      traceNote: "流式实验对 6 个读取任务分别重复 3 次，短窗口命中 6/18，长窗口命中 12/18。长窗口在请求前额外等待 1.5 秒，这段时间不计入工具等待。短窗口下，NTFS 使用普通复制，快照耗时中位数为 429.51 毫秒。",
+      token_title: "历史 serve 回放 · 工具占用了多少上下文？",
       token_method: "查看计量方法 ↗",
-      token_input: "20 个合成文件 · 固定 10 次工具调用 · o200k_base · MCP 紧凑文本",
+      token_input: "仅测量 serve 模式 · 20 个合成文件 · 固定 10 次调用 · o200k_base 紧凑文本计数",
       token_predict: "预取模式",
       token_upstream: "转发次数",
       token_extra: "额外请求",
       token_return: "结果 Token",
       token_defs: "3 个只读工具的定义共 305 个 Token，9 个工具共 700 个。同样的 10 次调用，紧凑文本合计 1,934 个 Token，直接序列化结果为 JSON 共 2,327 个。客户端决定把哪些字段交给模型。",
-      download: "下载 v1.1.0 ↗", usage_link: "查看上游用量计数方法 ↗",
+      download: "下载 v1.2.0 ↗",
+      usage_link: "历史流式用量统计方法 ↗",
       token_output: "同一次回放中，完整 MCP 文本为 3,825 个 Token，计时字段会引起波动。此处只统计 content[0].text。",
-      token_note: "预测器在本地读取已有输出流。工具描述和返回结果仍可能进入模型上下文，预取也会占用本机 CPU 和磁盘。实际额度消耗取决于客户端、模型和套餐。",
+      token_note: "这组测试使用旧版 serve 在本机回放，未测量 direct 会话、实际账单或账号额度。客户端如何加载工具、选择工具和传递历史记录都会影响总用量。",
+      cfg_direct: "本地命令",
+      cfg_json: "MCP JSON",
+      cfg_codex: "Codex CLI",
+      cfg_off: "关闭预读",
+      cfg_example: "例如，读到 TypeScript 文件中的相对导入 ./utils 后，可提前读取 utils.ts。当搜索结果完整、共 1 到 16 条且都来自同一个源文件时，也可预读该文件。没有明确候选就等下一次请求。",
+      cfg_replay: "direct 本地回放中，开关预读两组各执行 6 次工具调用，返回的紧凑文本逐条一致。预读的 3 个文件共 101 字节，其中 2 个被复用，另 1 个文件的 27 字节未被用到。测试刻意等待预读完成，不能据此推断任务提速或账号额度变化。",
+      cfg_guide: "直连配置与验证步骤 ↗",
+      cfg_t3: "T3 Code 工具文档 ↗",
+      cfg_codex_help: "Codex MCP 文档 ↗",
     }
   };
 
@@ -337,39 +351,11 @@ if (inflight && !inflight.invalidated) {
 
 
   const AGENT_CONFIGS = {
-    build: `git clone https://github.com/xingchenyd/foreshadow.git
-cd foreshadow
-npm ci
-npm run build
-node dist/cli.js --help`,
-    shared: `{
-  "mcpServers": {
-    "foreshadow": {
-      "command": "node",
-      "args": [
-        "/path/to/foreshadow/dist/cli.js", "serve",
-        "--workspace", "/path/to/project",
-        "--port", "8787",
-        "--upstream", "https://api.openai.com",
-        "--prefetch", "balanced",
-        "--output", "compact", "--tools", "read-only"
-      ]
-    }
-  }
-}`,
-    only: `{
-  "mcpServers": {
-    "foreshadow": {
-      "command": "node",
-      "args": [
-        "/path/to/foreshadow/dist/cli.js", "mcp",
-        "--workspace", "/path/to/project",
-        "--prefetch", "off", "--output", "compact", "--tools", "read-only"
-      ]
-    }
-  }
-}`,
-    config: `node dist/cli.js serve --workspace . --port 8787 --upstream https://api.openai.com --prefetch balanced --output compact --tools read-only`
+    build: "git clone --branch v1.2.0 https://github.com/xingchenyd/foreshadow.git\ncd foreshadow\nnpm ci\nnpm run build\nnode dist/cli.js --help",
+    direct: "node /absolute/path/to/foreshadow/dist/cli.js direct --workspace /absolute/path/to/project",
+    json: "{\n  \"mcpServers\": {\n    \"foreshadow\": {\n      \"command\": \"node\",\n      \"args\": [\n        \"/absolute/path/to/foreshadow/dist/cli.js\",\n        \"direct\",\n        \"--workspace\",\n        \"/absolute/path/to/project\"\n      ]\n    }\n  }\n}",
+    codex: "codex mcp add foreshadow -- node /absolute/path/to/foreshadow/dist/cli.js direct --workspace /absolute/path/to/project",
+    off: "node /absolute/path/to/foreshadow/dist/cli.js direct --workspace /absolute/path/to/project --prefetch off",
   };
 
   /* -------------------- Section 1: DeepSeek Token-Wave Hero Canvas -------------------- */
@@ -911,7 +897,7 @@ node dist/cli.js --help`,
 
   function renderConfigHub() {
     const block = document.getElementById('cfgCodeBlock');
-    if (block) block.textContent = AGENT_CONFIGS[activeCfgKey] || AGENT_CONFIGS.shared;
+    if (block) block.textContent = AGENT_CONFIGS[activeCfgKey] || AGENT_CONFIGS.direct;
   }
 
   /* -------------------- Theme & Language Switching -------------------- */
@@ -968,13 +954,20 @@ node dist/cli.js --help`,
     });
 
     document.querySelectorAll('[data-copy-id]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const targetId = btn.getAttribute('data-copy-id');
-        const txt = (targetId && document.getElementById(targetId)?.textContent) || '';
-        navigator.clipboard?.writeText(txt.trim());
-        const prev = btn.textContent;
-        btn.textContent = 'Copied ✓';
-        setTimeout(() => { btn.textContent = prev; }, 1400);
+      let reset;
+      btn.addEventListener('click', async () => {
+        const target = document.getElementById(btn.dataset.copyId);
+        if (!target) return;
+        clearTimeout(reset);
+        try {
+          await navigator.clipboard.writeText(target.textContent.trim());
+          btn.textContent = currentLang === 'zh' ? '已复制 ✓' : 'Copied ✓';
+        } catch {
+          const selection = window.getSelection();
+          selection?.selectAllChildren(target);
+          btn.textContent = currentLang === 'zh' ? '手动复制' : 'Copy manually';
+        }
+        reset = setTimeout(() => { btn.textContent = I18N[currentLang].btn_copy; }, 1400);
       });
     });
 
@@ -1065,18 +1058,13 @@ node dist/cli.js --help`,
 
     document.querySelectorAll('[data-cfg-key]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        activeCfgKey = btn.getAttribute('data-cfg-key') || 'shared';
-        document.querySelectorAll('[data-cfg-key]').forEach((b) => b.classList.toggle('active', b === btn));
+        activeCfgKey = btn.getAttribute('data-cfg-key') || 'direct';
+        document.querySelectorAll('[data-cfg-key]').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+          b.setAttribute('aria-pressed', String(b === btn));
+        });
         renderConfigHub();
       });
-    });
-
-    document.getElementById('copyCfgBtn')?.addEventListener('click', (e) => {
-      const txt = document.getElementById('cfgCodeBlock')?.textContent || '';
-      navigator.clipboard?.writeText(txt);
-      const btn = e.currentTarget;
-      btn.textContent = 'Copied ✓';
-      setTimeout(() => { btn.textContent = currentLang === 'zh' ? '复制' : 'Copy'; }, 1400);
     });
 
     renderConfigHub();

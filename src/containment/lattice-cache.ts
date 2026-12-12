@@ -62,6 +62,7 @@ interface CachedVerifyEntry {
 interface InFlightTask<TOp, TData> {
   id: number;
   generationAtStart: number;
+  speculativeRead?: boolean;
   op: TOp;
   invalidated: boolean;
   startedAtMs: number;
@@ -86,6 +87,7 @@ export class SwanContainmentLattice {
   private readonly hooks: LatticeHooks;
 
   private workspaceGeneration = 1;
+  private retainScans = true;
   private nextTaskId = 1;
 
   private readCache: CachedReadEntry[] = [];
@@ -109,6 +111,13 @@ export class SwanContainmentLattice {
   constructor(pathGuard: PathGuard, hooks: LatticeHooks = {}) {
     this.pathGuard = pathGuard;
     this.hooks = hooks;
+  }
+
+  /** A read-only MCP peer receives no workspace mutation events from the editor. */
+  public disableCompletedScanCache(): void {
+    this.retainScans = false;
+    this.listCache = [];
+    this.grepCache = [];
   }
 
   public getGeneration(): number {
@@ -182,7 +191,7 @@ export class SwanContainmentLattice {
   /**
    * Prefetches a wide full-file buffer (`1..Infinity`) into the SWAN containment lattice.
    */
-  public async prefetchWideRead(inputPath: string): Promise<void> {
+  public async prefetchWideRead(inputPath: string, byteLimit?: number): Promise<void> {
     await this.resolveReadFile(
       {
         kind: 'read_file',
@@ -190,7 +199,8 @@ export class SwanContainmentLattice {
         startLine: 1,
         endLine: Number.POSITIVE_INFINITY,
       },
-      true
+      true,
+      byteLimit
     );
   }
 
@@ -225,7 +235,8 @@ export class SwanContainmentLattice {
 
   public async resolveReadFile(
     req: ReadFileRequest,
-    isSpeculativePrefetch: boolean = false
+    isSpeculativePrefetch: boolean = false,
+    prefetchLimit?: number
   ): Promise<ResolvedToolEnvelope<ReadFileResult>> {
     const t0 = performance.now();
     const resolvedPath = this.pathGuard.resolve(req.path);
@@ -272,7 +283,14 @@ export class SwanContainmentLattice {
     // 2. Check In-Flight tasks (W ⊇ N) and coalesce onto running Promise!
     for (const task of this.inFlightReads.values()) {
       if (!task.invalidated && subsumesRead(task.op, normOp)) {
-        const material = await task.promise;
+        let material: WideReadMaterial;
+        try {
+          material = await task.promise;
+        } catch (error) {
+          // A failed prediction must not become the foreground request's error.
+          if (task.speculativeRead && !isSpeculativePrefetch) continue;
+          throw error;
+        }
         if (!task.invalidated) {
           const projected = projectReadFile(material, normOp);
           const waitMs = performance.now() - t0;
@@ -290,7 +308,7 @@ export class SwanContainmentLattice {
           };
         }
         // Task was invalidated mid-flight by a concurrent write_file: re-resolve at new generation!
-        return this.resolveReadFile(req, isSpeculativePrefetch);
+        return this.resolveReadFile(req, isSpeculativePrefetch, prefetchLimit);
       }
     }
 
@@ -299,6 +317,7 @@ export class SwanContainmentLattice {
     const genAtStart = this.workspaceGeneration;
     const taskRecord: InFlightTask<NormalizedReadOp, WideReadMaterial> = {
       id: taskId,
+      speculativeRead: isSpeculativePrefetch,
       generationAtStart: genAtStart,
       op: normOp,
       invalidated: false,
@@ -312,7 +331,7 @@ export class SwanContainmentLattice {
       if (this.hooks.onUnderlyingExecution) {
         await this.hooks.onUnderlyingExecution('read_file', normOp.canonicalPath);
       }
-      const mat = await executeReadMaterial(normOp);
+      const mat = await executeReadMaterial(normOp, prefetchLimit);
       taskRecord.executionDurationMs = performance.now() - execStart;
       return mat;
     })();
@@ -493,7 +512,7 @@ export class SwanContainmentLattice {
             }
             const result = await execute();
             task.executionDurationMs = performance.now() - startedAtMs;
-            if (!task.invalidated && generation === this.workspaceGeneration) {
+            if (this.retainScans && !task.invalidated && generation === this.workspaceGeneration) {
               remember({ generation, op, result, executionDurationMs: task.executionDurationMs });
             }
             return result;
