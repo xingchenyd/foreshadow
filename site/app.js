@@ -78,7 +78,7 @@ function switchPanel(trigger, target, show) {
 function renderCapture() {
   const button = $('[data-screen][aria-pressed="true"]');
   const name = $('[data-image]:not([hidden])').dataset.image;
-  const image = english && ['workbench','adaptive'].includes(name) ? name+'-en' : name;
+  const image = english && ['studio','policy','branches'].includes(name) ? name+'-en' : name;
   $('#summary').textContent = button.querySelector('.desc .'+(english?'en':'zh')).textContent;
   for (const img of document.querySelectorAll('#preview img, #zoom img')) {
     img.src = './screenshots/'+image+'.png';

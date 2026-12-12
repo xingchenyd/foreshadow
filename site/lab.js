@@ -19,22 +19,22 @@
       nav_bento: "Research",
       nav_sim: "Replay",
       nav_viz: "Stream results",
-      nav_algebra: "SWAN & tests",
+      nav_algebra: "SWAN",
       nav_configs: "Local setup",
       page_title: "Foreshadow Lab",
       back: "← Back to Foreshadow",
       lab_name: "Foreshadow Lab",
-      lab_intro: "Set up the local MCP tools, replay earlier experiments and inspect the measurements behind them.",
+      lab_intro: "Four repositories. The same 131 tool calls. Change the time between calls to see when reading ahead pays off.",
       agent_guide: "Desktop guide ↗",
       btn_copy: 'Copy',
       kpi1_title: "Read-only tools",
       kpi2_title: "File prefetched at a time",
       kpi3_title: "Maximum file size for prefetch",
       kpi4_title: "Extra model calls for prediction",
-      bento_kicker: "EARLIER RESEARCH · STREAMING RUNTIME",
-      bento_heading: "How the earlier stream experiments work",
-      bento_lead: "The following examples illustrate the separate stream and shadow workspace runtime. The direct command uses local tool results only. It does not inspect model streams, build a startup symbol index or run shadow commands.",
-      b1_title: "Historical demo · Streaming and local work",
+      bento_kicker: "02  /  STREAM ARCHIVE",
+      bento_heading: "Inside the earlier runtime",
+      bento_lead: "Explore six ideas from the stream and shadow workspace experiments. Direct MCP works only with local tool results.",
+      b1_title: "Start local work while a response arrives",
       b1_desc: "The earlier stream experiment read fragments of a scripted response and started selected work before the tool call arrived. The timeline below illustrates that experiment.",
       b2_title: "Resolve paths and symbols",
       b2_desc: "Try a filename, an exported function or a typo in this sample index. The browser only searches the examples below.",
@@ -46,25 +46,25 @@
       b5_desc: "The runtime tries to clone files and can fall back to copying them. It checks file hashes before applying changes. A workspace copy is not an operating system sandbox.",
       b6_title: "Next tool probabilities from local history",
       b6_desc: "Select a tool to see an example transition distribution. In full mode, search results can trigger prefetches of the top matches. The numbers below are illustrative.",
-      sim_kicker: "EARLIER STREAM MODE · BROWSER SIMULATION",
-      sim_heading: "Replay the earlier stream experiment",
+      sim_kicker: "03  /  BROWSER SIMULATION",
+      sim_heading: "Replay an earlier experiment",
       sim_lead: "These scripted presets demonstrate the stream runtime and shadow copies. They do not run direct mode or contact any model. Changes are simulated in the browser.",
-      btn_play: '▶ Play Trace',
-      btn_reset: '↺ Reset',
-      sim_stream_hdr: "1. Sample SSE stream",
-      sim_placeholder: 'Select a trace preset above and click "▶ Play Trace" to stream fragmented SSE <think> and reasoning_content tokens...',
+      btn_play: "Play",
+      btn_reset: "Reset",
+      sim_stream_hdr: "1. Scripted tool events",
+      sim_placeholder: "Choose a preset and play the scripted trace.",
       sim_trie_hdr: 'Workspace Trie Entity Resolution',
       sim_gantt_hdr: "2. Blocking tool wait",
       gantt_serial: "Serial execution",
       gantt_fs: "foreshadow · Overlapped work",
-      sim_log_hdr: 'SWAN Lattice & Coalescer Event Log',
+      sim_log_hdr: "Cumulative tool wait",
       blast_hdr: "3. Workspace change preview",
-      blast_tab_rm: 'Caught: rm -rf src/auth (DESTRUCTIVE_HIGH_RISK)',
-      blast_tab_fix: 'Verified: JWT Skew Patch (MUTATING_WRITE)',
+      blast_tab_rm: "Blocked deletion",
+      blast_tab_fix: "Verified patch",
       occ_chk_label: 'Simulate concurrent human edit on host jwt.mjs (MVCC conflict)',
-      btn_commit: "✓ Apply changes",
-      btn_rollback: "↺ Discard copy",
-      viz_kicker: "HISTORICAL MEASUREMENTS · STREAM MODE",
+      btn_commit: "Apply in demo",
+      btn_rollback: "Discard",
+      viz_kicker: "04  /  STREAM MEASUREMENTS",
       viz_heading: "Tool wait in the stream experiments",
       viz_lead: "These scripted stream replays do not measure direct mode. The 25-file demo adds 18 ms to uncached reads and scans. Blocking tool wait fell from 504.62 to 56.15 ms (−88.87%, 8.99×). This ratio does not describe whole-task speed. In a separate 426-file replay, 36 paired reads matched, but some searches took longer.",
       c1_title: "Figure 1 · Tool wait in the scripted demo",
@@ -75,7 +75,7 @@
       c3_sub: "What if each turn had the tool wait in Figure 1? Vary other work and the fraction of turns that see the full benefit. This model ignores added local overhead.",
       lbl_think_slider: "Other work per turn",
       lbl_files_slider: "Share of turns benefiting",
-      alg_kicker: "STREAM RUNTIME · SELECTED REGRESSION CASES",
+      alg_kicker: "05  /  SWAN",
       alg_heading: "When can a result be reused?",
       alg_lead: "Explore four projection rules in pseudocode and nine selected regression cases. Check the linked CI run for current test results.",
       r1_t: '1–3 Byte <think> Tag & UTF-8 Splits',
@@ -96,9 +96,9 @@
       r8_d: "For recent writes, a hash check can catch a same-size edit with a matching timestamp.",
       r9_t: "Dependency links in a shadow workspace",
       r9_d: "The regression checks that the runtime skips dependency links for the test command and that the sample dependency survives.",
-      cfg_kicker: "LOCAL SETUP · DIRECT · STDIO MCP · NODE 22",
-      cfg_heading: "Let your client start Foreshadow",
-      cfg_lead: "Build the CLI first and replace both paths below with absolute paths. In T3 Code, add a command under Settings → Tools and limit it to this project. For Codex, use the MCP CLI. Register once, then check that your chosen agent lists all three tools in a new session. Keep your current account and model endpoint.",
+      cfg_kicker: "01  /  LOCAL SETUP",
+      cfg_heading: "Connect your coding agent",
+      cfg_lead: "Build the CLI with Node.js 22 or later. Replace both paths with absolute paths. In T3 Code, add a project command in Settings → Tools. In Codex, use the MCP command. Start a fresh session and verify that all three tools appear.",
       kpi1_sub: "Read files, list folders and search",
       kpi2_sub: "No queue or recursive prediction",
       kpi3_sub: "Larger files stay on demand",
@@ -120,36 +120,77 @@
       usage_link: "Historical stream usage counters ↗",
       token_output: "In this run full MCP text used 3,825 tokens. Timing fields vary. The comparison counts only content[0].text.",
       token_note: "This loopback test used the older serve command. It did not measure direct sessions, end-to-end billing or account quotas. Actual context use depends on the host, tools and workload.",
-      cfg_direct: "Local command",
+      cfg_direct: "Command",
       cfg_json: "MCP JSON",
       cfg_codex: "Codex CLI",
-      cfg_off: "Disable prefetch",
+      cfg_off: "Prefetch off",
       cfg_example: "For example, reading a TypeScript file that imports ./utils may warm utils.ts. A complete search with 1–16 matches in a single source file may also trigger a read. Without a clear candidate, the tool waits for the next request.",
       cfg_replay: "Direct mode in a local replay · With prefetch off and on, the same six tool calls returned identical compact text. Of three files prefetched (101 bytes), two were reused and one (27 bytes) was unused. The test waited for prefetching to finish. It does not measure task speed or account usage.",
       cfg_guide: "Direct setup and verification ↗",
       cfg_t3: "T3 Code tools ↗",
       cfg_codex_help: "Codex MCP ↗",
+      nav_measure: "Benchmarks",
+      lab_suffix: "Lab",
+      report: "Full report",
+      metric_time: "Time",
+      metric_hits: "Hits",
+      gap_label: "Request gap",
+      no_gap: "None",
+      time_title: "Foreground time · ms",
+      hits_title: "Read hits · 4 runs",
+      time_method: "Median of four passes. Excludes idle gaps and model time.",
+      hits_method: "392 follow-up reads across four passes. Includes in-flight reuse.",
+      cfg_more: "What do these tools read?",
+      topic_overlap: "Overlap",
+      topic_lookup: "Symbol lookup",
+      topic_projection: "Projection",
+      topic_coalesce: "Shared work",
+      topic_merge: "Changes",
+      topic_matrix: "Tool transitions",
+      preset_full: "A · Four-step workspace replay",
+      preset_coalesce: "B · Reuse an in-flight test",
+      preset_conflict: "C · Concurrent edit",
+      op_read: "Read lines",
+      op_grep: "Filter matches",
+      op_list: "List a subtree",
+      op_verify: "Verify changes",
+      lab_menu: "Navigation",
+      ready: "Ready",
+      step: "Step",
+      trace_done: "Replay complete",
+      lane_serial: "Serial",
+      lane_wait: "Wait 148 ms",
+      lane_test: "Test 171 ms",
+      lane_stream: "Stream",
+      lane_receive: "Stream",
+      lane_continue: "Next step",
+      lane_read: "Read files",
+      lane_copy: "Run test",
+      lane_reason: "Model work",
+      tele_gen: "Gen",
+      tele_serial: "Serial",
+      tele_swan: "SWAN hits",
     },
     zh: {
-      nav_bento: "原理与实验",
+      nav_bento: "实验原理",
       nav_sim: "轨迹回放",
       nav_viz: "流式模式实测",
-      nav_algebra: "SWAN 与测试",
+      nav_algebra: "SWAN",
       nav_configs: "本地接入",
       page_title: "Foreshadow 实验室",
-      back: "← 返回首页",
+      back: "← 返回 Foreshadow",
       lab_name: "Foreshadow 实验室",
-      lab_intro: "配置本地 MCP 工具，回放早期实验，查阅测试方法和数据。",
+      lab_intro: "在四个开源仓库中，回放同一组 131 次工具调用。切换请求间隔，看看什么时候预读能缩短等待。",
       agent_guide: "桌面版指南 ↗",
       btn_copy: '复制',
       kpi1_title: "只读工具",
       kpi2_title: "同时预读的文件上限",
       kpi3_title: "单个预读文件的大小上限",
       kpi4_title: "预测额外发起的模型请求",
-      bento_kicker: "历史研究 · 流式运行时",
-      bento_heading: "早期流式实验的工作原理",
-      bento_lead: "以下展示另一套流式预取和工作副本实验。direct 只根据本地工具结果预测，不读取模型输出流，不在启动时建立全仓符号索引，也不执行副本命令。",
-      b1_title: "历史演示 · 模型流与本地执行",
+      bento_kicker: "02  /  早期流式实验",
+      bento_heading: "早期引擎怎样工作",
+      bento_lead: "从六个例子了解流式处理和影子工作区。当前的 Direct MCP 只使用本地工具返回的结果。",
+      b1_title: "收到回复片段时启动本地任务",
       b1_desc: "早期实验利用脚本生成的响应片段，在工具调用到达前开始部分工作。下图为当时的时序示例。",
       b2_title: "从文件名和函数名找到路径",
       b2_desc: "试试文件名、导出函数或拼写有误的路径。这里使用内置示例索引，不读取你的工作区。",
@@ -161,25 +202,25 @@
       b5_desc: "运行时优先尝试文件克隆，不支持时退回普通复制。应用变更前会复核文件哈希。工作副本只用于预演，不能替代操作系统级沙箱。",
       b6_title: "根据本地调用记录估计下一步操作",
       b6_desc: "选择当前工具，查看下一步操作的示例概率。full 模式可以根据历史转移概率，在搜索完成后预读排名靠前的文件。下方数值用于演示。",
-      sim_kicker: "历史流式模式 · 浏览器仿真",
-      sim_heading: "回放早期流式实验",
+      sim_kicker: "03  /  浏览器模拟",
+      sim_heading: "回放早期实验",
       sim_lead: "脚本轨迹演示了流式预取和工作副本。这里没有运行 direct，也不请求模型，所有文件变更均为浏览器中的模拟。",
-      btn_play: '▶ 播放轨迹',
-      btn_reset: '↺ 重置',
-      sim_stream_hdr: "1. SSE 示例流",
-      sim_placeholder: '在上方选择预设场景并点击「▶ 播放轨迹」，观看跨字节切分的 <think> 与 reasoning_content 实时流解析...',
+      btn_play: "播放",
+      btn_reset: "重置",
+      sim_stream_hdr: "1. 模拟工具事件",
+      sim_placeholder: "选择场景，点击「播放」查看预设的工具事件。",
       sim_trie_hdr: '工作区字典树实体消歧结果',
       sim_gantt_hdr: "2. 工具阻塞等待时间",
       gantt_serial: "串行执行",
       gantt_fs: "foreshadow · 提前执行",
-      sim_log_hdr: 'SWAN 包含格与在途合并事件日志',
+      sim_log_hdr: "累计工具等待",
       blast_hdr: "3. 工作区变更预览",
-      blast_tab_rm: '已拦截: rm -rf src/auth (高危销毁拦截)',
-      blast_tab_fix: '已验证: JWT 时钟偏移修复 (常规安全写入)',
+      blast_tab_rm: "阻止删除",
+      blast_tab_fix: "已验证补丁",
       occ_chk_label: '模拟人类开发者并发修改宿主机 jwt.mjs（触发 MVCC 冲突保护）',
-      btn_commit: "✓ 应用变更",
-      btn_rollback: "↺ 丢弃副本",
-      viz_kicker: "历史测量 · 流式模式",
+      btn_commit: "模拟应用",
+      btn_rollback: "丢弃副本",
+      viz_kicker: "04  /  流式模式数据",
       viz_heading: "流式模式节省了多少工具等待？",
       viz_lead: "两组结果均来自早期流式回放，不能用来衡量 direct 的速度。25 个文件的演示给未命中缓存的读盘或扫描增加 18 毫秒延迟，工具阻塞等待从 504.62 毫秒降至 56.15 毫秒（下降 88.87%）。8.99 倍仅指等待时间之比，不代表整个任务加速。426 个文件的回放里，36 对读取结果一致，部分搜索耗时更长。",
       c1_title: "图 1 · 脚本演示中的工具等待",
@@ -190,7 +231,7 @@
       c3_sub: "假设每轮的工具等待与图 1 合计值相同。调整每轮其他耗时和获得完整收益的轮次比例，比较预计总用时。此推演忽略额外本地开销。",
       lbl_think_slider: "每轮其他耗时",
       lbl_files_slider: "受益轮次占比",
-      alg_kicker: "流式运行时 · 部分回归用例",
+      alg_kicker: "05  /  SWAN",
       alg_heading: "哪些结果可以复用？",
       alg_lead: "切换四种操作，查看复用条件与示例伪代码。下方选列九项回归用例，最新测试结果见页尾的持续集成记录。",
       r1_t: '1–3 字节 <think> 标签切分与中文 UTF-8 跨块重组',
@@ -211,9 +252,9 @@
       r8_d: "针对刚发生的写入，额外比对哈希，以识别时间戳和长度均未改变的内容更新。",
       r9_t: "工作副本中的依赖链接",
       r9_d: "用例核对指定命令下工作副本是否跳过依赖链接，以及测试依赖是否保持原样。",
-      cfg_kicker: "本地接入 · DIRECT · STDIO MCP · NODE 22",
-      cfg_heading: "用原客户端启动 Foreshadow",
-      cfg_lead: "先构建 CLI，再将下方两处路径替换为本机绝对路径。用 T3 Code 时，在 Settings → Tools 中添加命令，并将范围限定到当前项目。用 Codex 时，可通过官方 MCP 命令注册。选择一种方式注册，新开会话并确认所选智能体能看到三个工具。原有登录和模型地址保持不变。",
+      cfg_kicker: "01  /  本地接入",
+      cfg_heading: "接入你的编程助手",
+      cfg_lead: "用 Node.js 22 或更高版本构建 CLI，将两处路径替换为本机绝对路径。T3 Code 在「设置 → 工具」中添加项目命令，Codex 使用 MCP 注册命令。新开会话并确认三个工具均已列出。",
       kpi1_sub: "读取文件、列出目录、搜索内容",
       kpi2_sub: "不排队，不递归预测",
       kpi3_sub: "大文件按需读取",
@@ -244,6 +285,47 @@
       cfg_guide: "直连配置与验证步骤 ↗",
       cfg_t3: "T3 Code 工具文档 ↗",
       cfg_codex_help: "Codex MCP 文档 ↗",
+      nav_measure: "实测对比",
+      lab_suffix: "实验室",
+      report: "完整报告",
+      metric_time: "耗时",
+      metric_hits: "命中",
+      gap_label: "请求间隔",
+      no_gap: "无间隔",
+      time_title: "前台工具耗时 · ms",
+      hits_title: "文件命中次数 · 4 遍",
+      time_method: "取四遍回放的中位数，不计请求间隔和模型耗时。",
+      hits_method: "四遍共 392 次后续读取，包含进行中的请求复用。",
+      cfg_more: "这些工具会读取什么？",
+      topic_overlap: "并行处理",
+      topic_lookup: "符号查找",
+      topic_projection: "结果投影",
+      topic_coalesce: "请求合并",
+      topic_merge: "变更预览",
+      topic_matrix: "工具切换",
+      preset_full: "A · 工作区四步回放",
+      preset_coalesce: "B · 复用正在执行的测试",
+      preset_conflict: "C · 并发修改冲突",
+      op_read: "读取行区间",
+      op_grep: "筛选搜索结果",
+      op_list: "列出子目录",
+      op_verify: "验证变更",
+      lab_menu: "导航菜单",
+      ready: "就绪",
+      step: "步骤",
+      trace_done: "回放完成",
+      lane_serial: "串行执行",
+      lane_wait: "等待读取 148 ms",
+      lane_test: "测试 171 ms",
+      lane_stream: "流式执行",
+      lane_receive: "收到片段",
+      lane_continue: "后续步骤",
+      lane_read: "预读文件",
+      lane_copy: "提前运行测试",
+      lane_reason: "模型处理",
+      tele_gen: "代次",
+      tele_serial: "串行",
+      tele_swan: "SWAN 命中",
     }
   };
 
@@ -413,7 +495,9 @@ if (inflight && !inflight.invalidated) {
   function renderMarkovMatrix() {
     const grid = document.getElementById('markovProbGrid');
     if (!grid) return;
+    document.querySelectorAll('[data-markov-state]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.markovState === activeMarkovState)));
     const dist = MARKOV_MATRIX[activeMarkovState] || MARKOV_MATRIX.grep_search;
+    enter(grid);
     grid.innerHTML = dist.map((item, idx) => `
       <div class="m-prob-cell">
         <div style="display:flex;justify-content:space-between;font-size:0.71rem;">
@@ -429,71 +513,87 @@ if (inflight && !inflight.invalidated) {
   }
 
   /* -------------------- Section 3: Trace Chronometer & 5D Blast-Radius Terminal -------------------- */
+  // Scripted examples only. Keep the timeline, labels and event list in one state.
+  const traceSamples = {
+    full: [
+      [1, 148.28, 3.47, '5/5', 'verifySignature · jwt.mjs', '复用缓存中的五个文件片段', 'Reuse five cached ranges'],
+      [2, 319.64, 54.05, '6/6', 'node --test', '复用进行中的测试', 'Join the ongoing test run'],
+      [2, 504.62, 56.15, '8/8', 'session.mjs', '重新检查调用方', 'Recheck the callers'],
+      [2, 504.62, 56.15, '8/8', 'src/auth', '拒绝模拟删除', 'Block the simulated deletion'],
+    ],
+    coalesce: [
+      [2, 45, 1.2, '1/1', 'jwt.mjs', '工作区版本更新', 'Update the workspace generation'],
+      [2, 110, 12.6, '1/1', 'node --test', '在副本上提前运行测试', 'Start the test on the copy'],
+      [2, 171.36, 50.58, '2/2', 'node --test', '等待同一测试的剩余部分', 'Wait for the remainder of that test'],
+    ],
+    conflict: [
+      [1, 82.4, 0.14, '2/2', 'jwt.mjs · 36–68', '读取指定区间', 'Read the requested lines'],
+      [1, 164, 12.9, '3/3', 'jwt.mjs', '模拟工作区并发编辑', 'Simulate a concurrent edit'],
+      [2, 240, 14.2, '3/3', 'HOST_MODIFIED_SINCE_SNAPSHOT', '检测到原文件变更，停止写回', 'Stop because the source file changed'],
+    ],
+  };
+  let shownFrames = 0;
+  function renderTrace() {
+    const dict = I18N[currentLang];
+    const frames = traceSamples[byId('simPresetSelect').value];
+    const frame = frames[shownFrames - 1];
+    const [gen, serial, fs, hits] = frame || [1, 0, 0, '0 / 0'];
+    byId('simGenVal').textContent = gen;
+    byId('simHitVal').textContent = hits;
+    byId('simSerialVal').textContent = byId('ganttSerialSummary').textContent = serial.toFixed(2) + ' ms';
+    byId('simFsVal').textContent = byId('ganttFsSummary').textContent = fs.toFixed(2) + ' ms';
+    byId('simGainBadge').textContent = serial ? '−' + ((1 - fs / serial) * 100).toFixed(1) + '%' : '—';
+    byId('simFormatPill').textContent = !frame ? dict.ready :
+      shownFrames === frames.length ? dict.trace_done : dict.step + ' ' + shownFrames + '/' + frames.length;
+    document.querySelectorAll('.gantt-rail i').forEach((bar, index) => {
+      bar.style.width = 100 * (index === 0 ? serial : fs) / frames.at(-1)[1] + '%';
+    });
+    const box = byId('simStreamBox');
+    const log = byId('simEventLog');
+    log.replaceChildren();
+    box.textContent = frame ? '' : dict.sim_placeholder;
+    frames.slice(0, shownFrames).forEach((step, index) => {
+      const source = document.createElement('div');
+      source.textContent = '0' + (index + 1) + '   ' + step[4];
+      box.append(source);
+      const row = document.createElement('div');
+      row.className = 'stack-row';
+      row.textContent = step[currentLang === 'zh' ? 5 : 6];
+      const value = document.createElement('span');
+      value.className = 'mono';
+      value.textContent = step[2].toFixed(2) + ' ms';
+      row.append(value);
+      log.append(row);
+    });
+    enter(log.lastElementChild);
+    enter(box.lastElementChild);
+  }
+  function resetTrace() {
+    clearInterval(traceTimer);
+    traceTimer = null;
+    shownFrames = 0;
+    activeBlastTab = 'destructive';
+    byId('occConflictCheckbox').checked = false;
+    renderBlastTerminal();
+    renderTrace();
+  }
   function playTraceSimulation() {
-    if (traceTimer) clearInterval(traceTimer);
-    const preset = document.getElementById('simPresetSelect')?.value || 'full';
-    const streamBox = document.getElementById('simStreamBox');
-    const fmtPill = document.getElementById('simFormatPill');
-    const genVal = document.getElementById('simGenVal');
-    const serVal = document.getElementById('simSerialVal');
-    const fsVal = document.getElementById('simFsVal');
-    const hitVal = document.getElementById('simHitVal');
-    const eventLog = document.getElementById('simEventLog');
-
-    if (!streamBox) return;
-    streamBox.innerHTML = '';
-    if (eventLog) eventLog.innerHTML = '';
-
-    const frames = preset === 'coalesce'
-      ? [
-          { fmt: 'reasoning_content', html: '<span class="tok-tag">&lt;think&gt;</span> Patch written to <span class="tok-grounded">jwt.mjs</span>; running ', gen: 2, s: 45.0, f: 1.2, h: '1/1', log: 'write_file("src/auth/jwt.mjs") → workspaceGeneration = 2' },
-          { fmt: 'reasoning_content', html: 'verification suite <span class="tok-grounded">node --test</span> to check clock skew...', gen: 2, s: 110.0, f: 12.6, h: '1/1', log: 'CoW Shadow Snapshot created in 12.55ms → pre-launched node --test' },
-          { fmt: 'tool_call', html: ' <span class="tok-tag">&lt;/think&gt;</span> → Tool arrived @120ms of 171ms test run!', gen: 2, s: 171.36, f: 50.58, h: '2/2', log: 'shadow_exec("node --test") ⇶ IN-FLIGHT COALESCED (50.58ms wait vs 171.36ms!)' },
-        ]
-      : preset === 'conflict'
-      ? [
-          { fmt: 'thinking_delta', html: '<span class="tok-tag">[thinking_delta]</span> Inspecting <span class="tok-grounded">verifySignature</span> in <span class="tok-grounded">jwt.mjs</span>... ', gen: 1, s: 82.4, f: 0.14, h: '2/2', log: 'Π_read("src/auth/jwt.mjs", 36..68) → 0.08ms CRLF-exact slice' },
-          { fmt: 'thinking_delta', html: 'Preparing shadow migration while developer edits host file concurrently...', gen: 1, s: 164.0, f: 12.9, h: '3/3', log: 'Shadow snapshot pinned @ Merkle fd1a4f44... (OCC armed)' },
-          { fmt: 'mvcc_check', html: ' <span class="tok-blocked">[HOST_MODIFIED_SINCE_SNAPSHOT]</span> detected on commitShadow()!', gen: 2, s: 240.0, f: 14.2, h: '3/3', log: 'Two-Phase MVCC aborted clobbering concurrent human edit on host!' },
-        ]
-      : [
-          { fmt: '1-Byte <think> FSA', html: '<span class="tok-tag">&lt;think&gt;</span> Let\'s check <span class="tok-grounded">verifySignature</span> in <span class="tok-grounded">jwt.mjs</span> (ignoring <span class="tok-blocked">hallucinated_helper.ts</span>)... ', gen: 1, s: 148.28, f: 3.47, h: '5/5', log: '[T1] 5/5 SWAN Wide-to-Narrow Hits (148.28ms → 3.47ms, 0 bogus ENOENT)' },
-          { fmt: 'reasoning_content', html: 'Applying skew fix and running <span class="tok-grounded">node --test</span> in CoW shadow... ', gen: 2, s: 319.64, f: 54.05, h: '6/6', log: '[T2] CoW Shadow test coalesced mid-flight (171.36ms → 50.58ms)' },
-          { fmt: 'thinking_delta', html: 'Re-verifying cross-module callers across <span class="tok-grounded">session.mjs</span>... ', gen: 2, s: 504.62, f: 56.15, h: '8/8', log: '[T3] Manifest-pinned SWAN hit (184.98ms → 2.10ms · Wait ratio 8.99×)' },
-          { fmt: 'Shadow Run', html: '<span class="tok-tag">&lt;/think&gt;</span> Intercepted hallucinated <span class="tok-blocked">rm -rf src/auth</span> in a workspace copy.', gen: 2, s: 504.62, f: 56.15, h: '8/8', log: '[T4] DESTRUCTIVE_HIGH_RISK trapped! Host Merkle root fd1a4f44... 100% intact.' },
-        ];
-
-    if (preset === 'conflict') {
-      activeBlastTab = 'migration';
-      const chk = document.getElementById('occConflictCheckbox');
-      if (chk) chk.checked = true;
-      renderBlastTerminal();
-    }
-
-    let i = 0;
-    const step = () => {
-      if (i >= frames.length) {
+    resetTrace();
+    const preset = byId('simPresetSelect').value;
+    const total = traceSamples[preset].length;
+    activeBlastTab = preset === 'full' ? 'destructive' : 'migration';
+    byId('occConflictCheckbox').checked = preset === 'conflict';
+    renderBlastTerminal();
+    function step() {
+      shownFrames = reduced.matches ? total : shownFrames + 1;
+      renderTrace();
+      if (shownFrames === total) {
         clearInterval(traceTimer);
         traceTimer = null;
-        return;
       }
-      const fr = frames[i++];
-      streamBox.innerHTML += fr.html;
-      if (fmtPill) fmtPill.textContent = fr.fmt;
-      if (genVal) genVal.textContent = String(fr.gen);
-      if (serVal) serVal.textContent = fr.s.toFixed(2) + ' ms';
-      if (fsVal) fsVal.textContent = fr.f.toFixed(2) + ' ms';
-      if (hitVal) hitVal.textContent = fr.h;
-      if (eventLog) {
-        const row = document.createElement('div');
-        row.className = 'stack-row';
-        row.innerHTML = `<span>${fr.log}</span><span class="badge badge-emerald">VERIFIED</span>`;
-        eventLog.appendChild(row);
-      }
-    };
-
+    }
     step();
-    traceTimer = setInterval(step, 950);
+    if (shownFrames < total) traceTimer = setInterval(step, 930);
   }
 
   function renderBlastTerminal() {
@@ -508,7 +608,8 @@ if (inflight && !inflight.invalidated) {
     }
 
     document.querySelectorAll('[data-blast-tab]').forEach((b) => {
-      b.classList.toggle('active', b.getAttribute('data-blast-tab') === activeBlastTab);
+      b.classList.toggle('active', b.dataset.blastTab === activeBlastTab);
+      b.setAttribute('aria-pressed', String(b.dataset.blastTab === activeBlastTab));
     });
 
     if (activeBlastTab === 'destructive') {
@@ -601,8 +702,8 @@ if (inflight && !inflight.invalidated) {
       bars += `
         <rect class="fs-bar-hover" x="${x1}" y="${y1}" width="${bw}" height="${h1}" rx="4" fill="var(--chart-serial)" data-msg="${encodeURIComponent(summary)}" style="cursor:pointer;"/>
         <text x="${x1 + bw / 2}" y="${y1 - 5}" text-anchor="middle" fill="var(--text-muted)" font-size="9.2" font-family="JetBrains Mono, monospace">${narrow ? "" : d.serial.toFixed(0)}</text>
-        <rect class="fs-bar-hover" x="${x2}" y="${y2}" width="${bw}" height="${h2}" rx="4" fill="#4D6BFE" data-msg="${encodeURIComponent(summary)}" style="cursor:pointer;"/>
-        <text x="${x2 + bw / 2}" y="${y2 - 5}" text-anchor="middle" fill="#4D6BFE" font-weight="700" font-size="9.5" font-family="JetBrains Mono, monospace">${narrow ? "" : d.fs.toFixed(2)}</text>
+        <rect class="fs-bar-hover" x="${x2}" y="${y2}" width="${bw}" height="${h2}" rx="4" fill="var(--chart-blue)" data-msg="${encodeURIComponent(summary)}" style="cursor:pointer;"/>
+        <text x="${x2 + bw / 2}" y="${y2 - 5}" text-anchor="middle" fill="var(--chart-blue)" font-weight="700" font-size="9.5" font-family="JetBrains Mono, monospace">${narrow ? "" : d.fs.toFixed(2)}</text>
         <text x="${gx + gw / 2}" y="${padT + plotH + 20}" text-anchor="middle" fill="var(--text-primary)" font-size="10.5" font-weight="600">${tick}</text>
         <text x="${gx + gw / 2}" y="${padT + plotH + 34}" text-anchor="middle" fill="var(--emerald)" font-size="9.5" font-family="JetBrains Mono, monospace">${speedup}</text>
       `;
@@ -611,7 +712,7 @@ if (inflight && !inflight.invalidated) {
     mount.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Per-Turn Blocking Latency Chart">
       <rect x="${padL}" y="7" width="10" height="10" rx="2" fill="var(--chart-serial)"/>
       <text x="${padL + 15}" y="16" fill="var(--text-secondary)" font-size="10.5">${currentLang === 'zh' ? '串行 (ms)' : 'Serial (ms)'}</text>
-      <rect x="${padL + 80}" y="7" width="10" height="10" rx="2" fill="#4D6BFE"/>
+      <rect x="${padL + 80}" y="7" width="10" height="10" rx="2" fill="var(--chart-blue)"/>
       <text x="${padL + 94}" y="16" fill="var(--text-secondary)" font-size="10.5">foreshadow (ms)</text>
       ${grid}
       ${bars}
@@ -621,7 +722,7 @@ if (inflight && !inflight.invalidated) {
       const message = decodeURIComponent(el.getAttribute('data-msg') || '');
       el.setAttribute('tabindex', '0');
       el.setAttribute('aria-label', message);
-      const show = () => { if (tipEl) tipEl.textContent = message; };
+      const show = () => { if (tipEl) { tipEl.textContent = message; enter(tipEl); } };
       el.addEventListener('mouseenter', show);
       el.addEventListener('click', show);
       el.addEventListener('focus', show);
@@ -640,9 +741,9 @@ if (inflight && !inflight.invalidated) {
                     : ['runtime.ts', 'student-share.ts', 'Search db', 'List docs', 'README', 'After truncation'];
     const series = [
       { key: 'shortSerial', name: zh ? '短窗 · 串行' : 'Short · serial', color: '#94A3B8', vals: [1.83, 1.77, 3.33, 1.79, 1.95, 3.21] },
-      { key: 'shortPrefetch', name: zh ? '短窗 · 预取' : 'Short · prefetch', color: '#4D6BFE', vals: [0.88, 0.88, 3.50, 1.48, 1.38, 4.37] },
+      { key: 'shortPrefetch', name: zh ? '短窗 · 预取' : 'Short · prefetch', color: 'var(--chart-blue)', vals: [0.88, 0.88, 3.50, 1.48, 1.38, 4.37] },
       { key: 'longSerial', name: zh ? '长窗 · 串行' : 'Long · serial', color: '#F59E0B', vals: [2.39, 2.52, 2.93, 1.44, 1.80, 2.93] },
-      { key: 'longPrefetch', name: zh ? '长窗 · 预取' : 'Long · prefetch', color: '#10B981', vals: [1.55, 1.66, 1.26, 1.25, 1.56, 3.48] },
+      { key: 'longPrefetch', name: zh ? '长窗 · 预取' : 'Long · prefetch', color: 'var(--emerald)', vals: [1.55, 1.66, 1.26, 1.25, 1.56, 3.48] },
     ];
     const headers = document.getElementById('latencyHeaders');
     const rows = document.getElementById('latencyRows');
@@ -709,6 +810,7 @@ if (inflight && !inflight.invalidated) {
         if (activeRadarSeries.has(k)) activeRadarSeries.delete(k);
         else activeRadarSeries.add(k);
         renderLatencyRadar();
+        enter(mount);
         legend.querySelector(`[data-rkey="${k}"]`)?.focus({preventScroll: true});
       });
     });
@@ -784,16 +886,16 @@ if (inflight && !inflight.invalidated) {
     mount.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="25-Turn Cumulative Latency Scaling">
       <defs>
         <linearGradient id="fsSavedGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#4D6BFE" stop-opacity="0.24"/>
-          <stop offset="100%" stop-color="#10B981" stop-opacity="0.05"/>
+          <stop offset="0%" stop-color="var(--chart-blue)" stop-opacity="0.24"/>
+          <stop offset="100%" stop-color="var(--emerald)" stop-opacity="0.05"/>
         </linearGradient>
       </defs>
       <circle cx="${padL}" cy="12" r="4.5" fill="var(--chart-serial)"/><text x="${padL + 10}" y="16" fill="var(--text-secondary)" font-size="10.5">${currentLang === "zh" ? "串行" : "Serial"} (${serialCum[24].toFixed(2)}s)</text>
-      <circle cx="${padL + (narrow ? 0 : 210)}" cy="${narrow ? 32 : 12}" r="4.5" fill="#4D6BFE"/><text x="${padL + (narrow ? 10 : 220)}" y="${narrow ? 36 : 16}" fill="var(--text-secondary)" font-size="10.5">foreshadow (${fsCum[24].toFixed(2)}s)</text>
+      <circle cx="${padL + (narrow ? 0 : 210)}" cy="${narrow ? 32 : 12}" r="4.5" fill="var(--chart-blue)"/><text x="${padL + (narrow ? 10 : 220)}" y="${narrow ? 36 : 16}" fill="var(--text-secondary)" font-size="10.5">foreshadow (${fsCum[24].toFixed(2)}s)</text>
       ${grid}
       <path d="${savedArea}" fill="url(#fsSavedGrad)"/>
       <path d="${dPath(pSer)}" fill="none" stroke="var(--chart-serial)" stroke-width="2.2" stroke-dasharray="6 4"/>
-      <path d="${dPath(pFs)}" fill="none" stroke="#4D6BFE" stroke-width="2.8"/>
+      <path d="${dPath(pFs)}" fill="none" stroke="var(--chart-blue)" stroke-width="2.8"/>
       ${xTicks}
     </svg>`;
   }
@@ -802,6 +904,8 @@ if (inflight && !inflight.invalidated) {
   function renderAlgebraInspector() {
     const box = document.getElementById('algebraDetailBox');
     if (!box) return;
+    enter(box);
+    document.querySelectorAll('[data-alg-op]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.algOp === activeAlgebraOp)));
     const spec = ALGEBRA_SPECS[activeAlgebraOp] || ALGEBRA_SPECS.read;
     box.innerHTML = `
       <div>
@@ -818,21 +922,123 @@ if (inflight && !inflight.invalidated) {
 
   function renderConfigHub() {
     const block = document.getElementById('cfgCodeBlock');
-    if (block) block.textContent = AGENT_CONFIGS[activeCfgKey] || AGENT_CONFIGS.direct;
+    if (block) {
+      block.textContent = AGENT_CONFIGS[activeCfgKey] || AGENT_CONFIGS.direct;
+      enter(block.parentElement);
+      byId('copyCfgBtn').textContent = I18N[currentLang].btn_copy;
+    }
+  }
+
+  const byId = id => document.getElementById(id);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  function enter(element) {
+    if (!element || reduced.matches) return;
+    element.getAnimations().filter(a => a.id === 'lab-entrance').forEach(a => a.cancel());
+    element.animate([{ opacity: .38, transform: 'translateY(6px)' }, { opacity: 1, transform: 'translateY(0)' }],
+      { id: 'lab-entrance', duration: 320, easing: 'cubic-bezier(.18,.74,.24,1)' });
+  }
+  function save(key, value) {
+    try { localStorage.setItem('foreshadow.' + key, value); } catch { /* Optional preferences. */ }
+  }
+  function selected(buttons, active) {
+    document.querySelectorAll(buttons).forEach((button, index) => {
+      button.setAttribute('aria-pressed', String(index === active));
+    });
+  }
+
+  // docs/REPOSITORIES.md · wall time per pass and total hits over four passes.
+  const observed = {
+    gap10: { time: [197.446, 189.472, 184.500, 192.836], hits: [0, 92, 136, 108] },
+    burst: { time: [147.285, 167.215, 199.536, 199.239], hits: [0, 8, 12, 12] },
+  };
+  let gap = 'gap10', metric = 'time', mode = 2;
+  function renderComparison() {
+    const dict = I18N[currentLang];
+    const data = observed[gap];
+    const time = metric === 'time';
+    const ceiling = time ? 240 : 160;
+    const columns = Array.from(document.querySelectorAll('[data-mode]'));
+    byId('metricTitle').textContent = time ? dict.time_title : dict.hits_title;
+    document.querySelectorAll('.graph-grid i').forEach((line, i) => {
+      line.textContent = String(ceiling - ceiling / 4 * i);
+    });
+    columns.forEach((column, i) => {
+      const value = data[metric][i];
+      column.style.setProperty('--height', (100 * value / ceiling) + '%');
+      column.querySelector('.reading').textContent = time ? value.toFixed(2) : String(value);
+      column.classList.toggle('empty', value === 0);
+      column.setAttribute('aria-label', column.querySelector('.mode').textContent + ' · ' +
+        (time ? value.toFixed(3) + ' ms' : value + ' / 392'));
+    });
+    selected('[data-mode]', mode);
+    selected('[data-gap]', gap === 'burst' ? 0 : 1);
+    selected('[data-metric]', time ? 0 : 1);
+    const delta = data.time[mode] - data.time[0];
+    const name = columns[mode].querySelector('.mode').textContent;
+    const note = byId('comparisonNote');
+    const description = currentLang === 'zh'
+      ? (mode === 0 ? 'Off · 关闭预读，作为对照' : name + ' · 比关闭预读' + (delta > 0 ? '多等 ' : '少等 ') + Math.abs(delta).toFixed(3) + ' ms')
+      : (mode === 0 ? 'Off · Baseline without read-ahead' : name + ' · ' + Math.abs(delta).toFixed(3) + ' ms ' + (delta > 0 ? 'slower' : 'faster') + ' than Off');
+    const hits = currentLang === 'zh' ? name + ' · 命中 ' + data.hits[mode] + ' / 392 次' : name + ' · ' + data.hits[mode] + ' hits in 392 reads';
+    note.replaceChildren();
+    const detail = document.createElement('strong');
+    detail.textContent = time ? description : hits;
+    note.append(detail, document.createTextNode(time ? dict.time_method : dict.hits_method));
+    enter(note);
+  }
+
+  function initComparison() {
+    document.querySelectorAll('[data-mode],[data-gap],[data-metric]').forEach(button => {
+      button.addEventListener('click', () => {
+        if (button.dataset.mode) mode = Number(button.dataset.mode);
+        if (button.dataset.gap) gap = button.dataset.gap;
+        if (button.dataset.metric) metric = button.dataset.metric;
+        renderComparison();
+      });
+    });
+    const panes = document.querySelectorAll('.bento-card');
+    function study(index) {
+      selected('[data-study]', index);
+      panes.forEach((p, i) => { p.hidden = index !== i; });
+      enter(panes[index]);
+    }
+    document.querySelectorAll('[data-study]').forEach(btn => {
+      btn.addEventListener('click', () => study(Number(btn.dataset.study)));
+    });
+    study(0);
+    const menuButton = byId('menuLab');
+    const open = state => {
+      menuButton.setAttribute('aria-expanded', String(state));
+      byId('labNav').classList.toggle('open', state);
+    };
+    menuButton.addEventListener('click', () => open(menuButton.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('click', event => { if (!event.target.closest('#menuLab')) open(false); });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && byId('labNav').classList.contains('open')) {
+        open(false);
+        menuButton.focus();
+      }
+    });
+    const nav = [...document.querySelectorAll('#labNav a')];
+    const anchors = nav.map(a => document.querySelector(a.hash));
+    function scrollSpy() {
+      const current = anchors.findLastIndex(section => section.getBoundingClientRect().top <= 135);
+      nav.forEach((link, index) => {
+        if (index === current) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    }
+    window.addEventListener('scroll', scrollSpy, { passive: true });
+    scrollSpy();
   }
 
   /* -------------------- Theme & Language Switching -------------------- */
   function applyTheme(theme) {
     currentTheme = theme;
     document.documentElement.setAttribute('data-theme', theme);
-    const icon = document.getElementById('themeIcon');
-    const lbl = document.getElementById('themeLabel');
-    if (icon) icon.textContent = theme === 'dark' ? '☀️' : '🌙';
-    if (lbl) {
-      lbl.textContent = theme === 'dark'
-        ? (currentLang === 'zh' ? '浅色' : 'Light')
-        : (currentLang === 'zh' ? '深色' : 'Dark');
-    }
+    byId('themeToggleBtn').ariaLabel = currentLang === 'zh'
+      ? (theme === 'dark' ? '切换浅色' : '切换深色')
+      : (theme === 'dark' ? 'Use light theme' : 'Use dark theme');
     renderBenchmarkBarChart();
     renderLatencyRadar();
     renderScalingCurve();
@@ -846,7 +1052,18 @@ if (inflight && !inflight.invalidated) {
       const k = el.getAttribute('data-i18n');
       if (k && k in dict) el.textContent = dict[k];
     });
+    byId('langToggleBtn').textContent = lang === 'zh' ? 'EN' : '中';
+    byId('langToggleBtn').ariaLabel = lang === 'zh' ? 'English' : '中文';
+    byId('menuLab').ariaLabel = byId('labNav').ariaLabel = dict.lab_menu;
+    byId('simPresetSelect').ariaLabel = lang === 'zh' ? '预设场景' : 'Trace preset';
+    byId('liveTrieInput').ariaLabel = lang === 'zh' ? '查找文件或符号' : 'Find a file or symbol';
+    byId('liveTrieInput').placeholder = lang === 'zh' ? '试试 jwt.ts 或 verifySignature' : 'Try jwt.ts or verifySignature';
+    document.querySelectorAll('a[href^="./"]').forEach(link => {
+      if (link.classList.contains('brand') || link.dataset.i18n === 'back') link.href = lang === 'en' ? './?lang=en' : './';
+    });
     applyTheme(currentTheme);
+    renderComparison();
+    renderTrace();
     evaluateLiveTrie();
     renderMarkovMatrix();
     renderBlastTerminal();
@@ -868,10 +1085,15 @@ if (inflight && !inflight.invalidated) {
 
     document.getElementById('themeToggleBtn')?.addEventListener('click', () => {
       applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+      save('theme', currentTheme);
     });
 
     document.getElementById('langToggleBtn')?.addEventListener('click', () => {
       applyLanguage(currentLang === 'zh' ? 'en' : 'zh');
+      save('lang', document.documentElement.lang);
+      const url = new URL(location.href);
+      url.searchParams.set('lang', currentLang);
+      try { history.replaceState(null, '', url); } catch { /* File previews may be read-only. */ }
     });
 
     document.querySelectorAll('[data-copy-id]').forEach((btn) => {
@@ -912,23 +1134,14 @@ if (inflight && !inflight.invalidated) {
     });
 
     document.getElementById('playTraceBtn')?.addEventListener('click', playTraceSimulation);
-    document.getElementById('resetTraceBtn')?.addEventListener('click', () => {
-      if (traceTimer) clearInterval(traceTimer);
-      const streamBox = document.getElementById('simStreamBox');
-      if (streamBox) {
-        streamBox.textContent = currentLang === 'zh'
-          ? '已重置 — 点击「▶ 播放轨迹」观看实时 SSE 思考流与 SWAN 宽预取命中...'
-          : 'Reset — Click "▶ Play Trace" to stream fragmented SSE <think> tokens...';
-      }
-      document.getElementById('simSerialVal').textContent = '0.00 ms';
-      document.getElementById('simFsVal').textContent = '0.00 ms';
-      document.getElementById('simHitVal').textContent = '0 / 0';
-    });
+    byId('resetTraceBtn').addEventListener('click', resetTrace);
+    byId('simPresetSelect').addEventListener('change', resetTrace);
 
     document.querySelectorAll('[data-blast-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeBlastTab = btn.getAttribute('data-blast-tab') || 'destructive';
         renderBlastTerminal();
+        enter(byId('blastDiffPre'));
       });
     });
 
@@ -942,15 +1155,15 @@ if (inflight && !inflight.invalidated) {
         toast.style.border = '1px solid var(--rose-border)';
         toast.style.color = 'var(--rose)';
         toast.textContent = currentLang === 'zh'
-          ? '✕ MVCC 冲突中止 (HOST_MODIFIED_SINCE_SNAPSHOT)：检测到人类并发编辑了宿主机 jwt.mjs，已拒绝覆盖！'
-          : '✕ Two-Phase MVCC Aborted (HOST_MODIFIED_SINCE_SNAPSHOT): Host jwt.mjs changed concurrently — zero host bytes clobbered!';
+          ? '模拟冲突 · jwt.mjs 已被修改，取消写回。'
+          : 'Simulated conflict · jwt.mjs changed, so the write was cancelled.';
       } else {
         toast.style.background = 'var(--emerald-soft)';
         toast.style.border = '1px solid var(--emerald-border)';
         toast.style.color = 'var(--emerald)';
         toast.textContent = currentLang === 'zh'
-          ? '✓ 两阶段 SHA-256 校验通过：已原子提升影子增量至宿主机，workspaceGeneration++ 已触发缓存更新！'
-          : '✓ Two-Phase SHA-256 Verified: Shadow delta promoted atomically to host & workspaceGeneration++ bumped!';
+          ? '模拟成功 · 哈希校验通过，副本变更已应用到示例工作区。'
+          : 'Simulation complete · The hashes matched and the sample workspace was updated.';
       }
     });
 
@@ -962,8 +1175,8 @@ if (inflight && !inflight.invalidated) {
       toast.style.border = '1px solid var(--cobalt-border)';
       toast.style.color = 'var(--cobalt-bright)';
       toast.textContent = currentLang === 'zh'
-        ? '↺ 影子工作区已在 1.4ms 内零痕迹销毁：宿主机 Merkle 根哈希 fd1a4f447677... 100% 原样保留。'
-        : '↺ Ephemeral shadow workspace purged in 1.4ms: Host Merkle root fd1a4f447677... 100% intact.';
+        ? '已丢弃示例副本，原工作区未变更。'
+        : 'Sample copy discarded. The original workspace is unchanged.';
     });
 
     document.getElementById('sliderThinkSec')?.addEventListener('input', renderScalingCurve);
@@ -989,6 +1202,9 @@ if (inflight && !inflight.invalidated) {
     });
 
     renderConfigHub();
-    applyLanguage(new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'zh');
+    initComparison();
+    let lang = new URLSearchParams(location.search).get('lang');
+    try { lang ||= localStorage.getItem('foreshadow.lang'); } catch { /* Optional preference. */ }
+    applyLanguage(lang === 'en' ? 'en' : 'zh');
   });
 })();

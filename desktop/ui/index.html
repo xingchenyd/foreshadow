@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>Foreshadow Agent</title>
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./workbench.css">
+  <link rel="stylesheet" href="./studio.css">
+  <script src="./appearance.js"></script>
   <script src="./language.js" defer></script>
   <script src="./workspace.js" defer></script>
   <script src="./extensions.js" defer></script>
@@ -47,6 +49,11 @@
       <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
       <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/></symbol>
       <symbol id="i-resume" viewBox="0 0 24 24"><path d="M4 4v7a3 3 0 0 0 3 3h12m-5-5 5 5-5 5"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Zm-4-12v6m-3-3h6"/></symbol>
+      <symbol id="i-diagonal" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+      <symbol id="i-archive" viewBox="0 0 24 24"><path d="M4 10v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M3 5h18v5H3ZM9 14h6"/></symbol>
     </defs>
   </svg>
 
@@ -72,7 +79,8 @@
     </div>
     <div class="sidebar-utilities">
     <button class="nav-item" id="checkpointsButton" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg>检查点<span id="checkpointCount"></span></button>
-    <button id="languageToggle" type="button">EN</button>
+    <button id="languageToggle" type="button"><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg><span id="languageText">EN</span></button>
+    <button id="themeToggle" type="button" class="icon-button" aria-label="切换主题"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
     </div>
     <button id="connections" aria-haspopup="dialog">
       <span class="indicator" id="connectionDot"></span>
@@ -101,13 +109,14 @@
     <section class="timeline">
       <div id="stream" tabindex="0" aria-label="任务内容">
         <div id="welcome">
-          <img src="./logo.svg" alt="" width="76" height="76" class="mark">
+          <img src="./spectrum.svg" alt="" width="1040" height="244" class="spectrum" draggable="false">
           <h2 id="greeting">从哪里开始？</h2>
-          <p id="hint">选择一个本地项目，或直接运行本地验证。</p>
+          <button id="welcomeProject" type="button"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg><span id="hint" class="ellipsis">选择本地项目</span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
+          <p id="projectBusy" hidden>此项目正在后台运行。切换项目可并行处理另一项任务。</p>
           <div class="suggestions">
-            <button data-example="overview"><svg class="icon" aria-hidden="true"><use href="#i-read"/></svg>了解项目</button>
-            <button data-example="flow"><svg class="icon" aria-hidden="true"><use href="#i-flow"/></svg>追踪调用</button>
-            <button data-example="review"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>检查改动</button>
+            <button data-example="overview"><svg class="icon" aria-hidden="true"><use href="#i-read"/></svg>了解项目<svg class="icon" aria-hidden="true"><use href="#i-diagonal"/></svg></button>
+            <button data-example="flow"><svg class="icon" aria-hidden="true"><use href="#i-flow"/></svg>追踪调用<svg class="icon" aria-hidden="true"><use href="#i-diagonal"/></svg></button>
+            <button data-example="review"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>检查改动<svg class="icon" aria-hidden="true"><use href="#i-diagonal"/></svg></button>
           </div>
         </div>
         <div id="messages" class="column" hidden></div>

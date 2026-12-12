@@ -139,7 +139,11 @@
 
   function renderHistory() {
     const items = document.createDocumentFragment();
-    if (!state.sessions.length) items.append(el('p', null, t('还没有任务记录')));
+    if (!state.sessions.length) {
+      const empty = el('p', 'empty-history');
+      empty.append(icon('archive'), t('还没有任务记录'));
+      items.append(empty);
+    }
     for (const item of state.sessions) {
       const row = el('div', 'task');
       const open = el('button', 'session');
@@ -257,12 +261,23 @@
       const failed = entry.status === 'error';
       row.classList.toggle('failed', failed);
       label.append(entry.status === 'running' ? el('span', 'spinner') : icon(failed ? 'warning' : 'check'));
-      label.append(el('strong', 'ellipsis', entry.name), el('span', 'ellipsis', entry.detail));
+      label.append(el('strong', 'ellipsis', entry.name), el('span', 'tool-detail ellipsis', entry.detail));
       if (source) label.append(el('span', source === t('直接执行') ? 'ellipsis' : 'tag', source));
       const duration = Number.isFinite(entry.waitMs) ? entry.waitMs.toFixed(1) + ' ms' : '';
       if (duration) label.append(el('span', 'duration', duration));
       const detail = [entry.name, entry.detail, entry.source, duration].filter(Boolean).join('\n');
-      row.append(label, el('pre', null, detail));
+      label.append(icon('down'));
+      row.append(label);
+      const explanation = new Map([
+        ['swan_completed_hit', t('复用了已完成的本地结果，可能来自预读或先前的工具调用。')],
+        ['swan_inflight_coalesced', t('复用了正在执行的同一操作，等待其完成。')],
+        ['direct_execution', t('本次请求直接执行，未复用结果。')]
+      ]).get(entry.source);
+      if (explanation) {
+        row.classList.toggle('reused', entry.source !== 'direct_execution');
+        row.append(el('p', 'tool-note', explanation));
+      }
+      row.append(el('pre', null, detail));
       if (entry.prediction) row.append(extensions.prediction(entry.prediction));
       return row;
     }
@@ -379,7 +394,7 @@
     $('activeCount').hidden = count === 0;
     $('activeCount').textContent = count;
     $('taskTab').title = count + t(' 个任务运行中，最多同时运行两个不同项目');
-    for (const id of ['chooseProject', 'project', 'newTask', 'resumeNew']) $(id).disabled = navigating;
+    for (const id of ['chooseProject', 'welcomeProject', 'project', 'newTask', 'resumeNew']) $(id).disabled = navigating;
     $('demo').disabled = disabled;
     $('resumeTask').hidden = !archived || local;
     $('resumeTask').disabled = disabled;
@@ -435,13 +450,13 @@
     if (!state.api.ready && settings.provider === 'api') settings = { ...defaults };
     const name = folder(state.cwd);
     $('projectName').textContent = state.cwd ? name : t('选择本地项目');
-    $('chooseProject').title = $('project').title = state.cwd ? t('切换项目 · ') + state.cwd : t('打开文件夹 (Ctrl+O)');
+    $('welcomeProject').title = $('chooseProject').title = $('project').title = state.cwd ? t('切换项目 · ') + state.cwd : t('打开文件夹 (Ctrl+O)');
     $('project').textContent = active?.provider === 'local' && !active.checkpoint ? t('示例项目') : name;
     $('demoLabel').textContent = active?.provider === 'local' && !active.checkpoint ? t('重新验证') : t('本地验证');
     $('title').title = $('title').textContent = (active?.provider === 'local' ? t(active.title) : active?.title) || t('新任务');
     const running = !active && state.sessions.some(s => s.status === 'running' && s.cwd === state.cwd);
-    $('hint').textContent = running ? t('此项目正在后台运行。切换项目可并行处理另一项任务。')
-      : state.cwd ? t('告诉我你想做什么，或从下面的任务开始。') : t('选择一个本地项目，或直接运行本地验证。');
+    $('hint').textContent = $('projectName').textContent;
+    $('projectBusy').hidden = !running;
     panels.sync(state);
     connection();
     if (changed || JSON.stringify(before?.sessions) !== JSON.stringify(state.sessions)) renderHistory();
@@ -517,7 +532,7 @@
   }
 
   $('newTask').onclick = $('resumeNew').onclick = newTask;
-  $('chooseProject').onclick = $('project').onclick = chooseProject;
+  $('welcomeProject').onclick = $('chooseProject').onclick = $('project').onclick = chooseProject;
   $('send').onclick = send;
   $('demo').onclick = demo;
   $('dismiss').onclick = () => warn();

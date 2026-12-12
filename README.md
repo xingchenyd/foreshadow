@@ -6,11 +6,13 @@
 
 Suppose an agent opens `cart.ts`, which imports `price.ts`. Foreshadow starts reading the price file locally. When the agent asks for it, Foreshadow checks freshness and returns the requested lines. A miss takes the ordinary read path. Prediction needs no extra model call. Unrequested file contents stay local.
 
-**[Download Agent 0.4.0 for Windows x64](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.0/Foreshadow-Agent-0.4.0-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.0/Foreshadow-Agent-0.4.0-win32-x64.zip.sha256) · [Standalone MCP v1.4.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.4.0)
+**[Download Agent 0.4.1 for Windows x64](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Agent-0.4.1-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Agent-0.4.1-win32-x64.zip.sha256) · [Standalone MCP v1.4.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.4.0)
 
-[![Foreshadow Agent showing the file tree, a live two-read Codex task and the source of cart.ts](site/screenshots/workbench.png)](site/screenshots/workbench.png)
+[![Foreshadow Agent 0.4.1 welcome screen, task shortcuts and composer](site/screenshots/welcome-en.png)](site/screenshots/welcome-en.png)
 
-*Live Codex capture · A read of cart.ts primes price.ts. The second read hits the cache. The agent then writes 42 × 3 to total.txt.*
+Agent 0.4.1 in use. Choose Explore project, Trace calls or Review changes to fill the composer. Edit the draft before sending, or run Local demo from the top bar to try prefetching without a model.
+
+[Desktop walkthrough](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Agent-0.4.1.mp4) · [Website walkthrough](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Web-0.4.1.mp4) · [Prefetch lab](https://xingchenyd.github.io/foreshadow/lab.html?lang=en)
 
 ## Choose how to use it
 
@@ -21,14 +23,14 @@ Suppose an agent opens `cart.ts`, which imports `price.ts`. Foreshadow starts re
 | Use a model API | Desktop → Connection settings | Read-only tools, adjustable budgets, OpenAI-compatible, Anthropic and Gemini protocols. |
 | Keep your existing agent | Local stdio MCP server | Serves only its three read-only tools. Native file operations, shell commands and network traffic stay with the host. |
 
-## Install the desktop app and reproduce the capture
+## Install the desktop app and reproduce the cart example
 
 1. Download the ZIP and checksum. Run the PowerShell commands below in the download folder. Compare the digest before extracting the unsigned preview.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Foreshadow-Agent-0.4.0-win32-x64.zip
-Get-Content .\Foreshadow-Agent-0.4.0-win32-x64.zip.sha256
-Expand-Archive .\Foreshadow-Agent-0.4.0-win32-x64.zip -DestinationPath .\Foreshadow
+Get-FileHash -Algorithm SHA256 .\Foreshadow-Agent-0.4.1-win32-x64.zip
+Get-Content .\Foreshadow-Agent-0.4.1-win32-x64.zip.sha256
+Expand-Archive .\Foreshadow-Agent-0.4.1-win32-x64.zip -DestinationPath .\Foreshadow
 & ".\Foreshadow\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
 ```
 
@@ -40,11 +42,15 @@ Expand-Archive .\Foreshadow-Agent-0.4.0-win32-x64.zip -DestinationPath .\Foresha
 4. Review the new file containing `126`. Save a checkpoint, restart, open the checkpoint in the same project and confirm undo. The new file should disappear. A subsequent external edit blocks undo.
 5. Check the turn statistics. Local read hits and cached model input are counted separately. A model may use native tools or issue the second call before prefetch finishes.
 
+[![Foreshadow Agent showing the file tree, a live two-read Codex task and the source of cart.ts](site/screenshots/workbench.png)](site/screenshots/workbench.png)
+
+*Live Codex capture from 0.3 · A read of cart.ts primes price.ts. The second read hits the cache. The agent then writes 42 × 3 to total.txt.*
+
 | [File review](site/screenshots/review.png) | [Turn usage](site/screenshots/metrics.png) |
 | --- | --- |
 | ![Actual diff of total.txt](site/screenshots/review.png) | ![Live task usage](site/screenshots/metrics.png) |
 
-[English UI capture (offline demo)](site/screenshots/workbench-en.png) · [Local Git controls](site/screenshots/git.png) · [Website capture](site/screenshots/website.png) · [Full setup, controls and troubleshooting](desktop/README.md)
+[Local demo in 0.4.1](site/screenshots/studio-en.png) · [Local Git controls](site/screenshots/branches-en.png) · [Website capture](site/screenshots/website.png) · [Full setup, controls and troubleshooting](desktop/README.md)
 
 ## Install the standalone MCP server
 
@@ -87,7 +93,7 @@ Use `list_dir`, `grep_search` and `read_file`. Set `startLine` and `endLine` to 
 
 New desktop tasks default to **Adaptive**. The CLI keeps **Balanced** as its default. Use the prefetch menu beside the desktop composer and start a new task.
 
-![Adaptive policy settings](site/screenshots/adaptive-en.png)
+![Adaptive policy settings](site/screenshots/policy-en.png)
 
 | Policy | When to use it |
 | --- | --- |

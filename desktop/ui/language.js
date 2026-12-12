@@ -4,6 +4,11 @@
 // User messages, paths, model replies and file contents never go through it.
 const language = (() => {
   const dictionary = {
+    "切换到浅色主题": "Switch to light theme",
+    "切换到深色主题": "Switch to dark theme",
+    "复用了已完成的本地结果，可能来自预读或先前的工具调用。": "Reused a completed local result from read-ahead or a previous tool call.",
+    "复用了正在执行的同一操作，等待其完成。": "Joined an identical operation in progress and waited for its result.",
+    "本次请求直接执行，未复用结果。": "This request ran directly without reusing a result.",
     "请从入口文件开始，梳理这个项目的目录结构、核心模块和本地启动方式，给出对应的文件路径。": "Starting with the entry point, explain the project structure, its core modules and how to run it locally. Include file paths.",
     "请从一个主要入口追踪到实际实现，说明沿途的函数调用、数据变化，并列出关键文件和行号。": "Trace one important call from the entry point to its implementation. Explain how the data changes and cite relevant files and line numbers.",
     "请审查当前工作区的改动，按严重程度说明可能的回归、复现条件和缺少的测试。先不要修改文件。": "Review the current changes for possible regressions. Rank findings by severity, give reproduction steps and identify missing tests. Do not edit any files yet.",
@@ -355,7 +360,7 @@ const language = (() => {
     document.documentElement.lang = english ? 'en' : 'zh-CN';
     for (const update of bindings) update();
     const button = document.getElementById('languageToggle');
-    button.textContent = english ? '中文' : 'EN';
+    document.getElementById('languageText').textContent = english ? '中文' : 'EN';
     button.title = english ? '切换到简体中文' : 'Switch to English';
     button.setAttribute('aria-label', button.title);
   }

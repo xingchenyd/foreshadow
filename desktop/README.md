@@ -1,14 +1,22 @@
-# Foreshadow Agent 0.4.0
+# Foreshadow Agent 0.4.1
 
-**English** · [简体中文](README.zh-CN.md) · [Windows x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.0/Foreshadow-Agent-0.4.0-win32-x64.zip) · [Release and checksum](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.4.0) · [Standalone MCP](../README.md)
+**English** · [简体中文](README.zh-CN.md) · [Windows x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Agent-0.4.1-win32-x64.zip) · [Release and checksum](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.4.1) · [Standalone MCP](../README.md)
 
-Version 0.4.0 defaults to **Adaptive prefetch** for desktop Codex and API tasks. Existing tasks retain their strategy. **Smart prefetch**, shown in the 0.3-series screenshots below, remains available.
+New Codex and API tasks use **Adaptive prefetch** by default. Existing tasks keep their saved strategy. You can still select Smart prefetch. The review and usage sections show a live Codex task recorded on 0.3.
 
-[Eight live Codex turns](../docs/LIVE.md) · [Four-repository replay](../docs/REPOSITORIES.md) · [0.4 Adaptive settings](../site/screenshots/adaptive-en.png)
+[Eight live Codex turns](../docs/LIVE.md) · [Four-repository replay](../docs/REPOSITORIES.md) · [0.4.1 Adaptive settings](../site/screenshots/policy-en.png)
 
 Open a local project, ask a coding agent to trace a call, and inspect the files and tools it used. With Codex you can also allow edits, review the resulting changes and save an encrypted checkpoint. The included Foreshadow tools anticipate one small file at a time. You can try them without signing in.
 
-![File tree, two tool reads and a preview of the cart calculation](../site/screenshots/workbench.png)
+![Foreshadow Agent 0.4.1 welcome screen, task shortcuts and composer](../site/screenshots/welcome-en.png)
+
+Agent 0.4.1 in use. Choose Explore project, Trace calls or Review changes to fill the composer. Edit the draft before sending, or run Local demo from the top bar to try prefetching without a model.
+
+Use the sun or moon at the bottom left to switch themes. Your choice persists across launches. Move focus with Tab and activate buttons with Enter. System reduced-motion settings limit the welcome animation and button transitions.
+
+[Desktop walkthrough](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Agent-0.4.1.mp4) · [Website walkthrough](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Web-0.4.1.mp4) · [Prefetch lab](https://xingchenyd.github.io/foreshadow/lab.html?lang=en) · [Light theme](../site/screenshots/light.png)
+
+![Two reads and the source preview in Local demo](../site/screenshots/studio-en.png)
 
 [Install](#install) · [First task](#first-task) · [Workspace](#workspace) · [Review and checkpoints](#review-and-checkpoints) · [Prefetch](#prefetch) · [Model APIs](#model-apis) · [MCP servers](#mcp-servers) · [Usage](#usage) · [Troubleshooting](#troubleshooting) · [Build](#build)
 
@@ -20,7 +28,7 @@ Open a local project, ask a coding agent to trace a call, and inspect the files 
 4. Try **Local demo** in the upper right. In a narrow layout, look for the circular play icon.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.4.0-win32-x64.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.4.1-win32-x64.zip
 ```
 
 The demo creates a temporary `cart.ts` that imports `price.ts`. It reads the cart, waits for local prefetch to finish, then requests the price. Expand each tool row to see the source and wait time. The fixture cleans up its two files and makes no model inference request. Waiting deliberately demonstrates reuse and cannot measure interactive speed.
@@ -67,7 +75,7 @@ The app communicates with the local Codex App Server over stdio. Official Codex 
 
 **Git.** Open the branch control in the header to refresh status, view up to 500 changed paths, switch to a local branch or create and switch to a new one. Choose the repository root, finish active work and resolve pending reviews. The working tree and index must be clean. Commit or stash outstanding changes yourself. Check the branch and target before confirming. Switching invalidates the existing model conversation for that project.
 
-![The Git panel showing the current branch and a clean workspace](../site/screenshots/git.png)
+![The Git panel showing the current branch and a clean workspace](../site/screenshots/branches-en.png)
 
 **Terminal.** Select a project, open **Terminal**, type a command such as `Get-Location`, and check the directory and command in the confirmation dialog. Only confirming starts it. On Windows, each command starts a new non-interactive Windows PowerShell process with no profile. **This runs under your OS permissions outside the agent sandbox**, including when the model is read-only. Each invocation starts in the selected directory. Variables and directory changes do not carry over. One command can run across the app at a time. Input is limited to 4,096 characters, output to the most recent 65,536 characters and execution to ten minutes. Use **Stop** in the originating project's Terminal to interrupt it. A stopped command can leave modifications behind. Terminal edits are outside the agent's automatic review workflow.
 
@@ -107,7 +115,7 @@ Optional **local Git history** is off by default. When enabled for a root with a
 
 A score of 88/100 indicates relative rank, not an 88% probability. Up to four candidate paths can be checked. Only one background read can be active, with no queue or recursive predictions. Each tool session admits at most 64 source files, each up to 128 KiB and at most 8 MiB altogether. The predictor adds local CPU and disk work but issues **zero model requests for prediction**. A wrong guess can still waste work.
 
-**Earlier replay without Adaptive.** In the [controlled prediction replay](../docs/PREDICTION.md), nine routes through this repository produced 15 follow-up reads. Off, balanced, smart automatic and smart with an explicit task reused 0, 5, 7 and 8 files respectively. When all 75 static import edges were weighted equally, balanced and smart automatic both hit 19. The replay waits for prefetch completion. These counts cannot predict end-to-end speed.
+In the [controlled replay](../docs/PREDICTION.md), Smart and Adaptive each hit 8 of 15 follow-up reads with explicit task types. Smart prefetched 20 files and Adaptive 14. Across 75 local import and export edges with automatic task selection, each recorded 19 hits from 140 and 115 prefetches respectively. The replay waits for prefetch completion. See [eight live Codex turns](../docs/LIVE.md) for end-to-end timing.
 
 ## Model APIs
 

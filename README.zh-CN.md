@@ -6,11 +6,13 @@
 
 例如，Agent 读到 `cart.ts` 引用了 `price.ts`。Foreshadow 在本机预读单价文件，等 Agent 真的请求它时，检查文件是否仍然有效，再返回需要的行。猜错了就正常读取。预测无需再调用一个模型，未被请求的文件内容留在本机。
 
-**[下载 Windows x64 桌面版 0.4.0](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.0/Foreshadow-Agent-0.4.0-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.0/Foreshadow-Agent-0.4.0-win32-x64.zip.sha256) · [独立 MCP v1.4.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.4.0)
+**[下载 Windows x64 桌面版 0.4.1](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Agent-0.4.1-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Agent-0.4.1-win32-x64.zip.sha256) · [独立 MCP v1.4.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.4.0)
 
-[![Foreshadow 实际任务，左侧文件树，中间显示两次读取与写入结果，右侧是 cart.ts 源码](site/screenshots/workbench.png)](site/screenshots/workbench.png)
+[![Foreshadow Agent 0.4.1 新任务页和三个快捷入口](site/screenshots/welcome.png)](site/screenshots/welcome.png)
 
-*实拍 · 在示例仓库中，第一次读 cart.ts，第二次读 price.ts 命中预读，随后将 42 × 3 的结果写入 total.txt。*
+0.4.1 实拍。点击「了解项目」「追踪调用」或「检查改动」可预填任务。你可以先修改文字，再决定是否发送。右上角的「本地验证」可以直接体验预读，全程无需调用模型。
+
+[桌面操作录屏](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Agent-0.4.1.mp4) · [官网交互录屏](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Web-0.4.1.mp4) · [预读实验室](https://xingchenyd.github.io/foreshadow/lab.html?lang=zh-CN)
 
 ## 先选使用方式
 
@@ -21,14 +23,14 @@
 | 使用自己的 API | 桌面版 → 连接设置 | OpenAI 兼容、Anthropic、Gemini 三种协议，工具只读，可控制上下文。 |
 | 保留现有 Agent | 由宿主启动本地 stdio MCP | 仅处理发给 Foreshadow 的三个只读工具，不接管宿主的文件工具、终端或网络请求。 |
 
-## 安装桌面版，复现上面的任务
+## 安装桌面版，复现购物车示例
 
 1. 下载 ZIP 和旁边的校验文件。Windows PowerShell 中运行下方命令，核对哈希值后完整解压。预览版尚未签名。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Foreshadow-Agent-0.4.0-win32-x64.zip
-Get-Content .\Foreshadow-Agent-0.4.0-win32-x64.zip.sha256
-Expand-Archive .\Foreshadow-Agent-0.4.0-win32-x64.zip -DestinationPath .\Foreshadow
+Get-FileHash -Algorithm SHA256 .\Foreshadow-Agent-0.4.1-win32-x64.zip
+Get-Content .\Foreshadow-Agent-0.4.1-win32-x64.zip.sha256
+Expand-Archive .\Foreshadow-Agent-0.4.1-win32-x64.zip -DestinationPath .\Foreshadow
 & ".\Foreshadow\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
 ```
 
@@ -40,11 +42,15 @@ Expand-Archive .\Foreshadow-Agent-0.4.0-win32-x64.zip -DestinationPath .\Foresha
 4. 打开「审查改动」，检查新增文件 (126)。保存检查点，重启后在相同项目打开检查点，确认撤销。新建的文件应消失。若文件已被别人修改，应用会阻止覆盖。
 5. 查看本轮统计，分清本地缓存命中与模型的缓存输入。模型可能选用自己的工具，也可能在预读尚未完成时就发起第二次请求。
 
+[![Foreshadow 实际任务，左侧文件树，中间显示两次读取与写入结果，右侧是 cart.ts 源码](site/screenshots/workbench.png)](site/screenshots/workbench.png)
+
+*0.3 版 Codex 实拍 · 在示例仓库中，第一次读 cart.ts，第二次读 price.ts 命中预读，随后将 42 × 3 的结果写入 total.txt。*
+
 | [逐文件审查](site/screenshots/review.png) | [本轮用量](site/screenshots/metrics.png) |
 | --- | --- |
 | ![新增文件的实际差异](site/screenshots/review.png) | ![真实任务的用量](site/screenshots/metrics.png) |
 
-[英文界面实拍（离线验证）](site/screenshots/workbench-en.png) · [分支操作实拍](site/screenshots/git.png) · [官网截图](site/screenshots/website.png) · [完整安装、配置、快捷键与故障排查](desktop/README.zh-CN.md)
+[新版离线验证实拍](site/screenshots/studio.png) · [分支操作实拍](site/screenshots/branches.png) · [官网截图](site/screenshots/website.png) · [完整安装、配置、快捷键与故障排查](desktop/README.zh-CN.md)
 
 ## 把独立 MCP 接入已有编程助手
 
@@ -87,7 +93,7 @@ codex mcp add foreshadow -- node "/absolute/path/to/foreshadow/dist/cli.js" dire
 
 桌面版新任务默认开启 **自适应**。CLI 的 `direct` 保留 **均衡** 默认值。下面的设置入口位于桌面输入区的预读菜单，切换策略后新建任务。
 
-![自适应预读设置](site/screenshots/adaptive.png)
+![自适应预读设置](site/screenshots/policy.png)
 
 | 模式 | 适用场景 |
 | --- | --- |

@@ -1,14 +1,22 @@
-# Foreshadow Agent 0.4.0
+# Foreshadow Agent 0.4.1
 
-**简体中文** · [English](README.md) · [下载 Windows x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.0/Foreshadow-Agent-0.4.0-win32-x64.zip) · [发布页与校验文件](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.4.0) · [独立 MCP 接入](../README.zh-CN.md)
+**简体中文** · [English](README.md) · [下载 Windows x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Agent-0.4.1-win32-x64.zip) · [发布页与校验文件](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.4.1) · [独立 MCP 接入](../README.zh-CN.md)
 
-0.4.0 将「自适应预读」设为桌面端 Codex 和 API 任务的默认策略。旧任务保留原有策略。下方 0.3 系列截图中的「智能预读」仍可选。
+新建 Codex 和 API 任务时默认启用「自适应预读」。已有任务会保留原策略。「智能预读」仍可选。审查和用量章节保留了 0.3 版真实 Codex 任务的截图。
 
-[八轮 Codex 实测与用量](../docs/LIVE.md) · [四仓库对照](../docs/REPOSITORIES.md) · [0.4 自适应预读界面](../site/screenshots/adaptive.png)
+[八轮 Codex 实测与用量](../docs/LIVE.md) · [四仓库对照](../docs/REPOSITORIES.md) · [0.4.1 自适应预读界面](../site/screenshots/policy.png)
 
 选一个本地项目，问编程助手某段代码是怎么工作的，再展开工具记录，查看它实际读了哪些文件。使用 Codex 时还可以允许它直接修改项目，逐个文件审查改动，或者保存加密检查点。内置的 Foreshadow 工具每次最多提前读一个小文件。没有账号也能先做本地验证。
 
-![工作台中的文件树、两次读取和购物车计算逻辑预览](../site/screenshots/workbench.png)
+![Foreshadow Agent 0.4.1 新任务页和三个快捷入口](../site/screenshots/welcome.png)
+
+0.4.1 实拍。点击「了解项目」「追踪调用」或「检查改动」可预填任务。你可以先修改文字，再决定是否发送。右上角的「本地验证」可以直接体验预读，全程无需调用模型。
+
+左下角的太阳或月亮按钮切换深浅主题，重新打开应用时会保留选择。用 Tab 移动焦点，按 Enter 激活按钮。若系统开启了减少动态效果，欢迎页的光线和按钮动画会相应减少。
+
+[桌面操作录屏](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Agent-0.4.1.mp4) · [官网交互录屏](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Web-0.4.1.mp4) · [预读实验室](https://xingchenyd.github.io/foreshadow/lab.html?lang=zh-CN) · [浅色界面](../site/screenshots/light.png)
+
+![本地验证中的两次读取和文件预览](../site/screenshots/studio.png)
 
 [下载安装](#下载安装) · [第一个任务](#第一个任务) · [项目工作台](#项目工作台) · [审查与检查点](#审查与检查点) · [预读策略](#预读策略) · [其他模型 API](#其他模型-api) · [MCP 工具](#mcp-工具) · [用量与耗时](#用量与耗时) · [常见问题](#常见问题) · [源码构建](#源码构建)
 
@@ -20,7 +28,7 @@
 4. 点击右上角「本地验证」。窗口较窄时，入口会显示成圆形播放图标。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.4.0-win32-x64.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.4.1-win32-x64.zip
 ```
 
 本地验证会建立临时项目。应用先读 `cart.ts`，发现它引用了 `price.ts`，等预读完成后再请求 `price.ts`。展开两条工具记录，查看各自的来源和等待时间。验证结束会清理这两个临时文件，全程不发起模型推理。这里特意等了预读完成，耗时不能用来估算实际编程速度。
@@ -67,7 +75,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.4.0-win32-x64.z
 
 **Git 分支与改动。** 点击顶部的分支按钮，可刷新状态、查看最多 500 个变化路径、切换已有本地分支，或新建并切换分支。请先选中仓库根目录，结束当前项目的运行任务和终端命令，处理待审查改动。工作区和暂存区都需要干净，有未提交改动时请自行提交或用 stash 暂存。确认前请核对分支和项目。切换后，原项目中的模型会话需要重新建立。
 
-![Git 面板显示当前分支和干净的工作区](../site/screenshots/git.png)
+![Git 面板显示当前分支和干净的工作区](../site/screenshots/branches.png)
 
 **手动终端。** 选好项目后打开「终端」，输入例如 `Get-Location`，在确认弹窗中核对目录和命令。确认后才会执行。Windows 端每条命令都启动独立的非交互式 Windows PowerShell 进程，不加载配置文件。**命令以当前系统用户权限运行，不受模型只读权限或 Agent 沙箱约束。** 每次从项目目录开始，变量和目录切换不会延续到下一条命令。全应用同时最多执行一条命令，输入上限 4,096 个字符，保留最近 65,536 个字符的输出，执行上限为 10 分钟。回到发起命令的项目，在终端点「停止」可中断执行。已经产生的修改不会自动回滚，手动命令也不会触发 Agent 的自动改动审查。
 
@@ -107,7 +115,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.4.0-win32-x64.z
 
 例如评分 88/100 表示排序依据，不能理解成 88% 的命中概率。一次最多检查四条候选路径，只允许一个后台预读，不排队、不递归。每个工具会话最多预读 64 个源码文件，单个不超过 128 KiB，合计不超过 8 MiB。**预测本身额外发起的模型请求为零。** 猜错仍会占用本机 CPU 和磁盘资源。
 
-**旧版回放，未测量自适应策略。** 在[智能预读对照回放](../docs/PREDICTION.md)中，本仓库的九条路径包含 15 次后续读取。关闭、均衡、智能自动判断、智能手动指定任务分别命中 0、5、7、8 次。把仓库中全部 75 条静态导入关系等权测试时，均衡和智能自动判断都命中 19 次。回放会等预读完成，这些数字不能用来推算整项任务提速。
+在[预读回放](../docs/PREDICTION.md)中，给定任务类型后，智能与自适应在 15 次后续读取中都命中 8 次，预读分别为 20 和 14 次。对 75 条本地导入与导出关系逐条测试时，两者自动判断任务类型，均命中 19 次，预读分别为 140 和 115 次。回放会等待预读完成。实际耗时见[八轮 Codex 对照](../docs/LIVE.md)。
 
 ## 其他模型 API
 

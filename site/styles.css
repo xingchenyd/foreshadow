@@ -1,4 +1,4 @@
-@font-face{font-family:ForeshadowSC;font-weight:350 700;src:url("./fonts/foreshadow-sc.woff2?v=4.0") format("woff2");font-display:swap;unicode-range:U+3000-FFFF}
+@font-face{font-family:ForeshadowSC;font-weight:350 700;src:url("./fonts/foreshadow-sc.woff2?v=4.1") format("woff2");font-display:swap;unicode-range:U+3000-FFFF}
 *{box-sizing:border-box}
 :root{color-scheme:dark;--bg:#070a12;--nav:rgba(7,10,18,.89);--ink:#f6f8ff;--dim:#a4afc6;--soft:#8995b1;--line:#202838;--tint:#0b101c;--box:#0d1423;--blue:#85acff;--btn:#496cff;--glint:#c5e1ff;--glow:rgba(29,67,191,.21);--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;--body:"ForeshadowSC","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei UI","Noto Sans CJK SC",Arial,sans-serif}
 :root[data-theme=light]{color-scheme:light;--bg:#fff;--nav:rgba(255,255,255,.92);--ink:#101830;--dim:#465370;--soft:#536382;--line:#dce4f1;--tint:#f6f8fe;--box:#fafbff;--btn:#304fe9;--blue:#254cdf;--glint:#4c8dff;--glow:rgba(93,145,255,.19)}
@@ -44,17 +44,7 @@ html[lang=en] h1{font-size:clamp(56px,5.65vw,86px);line-height:1.07;letter-spaci
 .alt:hover{border-color:var(--blue)}
 .meta{font-size:12px;color:var(--soft);display:flex;gap:8px;align-items:center;line-height:1.6}
 .meta i{width:3px;height:3px;background:currentColor;border-radius:50%}
-.visual{position:absolute;z-index:1;right:-5.4%;width:61%;display:block;isolation:isolate;color:#5e8aff;cursor:pointer}
-.visual::before{content:"";position:absolute;inset:-22%;background:radial-gradient(ellipse,var(--glow),transparent 68%);z-index:-1;pointer-events:none}
-.stack{display:block;overflow:visible;width:100%;font-family:var(--mono)}
-.float{animation:float 9s ease-in-out infinite}
-@keyframes float{0%,100%{transform:translateY(2px)}50%{transform:translateY(-8px)}}
-.scan{animation:scan 4.6s ease-in-out infinite}
-@keyframes scan{0%{transform:translateY(-25px);opacity:0}18%,72%{opacity:.86}100%{transform:translateY(131px);opacity:0}}
-.signal path:last-of-type{animation:flow 3s linear infinite}
-@keyframes flow{to{stroke-dashoffset:-80}}
-.ring{transform-origin:155px 411px;animation:ring 3s ease-out infinite}
-@keyframes ring{0%{transform:scale(.4);opacity:1}75%,100%{transform:scale(1.6);opacity:0}}
+.visual{position:relative;z-index:1;color:#86bcff}
 .chapter{padding-block:clamp(78px,7.25vw,120px);border-top:1px solid var(--line)}
 .tint{background:var(--tint)}
 .kicker{font-size:14px;letter-spacing:.03em;gap:11px}
