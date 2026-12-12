@@ -34,5 +34,8 @@ jobs:
       - name: Run full unit, integration & adversarial regression suites
         run: npm test
 
-      - name: Run deterministic multi-turn benchmark
-        run: node dist/cli.js bench
+      - name: Check request counts and equivalent MCP results over loopback
+        run: node scripts/replay-context.mjs > replay.json
+
+      - name: Run scripted benchmark without injected I/O delay
+        run: node dist/cli.js bench --io-ms 0

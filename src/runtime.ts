@@ -18,6 +18,7 @@ import {
   GrepSearchRequest,
   GrepSearchResult,
   ListDirResult,
+  PrefetchPolicy,
   ReadFileResult,
   ReasoningDeltaEvent,
   ResolvedToolEnvelope,
@@ -26,6 +27,7 @@ import { PathGuard } from './utils/path-guard.js';
 
 export interface ForeshadowRuntimeOptions {
   workspaceRoot: string;
+  prefetch?: PrefetchPolicy;
   maxConcurrentSpeculations?: number;
   defaultVerifyCommand?: string;
   latticeHooks?: LatticeHooks;
@@ -111,7 +113,8 @@ export class ForeshadowRuntime {
         },
       },
       {
-        maxConcurrentSpeculations: options.maxConcurrentSpeculations ?? 4,
+        prefetch: options.prefetch,
+        maxConcurrentSpeculations: options.maxConcurrentSpeculations,
         defaultVerifyCommand: options.defaultVerifyCommand,
       }
     );
@@ -300,6 +303,9 @@ export class ForeshadowRuntime {
       reasoningChunksIngested: spec.chunksIngested,
       reasoningCharsParsed: spec.reasoningCharsParsed,
       speculationsDispatched: spec.speculationsDispatched,
+      prefetch: spec.prefetch,
+      activeSpeculations: spec.activeSpeculations,
+      queuedSpeculations: spec.queuedSpeculations,
       bogusEnoentPrevented: spec.bogusEnoentPrevented,
       totalToolRequests: this.totalToolRequests,
       swanCompletedHits: lat.swanCompletedHits,
@@ -317,6 +323,7 @@ export class ForeshadowRuntime {
   }
 
   public async close(): Promise<void> {
+    await this.speculator.close();
     await this.shadow.disposeAll();
   }
 }

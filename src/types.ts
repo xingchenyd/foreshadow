@@ -2,6 +2,8 @@
  * Core type definitions for the Foreshadow speculative & CoW shadow runtime.
  */
 
+export type PrefetchPolicy = 'balanced' | 'off' | 'full';
+
 export type ReasoningFormat =
   | 'openai_reasoning_content'
   | 'inline_think_tag'
@@ -222,6 +224,9 @@ export interface ForeshadowMetrics {
   reasoningChunksIngested: number;
   reasoningCharsParsed: number;
   speculationsDispatched: number;
+  prefetch: PrefetchPolicy;
+  activeSpeculations: number;
+  queuedSpeculations: number;
   bogusEnoentPrevented: number;
   totalToolRequests: number;
   swanCompletedHits: number;

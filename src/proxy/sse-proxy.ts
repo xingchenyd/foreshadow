@@ -3,6 +3,7 @@ import * as http from 'node:http';
 import * as https from 'node:https';
 import { AddressInfo } from 'node:net';
 import { URL } from 'node:url';
+import { ProviderUsageMeter } from './provider-usage.js';
 import { ForeshadowRuntime } from '../runtime.js';
 
 export interface ForeshadowProxyOptions {
@@ -24,6 +25,7 @@ export class ForeshadowSseProxy {
   private readonly host: string;
   private readonly requestedPort: number;
   private server: http.Server | null = null;
+  private readonly usage = new ProviderUsageMeter();
 
   constructor(options: ForeshadowProxyOptions) {
     this.runtime = options.runtime;
@@ -68,6 +70,8 @@ export class ForeshadowSseProxy {
     this.server = null;
     await new Promise<void>((resolve) => {
       srv.close(() => resolve());
+      // A streaming upstream can otherwise keep the stdio CLI alive after EOF.
+      srv.closeAllConnections();
     });
   }
 
@@ -89,7 +93,10 @@ export class ForeshadowSseProxy {
     }
 
     if (clientReq.method === 'GET' && reqUrl === '/_foreshadow/metrics') {
-      const body = JSON.stringify(this.runtime.getMetrics(), null, 2);
+      const body = JSON.stringify({
+        ...this.runtime.getMetrics(),
+        providerUsage: this.usage.snapshot(),
+      }, null, 2);
       clientRes.writeHead(200, { 'Content-Type': 'application/json' });
       clientRes.end(body);
       return;
@@ -162,6 +169,27 @@ export class ForeshadowSseProxy {
           upstreamRes.headers['content-type'] ?? ''
         ).toLowerCase();
         const isEventStream = contentType.includes('text/event-stream');
+        const status = upstreamRes.statusCode ?? 502;
+        const usage = isEventStream && status >= 200 && status < 300 ? this.usage.begin() : undefined;
+        if (usage) this.runtime.speculator.beginSseStream(streamId, usage.observe);
+        let settled = false;
+        const finishStream = (complete: boolean): void => {
+          if (!isEventStream || settled) return;
+          settled = true;
+          // Run after every queued chunk, including a final frame without a newline.
+          queueMicrotask(() => {
+            try {
+              if (complete) this.runtime.flushReasoningStream(streamId);
+              else this.runtime.speculator.discardStream(streamId);
+            } finally {
+              usage?.finish(complete);
+            }
+          });
+        };
+        upstreamRes.once('close', () => finishStream(false));
+        clientRes.once('close', () => {
+          if (!clientRes.writableFinished) finishStream(false);
+        });
 
         clientRes.writeHead(
           upstreamRes.statusCode ?? 502,
@@ -176,7 +204,7 @@ export class ForeshadowSseProxy {
           clientRes.write(chunk);
 
           // 2. Non-blocking microtask tap into Foreshadow speculative engine
-          if (isEventStream) {
+          if (isEventStream && !settled) {
             const copy = Buffer.from(chunk);
             queueMicrotask(() => {
               this.runtime.ingestReasoningChunk(streamId, copy, 'sse');
@@ -185,15 +213,12 @@ export class ForeshadowSseProxy {
         });
 
         upstreamRes.on('end', () => {
+          finishStream(upstreamRes.complete);
           clientRes.end();
-          if (isEventStream) {
-            queueMicrotask(() => {
-              this.runtime.flushReasoningStream(streamId);
-            });
-          }
         });
 
         upstreamRes.on('error', (err) => {
+          finishStream(false);
           if (!clientRes.headersSent) {
             clientRes.writeHead(502, { 'Content-Type': 'application/json' });
           }
@@ -219,6 +244,9 @@ export class ForeshadowSseProxy {
       }
     });
 
+    clientRes.once('close', () => {
+      if (!clientRes.writableFinished) upstreamReq.destroy();
+    });
     clientReq.pipe(upstreamReq);
   }
 }

@@ -1,0 +1,85 @@
+{
+  "method": "Local loopback SSE, fixed tool calls, independent per-result text counts",
+  "node": "v22.17.0",
+  "tokenizer": "o200k_base",
+  "tiktoken": "0.12.0",
+  "fixture_files": 20,
+  "schema_tokens_once": {
+    "all": 700,
+    "read-only": 305
+  },
+  "runs": [
+    {
+      "prefetch": "off",
+      "output": "compact",
+      "forwarded": 10,
+      "dispatched": 0,
+      "completedHits": 0,
+      "requestsSha256": "775410f22763ed95d102ab9ea10bbd5ace189bb4c82575f3e7d74ba752558a9b",
+      "tool_calls": 10,
+      "extra_upstream_requests": 0,
+      "raw_result_tokens": 2327,
+      "text_tokens": 1934,
+      "text_sha256": "d50c3a7f33c00ed430989dfd0089e48503efbca83aa0c82b06e8c77eac7aad91",
+      "per_tool": {
+        "read_file": 816,
+        "list_dir": 643,
+        "grep_search": 475
+      }
+    },
+    {
+      "prefetch": "balanced",
+      "output": "compact",
+      "forwarded": 10,
+      "dispatched": 6,
+      "completedHits": 5,
+      "requestsSha256": "775410f22763ed95d102ab9ea10bbd5ace189bb4c82575f3e7d74ba752558a9b",
+      "tool_calls": 10,
+      "extra_upstream_requests": 0,
+      "raw_result_tokens": 2327,
+      "text_tokens": 1934,
+      "text_sha256": "d50c3a7f33c00ed430989dfd0089e48503efbca83aa0c82b06e8c77eac7aad91",
+      "per_tool": {
+        "read_file": 816,
+        "list_dir": 643,
+        "grep_search": 475
+      }
+    },
+    {
+      "prefetch": "full",
+      "output": "compact",
+      "forwarded": 10,
+      "dispatched": 10,
+      "completedHits": 9,
+      "requestsSha256": "775410f22763ed95d102ab9ea10bbd5ace189bb4c82575f3e7d74ba752558a9b",
+      "tool_calls": 10,
+      "extra_upstream_requests": 0,
+      "raw_result_tokens": 2327,
+      "text_tokens": 1934,
+      "text_sha256": "d50c3a7f33c00ed430989dfd0089e48503efbca83aa0c82b06e8c77eac7aad91",
+      "per_tool": {
+        "read_file": 816,
+        "list_dir": 643,
+        "grep_search": 475
+      }
+    },
+    {
+      "prefetch": "balanced",
+      "output": "full",
+      "forwarded": 10,
+      "dispatched": 6,
+      "completedHits": 5,
+      "requestsSha256": "775410f22763ed95d102ab9ea10bbd5ace189bb4c82575f3e7d74ba752558a9b",
+      "tool_calls": 10,
+      "extra_upstream_requests": 0,
+      "raw_result_tokens": 2327,
+      "text_tokens": 3825,
+      "text_sha256": "40b4233756e35d9dbcf589fa3c2ef24855b825bc0f52bdbc627446fb5fb48d49",
+      "per_tool": {
+        "read_file": 1262,
+        "list_dir": 1574,
+        "grep_search": 989
+      }
+    }
+  ]
+}

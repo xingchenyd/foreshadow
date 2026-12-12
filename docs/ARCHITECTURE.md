@@ -1,3 +1,5 @@
+> **Historical v1.0 notes.** For current behavior see the [v1.1 guide](../README.md), [paired timings](REAL_WORLD_EVAL.md) and [context measurement](TOKEN_BUDGET.md). The earlier scripted timings and isolation descriptions are not production guarantees.
+
 # Foreshadow Architecture & Formal Specification
 
 > **Thinking-Stream Speculative Tool Execution (`SWAN` Wide-Prefetch) & Copy-on-Write Shadow Dry-Run Runtime for AI Coding Agents**

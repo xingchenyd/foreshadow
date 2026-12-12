@@ -1005,6 +1005,7 @@ pre,
 }
 
 .viz-card {
+  min-width: 0;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
   border-radius: 14px;
@@ -1012,6 +1013,16 @@ pre,
   box-shadow: var(--shadow-card);
   position: relative;
 }
+
+#repo-timings { margin-bottom: 16px; }
+#repo-timings a, #tokens a { font-size: .84rem; text-decoration: underline; text-underline-offset: .22em; }
+#repo-timings .viz-sub, #tokens, #tokens > .viz-sub { margin-top: 16px; }
+#tokens td { font-variant-numeric: tabular-nums; }
+#tokens tbody th { background: inherit; text-transform: none; }
+#latencyRows th { font-family: inherit; font-size: inherit; letter-spacing: normal; text-transform: none; }
+#latencyRows td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#latencyRows .badge { margin-left: .5rem; }
+.section-block, .viz-card[id] { scroll-margin-top: 75px; }
 
 .viz-card-header {
   display: flex;
@@ -1262,6 +1273,17 @@ tr.row-featured {
 }
 
 @media (max-width: 1024px) {
+  .hero { padding-inline: 24px; }
+  .bento-card, .sim-col, .blast-grid > *, .algebra-detail-grid > *, .markov-wrap > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .sim-left-controls, .preset-select, .trie-input { max-width: 100%; }
+  .mini-visual, .dp-bars { min-width: 0; }
+  .mini-visual, .gantt-block { overflow-x: auto; }
+  .dp-lane { min-width: 530px; }
+  .sub-header, .stack-row, .kv-row, .slider-group { flex-wrap: wrap; }
+  .svg-chart-host { overflow-x: auto; }
   .kpi-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1290,6 +1312,23 @@ tr.row-featured {
 }
 
 @media (max-width: 600px) {
+  .container { padding-inline: 16px; }
+  .hero { padding-block: 48px 42px; }
+  .hero h1 { font-size: clamp(1.8rem, 8.3vw, 2.35rem); text-wrap: balance; }
+  :lang(zh-CN) .hero h1 span { display: inline-block; }
+  .code-stage pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  #tokens th, #tokens td { padding: 8px 5px; font-size: .7rem; }
+  #tokens thead th { min-width: 40px; }
+  .topbar-inner { height: auto; min-height: 64px; flex-wrap: wrap; padding-block: .6rem; gap: .5rem; }
+  .nav-actions { gap: .35rem; }
+  .nav-actions .btn-ctrl { padding: 5px 8px; }
+  .section-block, .viz-card[id] { scroll-margin-top: 105px; }
+  .viz-card, .bento-card, .algebra-inspector { padding: 14px; }
+  .sim-col, .sim-header { padding: 14px; }
+  .dp-lane { min-width: 490px; }
+  .code-stage { padding: 52px 14px 14px; }
+  .cli-box code { white-space: normal; overflow-wrap: anywhere; }
+  .tab-pill { white-space: normal; overflow-wrap: anywhere; text-align: left; }
   .kpi-grid,
   .audit-grid,
   .markov-prob-bars {

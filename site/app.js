@@ -1,7 +1,7 @@
 /* ==========================================================================
    foreshadow Flagship Research Site — DeepSeek (深度求索) × Moonshot AI (月之暗面)
    Interactive Engine: Canvas Wave, Live Trie, Markov Matrix, Trace Simulator,
-   DeepSeek Benchmark Charts, 6-Axis Radar, Turn Scaling Model & Algebra Lab
+   DeepSeek Benchmark Charts, 6-Axis Latency Radar, Turn Scaling Model & Algebra Lab
    ========================================================================== */
 (() => {
   'use strict';
@@ -11,77 +11,77 @@
   let activeMarkovState = 'grep_search';
   let activeBlastTab = 'destructive';
   let activeAlgebraOp = 'read';
-  let activeCfgKey = 'dsh';
+  let activeCfgKey = 'shared';
   let traceTimer = null;
 
-  const activeRadarSystems = new Set(['foreshadow', 'swan', 'agentfs', 'paste']);
+  const activeRadarSeries = new Set(['shortSerial', 'shortPrefetch', 'longSerial', 'longPrefetch']);
 
   const I18N = {
     en: {
       nav_bento: 'Architecture',
-      nav_sim: 'Live Simulator',
-      nav_viz: 'Data Figures',
-      nav_algebra: 'SWAN & Audit',
+      nav_sim: "Trace replay",
+      nav_viz: "Benchmarks",
+      nav_algebra: "SWAN & tests",
       nav_configs: 'Integrations',
-      hero_eyebrow: 'SYSTEMS RESEARCH · SWAN LATTICE (arXiv:2612.00940) · NODE 22 ZERO-DEPS',
-      hero_h1_a: 'Overlap Tool Execution With',
-      hero_h1_b: 'Thinking Streams.',
-      hero_h1_c: 'Isolate Every Shell Mutation in',
-      hero_h1_d: 'CoW Shadow.',
-      hero_lead: 'foreshadow wire-taps live SSE reasoning chunks (<think>, reasoning_content, thinking_delta, Responses API) with 0ms buffering delay, grounds workspace paths & exported symbols via an in-memory Trie, dispatches wide SWAN supersets for <0.2ms narrow projections, and executes tests & shell commands inside 12.55ms Copy-on-Write shadow workspaces with Two-Phase SHA-256 MVCC conflict safety.',
-      hero_cta_sim: '▶ Launch Interactive Trace Lab',
+      hero_eyebrow: "LOCAL PREFETCH · SINGLE PROCESS · NODE 22",
+      hero_h1_a: "Read ahead while the",
+      hero_h1_b: "model streams.",
+      hero_h1_c: "Preview changes in a",
+      hero_h1_d: "shadow workspace.",
+      hero_lead: "When a model stream names a file, foreshadow can read it before the agent asks for a line range. The new serve command connects the SSE proxy and MCP tools to the same cache. Prediction runs locally without an extra model request.",
+      hero_cta_sim: "▶ Replay a coding task",
       btn_copy: 'Copy',
-      kpi1_title: 'Blocking Tool Wait Eliminated',
-      kpi2_title: 'End-to-End Tool Turn Speedup',
-      kpi3_title: 'Hybrid CoW Shadow Snapshot',
-      kpi4_title: 'Host Merkle Root Preservation',
-      bento_kicker: 'ARCHITECTURAL PRIMITIVES · MOONSHOT BENTO MATRIX',
-      bento_heading: 'Six Systems Mechanisms Engineered for Reasoning-First Agents',
-      bento_lead: 'Inspired by DeepSeek DualPipe overlap scheduling and MVCC database storage engines, every subsystem in foreshadow runs in pure Node.js 22 built-ins across Windows and POSIX.',
-      b1_title: 'DualPipe-Style Thinking-Stream & I/O Overlap',
-      b1_desc: 'Traditional harnesses leave local disk and test runners idle for 1.5–12s while SSE reasoning tokens stream. foreshadow taps every TCP chunk asynchronously via queueMicrotask—adding 0.0ms proxy buffering while overlapping wide prefetches and CoW shadow tests underneath token generation.',
-      b2_title: 'Live Workspace Path & Exported Symbol Trie',
-      b2_desc: 'Test the grounding engine live: type a shorthand filename, exported function, 1-char typo, or traversal attempt to see how the Trie resolves or blocks it before touching disk.',
-      b3_title: 'SWAN (W ⊇ N) Narrow Projection',
-      b3_desc: 'Wide full-file buffers, recursive directory trees, and untruncated greps project byte-for-byte identical narrow slices in <0.2ms, preserving CRLF/LF endings.',
-      b4_title: 'In-Flight Promise Coalescing',
-      b4_desc: 'If narrow request N arrives 110ms into a 180ms speculative task W, N latches directly onto W\'s running Promise (executions = 1) and resolves 70ms later.',
-      b5_title: '12.55ms CoW + Air-Gap & MVCC',
-      b5_desc: 'Clones tracked files via COPYFILE_FICLONE, unmounts node_modules junctions automatically on destructive commands, and checks host SHA-256 before commit.',
-      b6_title: 'Online Dirichlet-Smoothed Markov Transition Matrix P(a_{t+1} | a_t)',
-      b6_desc: 'Click any observed tool call below to inspect posterior next-tool probabilities used to allocate speculative concurrency slots (e.g., auto-prefetching top matched files immediately after grep_search).',
-      sim_kicker: 'LIVE MULTI-TURN TRACE & SANDBOX SIMULATOR',
-      sim_heading: 'Serial Baseline vs. Foreshadow Timeline & Blast-Radius Terminal',
-      sim_lead: 'Select a coding trace preset and click Play to watch fragmented SSE reasoning tokens ground against the Workspace Trie, compare synchronous wait timelines, and test Two-Phase MVCC Commit vs. Zero-Trace Rollback.',
+      kpi1_title: "Tool wait reduction",
+      kpi2_title: "Short-window hits",
+      kpi3_title: "Long-window hits",
+      kpi4_title: "Extra model requests for prediction",
+      bento_kicker: "ARCHITECTURE · LOCAL EXECUTION",
+      bento_heading: "How a stream becomes a tool result",
+      bento_lead: "One Node.js 22 process can serve both the proxy and tool calls on Windows or POSIX. The runtime uses built-in modules.",
+      b1_title: "Overlap streaming and local work",
+      b1_desc: "The proxy forwards chunks as they arrive. If the provider exposes a supported stream, a local parser can spot a file or test command and start work early. The timeline illustrates one scripted run.",
+      b2_title: "Resolve paths and symbols",
+      b2_desc: "Try a filename, an exported function or a typo in this sample index. The browser only searches the examples below.",
+      b3_title: "SWAN · Narrow a wider result",
+      b3_desc: "Reuse a file for a line range, a directory tree for a subfolder, or a complete search for a narrower query. Truncated searches cannot establish coverage.",
+      b4_title: "Share work already in progress",
+      b4_desc: "If a matching request arrives 110 ms into a 180 ms task, it can wait for the remaining 70 ms. A narrow subdirectory search can also race a broad scan.",
+      b5_title: "Preview changes and check conflicts",
+      b5_desc: "The runtime tries to clone files and can fall back to copying them. It checks file hashes before applying changes. A workspace copy is not an operating system sandbox.",
+      b6_title: "Next tool probabilities from local history",
+      b6_desc: "Select a tool to see an example transition distribution. In full mode, search results can trigger prefetches of the top matches. The numbers below are illustrative.",
+      sim_kicker: "BROWSER SIMULATION · SCRIPTED STREAMS",
+      sim_heading: "Replay a tool request and preview changes",
+      sim_lead: "These presets replay a scripted demo. Follow the stream, compare tool waits and try a conflicting edit. This page never starts a model, runs a shell command or changes files.",
       btn_play: '▶ Play Trace',
       btn_reset: '↺ Reset',
-      sim_stream_hdr: '1. Live SSE Reasoning Wire-Tap',
+      sim_stream_hdr: "1. Sample SSE stream",
       sim_placeholder: 'Select a trace preset above and click "▶ Play Trace" to stream fragmented SSE <think> and reasoning_content tokens...',
       sim_trie_hdr: 'Workspace Trie Entity Resolution',
-      sim_gantt_hdr: '2. Dual Execution Timeline (Synchronous Wait)',
-      gantt_serial: 'Baseline Serial Agent (Idle during thinking)',
-      gantt_fs: 'foreshadow Overlapped SWAN + CoW Shadow',
+      sim_gantt_hdr: "2. Blocking tool wait",
+      gantt_serial: "Serial execution",
+      gantt_fs: "foreshadow · Overlapped work",
       sim_log_hdr: 'SWAN Lattice & Coalescer Event Log',
-      blast_hdr: '3. Interactive 5-Dimension Blast-Radius Receipt Terminal',
+      blast_hdr: "3. Workspace change preview",
       blast_tab_rm: 'Caught: rm -rf src/auth (DESTRUCTIVE_HIGH_RISK)',
       blast_tab_fix: 'Verified: JWT Skew Patch (MUTATING_WRITE)',
       occ_chk_label: 'Simulate concurrent human edit on host jwt.mjs (MVCC conflict)',
-      btn_commit: '✓ Commit Delta',
-      btn_rollback: '↺ Rollback Shadow',
-      viz_kicker: 'EMPIRICAL TELEMETRY & SCALING MODELS',
-      viz_heading: 'Interactive Benchmark Figures & Multi-System Capability Radar',
-      viz_lead: 'Hover any bar or vertex to inspect exact telemetry from foreshadow bench, toggle prior-art systems on the 6-axis capability radar, or model cumulative latency savings across 25-turn refactoring sessions.',
-      c1_title: 'Figure 1 · Per-Turn Blocking Tool Wait & Sandbox Overhead',
-      c1_sub: 'Hover bars for exact ms, speedup factor, and SWAN resolution mode',
-      c2_title: 'Figure 2 · Dec 2026 Systems Capability Radar',
-      c2_sub: 'Click legend pills below to toggle prior-art baselines',
-      c3_title: 'Figure 3 · Cumulative Blocking Wait Across 1–25 Agent Turns',
-      c3_sub: 'Adjust LLM reasoning window and repository file count to model session-wide latency savings',
-      lbl_think_slider: 'LLM Thinking Window:',
-      lbl_files_slider: 'Workspace Scale:',
-      alg_kicker: 'FORMAL CORRECTNESS & ADVERSARIAL HARDENING',
-      alg_heading: 'SWAN Projection Algebra & 9-Case Systems Regression Matrix (22/22 Passing)',
-      alg_lead: 'Every projection operator guarantees observational equivalence Π(Exec(W, Σ_g), N) ≡ Exec(N, Σ_g), verified across 22 automated unit, live SSE+MCP integration, and adversarial regression tests.',
+      btn_commit: "✓ Apply changes",
+      btn_rollback: "↺ Discard copy",
+      viz_kicker: "MEASUREMENTS · SCRIPTED REPLAYS",
+      viz_heading: "How much waiting does prefetching save?",
+      viz_lead: "The 25-file demo adds 18 ms of latency to uncached I/O. Its 8.99× ratio covers blocking tool wait only. In a separate 426-file replay, all 36 paired results matched, but some searches took longer. Both use scripted streams.",
+      c1_title: "Figure 1 · Tool wait in the scripted demo",
+      c1_sub: "25 files · hover a bar for the recorded time",
+      c2_title: "Figure 2 · Six tasks on a real repository",
+      c2_sub: "Median wait in ms, 0 at center and 5 at edge. Smaller is faster. Toggle the series below.",
+      c3_title: "Figure 3 · Estimated task time over 25 turns",
+      c3_sub: "What if each turn had the tool wait in Figure 1? Vary other work and the fraction of turns that see the full benefit. This model ignores added local overhead.",
+      lbl_think_slider: "Other work per turn",
+      lbl_files_slider: "Share of turns benefiting",
+      alg_kicker: "PROJECTION RULES · REGRESSION CASES",
+      alg_heading: "When can a result be reused?",
+      alg_lead: "Explore four projection rules in pseudocode and nine selected regression cases. Check the linked CI run for current test results.",
       r1_t: '1–3 Byte <think> Tag & UTF-8 Splits',
       r1_d: 'KMP prefix automaton parses ["<th","ink>","...","</thi","nk>"], interior < operators, and 2-byte slices across 3-byte CJK UTF-8 sequences.',
       r2_t: 'Write-After-Prefetch & Mid-Flight Invalidation',
@@ -94,81 +94,104 @@
       r5_d: 'src\\auth\\jwt.ts and src/auth/jwt.ts hit the identical canonical cache key while preserving exact \\r\\n line boundaries.',
       r6_t: 'Two-Phase MVCC Host Conflict Abort',
       r6_d: 'Detects concurrent human edits on live host via SHA-256 mismatch (HOST_MODIFIED_SINCE_SNAPSHOT) and refuses to clobber.',
-      r7_t: 'Hung Process-Tree Reaper & 0 Leaks',
+      r7_t: "Process cleanup after timeouts",
       r7_d: 'Kills hung child trees via taskkill /T /F (Win32) / -PGID (POSIX) on timeout and immediately purges shadow temp directories.',
       r8_t: '50ms Racy-Git Equal-Size Write Guard',
-      r8_d: 'Forces SHA-256 verification within a 50ms mtime window so same-millisecond equal-byte external edits never serve stale cache.',
-      r9_t: 'Air-Gapped node_modules Junctions',
-      r9_d: 'Catches require(\'fs\').rmSync(\'.\', {recursive:true}) statically and omits host dependency junctions so node_modules survives unscathed.',
-      cfg_kicker: 'DROP-IN DUAL-MODE INTEGRATION',
-      cfg_heading: 'Agent Configuration Hub & Prior-Art Comparison',
-      cfg_lead: 'Connect foreshadow to DeepSeek Harness (dsh), mu, Claude Code, Cline, or Cursor in under 30 seconds via stdio MCP, transparent SSE proxy, or both simultaneously.',
+      r8_d: "For recent writes, a hash check can catch a same-size edit with a matching timestamp.",
+      r9_t: "Dependency links in a shadow workspace",
+      r9_d: "The regression checks that the runtime skips dependency links for the test command and that the sample dependency survives.",
+      cfg_kicker: "GET STARTED · NODE 22",
+      cfg_heading: "One process for the stream and MCP tools",
+      cfg_lead: "Build the CLI once, then let your MCP client start serve over stdio. Set the model endpoint in the same client to http://127.0.0.1:8787/v1 and replace the example paths and upstream address. Running proxy and mcp separately creates two caches.",
+      kpi1_sub: "Scripted demo · 504.62 → 56.15 ms",
+      kpi2_sub: "426 files · six read tasks, three runs each",
+      kpi3_sub: "Same tasks · 1.5 s of extra lead time",
+      kpi4_sub: "MCP messages still use context",
+      cfg_build: "Build",
+      cfg_shared: "Shared MCP + SSE",
+      cfg_only: "MCP only",
+      cfg_config: "Runtime settings",
+      cfg_mode: "serve defaults to balanced prefetch. It prioritizes file reads and avoids automatic repository-wide scans. Set --prefetch off to stop predictions or full to allow broad scans. --output compact shortens MCP text while retaining structured results. The examples use --tools read-only for read, list and search. Omit it to expose all tools.",
+      traceTitle: "426 files · tool wait by task (P50, ms)",
+      traceSource: "Read the benchmark method ↗",
+      traceNote: "Three runs per task and window. The long window adds 1.5 seconds before the tool call. That time is excluded from tool wait. In the short window the median snapshot took 429.51 ms on NTFS with regular file copying.",
+      token_title: "Does prefetching cost extra tokens?",
+      token_method: "Measurement notes ↗",
+      token_input: "20 synthetic files · 10 fixed tool calls · o200k_base · compact MCP text",
+      token_predict: "Prefetch mode",
+      token_upstream: "Forwarded requests",
+      token_extra: "Extra model requests",
+      token_return: "Tool result tokens",
+      token_defs: "With the same calls, the 3 read-only tool definitions take 305 tokens versus 700 for all 9. Across the 10 results, compact MCP text uses 1,934 tokens, compared with 2,327 for plain JSON. The client decides which fields enter the prompt.",
+      download: "Download v1.1.0 ↗", usage_link: "Read upstream usage counters ↗",
+      token_output: "In this run full MCP text used 3,825 tokens. Timing fields vary. The comparison counts only content[0].text.",
+      token_note: "The predictor reads an existing stream locally. Tool descriptions and results may still enter the model context. Prefetching also uses CPU and disk. Actual credits depend on the client, model and plan.",
     },
     zh: {
       nav_bento: '核心架构',
-      nav_sim: '轨迹仿真台',
-      nav_viz: '评测可视化',
-      nav_algebra: 'SWAN 代数与审计',
+      nav_sim: "轨迹回放",
+      nav_viz: "评测数据",
+      nav_algebra: "SWAN 与测试",
       nav_configs: 'Agent 接入',
-      hero_eyebrow: '系统架构研究 · SWAN 包含格 (arXiv:2612.00940) · NODE 22 零第三方依赖',
-      hero_h1_a: '在大模型流式输出',
-      hero_h1_b: '思考过程时并行预跑工具，',
-      hero_h1_c: '在写时复制影子空间中',
-      hero_h1_d: '隔离预演每一次变更。',
-      hero_lead: 'foreshadow 以 0ms 缓冲延迟旁路监听实时 SSE 思考流（<think>、reasoning_content、thinking_delta、Responses API），通过内存级工作区路径与导出符号字典树（Trie）精准锚定实体（0 虚假 ENOENT），投机预取宽超集实现 <0.2ms 无损窄投影，并在 12.55ms 写时复制（CoW）影子沙盒中预跑测试与高危命令，配合两阶段 SHA-256 MVCC 冲突校验守护宿主机代码安全。',
-      hero_cta_sim: '▶ 启动实时编码轨迹实验室',
+      hero_eyebrow: "本地预取 · 单进程共享缓存 · NODE 22",
+      hero_h1_a: "模型生成时，",
+      hero_h1_b: "提前读取代码。",
+      hero_h1_c: "提交前，",
+      hero_h1_d: "在副本里验证改动。",
+      hero_lead: "当模型输出流提到某个文件，foreshadow 可以先读入文件，等智能体请求指定行时直接截取。新版 serve 让 SSE 代理与 MCP 工具共享同一份缓存。预测在本机完成，无需额外请求大模型。",
+      hero_cta_sim: "▶ 回放一次编程任务",
       btn_copy: '复制',
-      kpi1_title: '同步工具阻塞等待消除',
-      kpi2_title: '多轮工具响应端到端提速',
-      kpi3_title: '混合 CoW 影子快照平均耗时',
-      kpi4_title: '宿主机 Merkle 完整性保留率',
-      bento_kicker: '核心系统原语 · BENTO 模块矩阵',
-      bento_heading: '专为「推理优先型」编程智能体打造的六大底层机制',
-      bento_lead: '融合 DeepSeek DualPipe 计算-I/O 重叠调度思想与数据库 MVCC 并发控制机制，完全基于 Node.js 22 原生内置模块跨 Windows 与 POSIX 运行。',
-      b1_title: 'DualPipe 风格「思考流与本地 I/O」并行重叠',
-      b1_desc: '传统框架在大模型流式思考的 1.5–12 秒内让磁盘与测试运行器完全空转。foreshadow 通过 queueMicrotask 异步旁路监听每一个 TCP 分片（0.0ms 转发延迟），在思考流下方同步推进宽预取与 CoW 影子测试。',
-      b2_title: '交互式工作区路径与导出符号字典树（Trie）',
-      b2_desc: '直接在下方输入框测试实时锚定引擎：输入文件简称、导出函数名、单字符拼写误差或目录穿越路径，查看落盘前的精确解析与拦截结果。',
-      b3_title: 'SWAN (W ⊇ N) 无损窄范围投影',
-      b3_desc: '全文件宽缓冲、递归目录树与未截断宽搜索可在 <0.2ms 内切片投影出逐字节等价的窄请求答案，100% 保留 CRLF/LF 行尾格式。',
-      b4_title: '在途 Promise 零重复合并（In-Flight Coalescing）',
-      b4_desc: '若宽任务 W 需耗时 180ms，当窄请求 N 在第 110ms 到达时直接挂载复用同一个运行中 Promise（executions === 1），仅需等待剩余 70ms。',
-      b5_title: '12.55ms 混合 CoW 快照 + 气隙隔离与 MVCC',
-      b5_desc: '使用 COPYFILE_FICLONE 克隆源码，遇到 rm -rf / rmSync 等高危指令自动卸载 node_modules 联接实现 100% 物理气隙隔离，提交前校验宿主机 SHA-256。',
-      b6_title: '在线 Dirichlet 平滑马尔可夫动作转移矩阵 P(a_{t+1} | a_t)',
-      b6_desc: '点击下方任意当前工具状态，查看调度器用于分配投机并发槽位的下一步工具后验概率分布（例如 grep_search 后高概率紧接 read_file）。',
-      sim_kicker: '多轮编码轨迹与影子沙盒交互仿真台',
-      sim_heading: '传统串行基线 vs. Foreshadow 并行时序与爆炸半径终端',
-      sim_lead: '切换预设场景并点击播放，实时观看碎片化 SSE 思考流点亮工作区符号字典树、双轨同步等待甘特图对比，以及拦截 rm -rf 后的两阶段原子提交与回滚。',
+      kpi1_title: "工具等待时间降幅",
+      kpi2_title: "短窗口命中次数",
+      kpi3_title: "长窗口命中次数",
+      kpi4_title: "预测额外发起的模型请求",
+      bento_kicker: "系统架构 · 本地执行",
+      bento_heading: "从流式输出到工具返回",
+      bento_lead: "一个 Node.js 22 进程就能处理模型流与工具请求。运行时只使用内置模块，支持 Windows 和 POSIX。",
+      b1_title: "让模型生成和工具执行同时进行",
+      b1_desc: "代理收到数据就转发。当接口提供受支持的可见流式内容时，本地解析器会寻找文件名或已配置的测试命令，尽早开始工作。下图以脚本回放为例。",
+      b2_title: "从文件名和函数名找到路径",
+      b2_desc: "试试文件名、导出函数或拼写有误的路径。这里使用内置示例索引，不读取你的工作区。",
+      b3_title: "SWAN · 从完整结果中提取片段",
+      b3_desc: "读整份文件后可以按行截取，列出目录树后可以提取子目录。复用搜索结果前还要确认它覆盖请求的范围且没有被截断。",
+      b4_title: "复用进行中的任务",
+      b4_desc: "一个 180 毫秒的任务已经执行了 110 毫秒，此时相同的请求只需再等 70 毫秒。子目录的精确查询也可以与全仓扫描并行，优先使用先到的有效结果。",
+      b5_title: "预演文件变更，提交前检查冲突",
+      b5_desc: "运行时优先尝试文件克隆，不支持时退回普通复制。应用变更前会复核文件哈希。工作副本只用于预演，不能替代操作系统级沙箱。",
+      b6_title: "根据本地调用记录估计下一步操作",
+      b6_desc: "选择当前工具，查看下一步操作的示例概率。full 模式可以根据历史转移概率，在搜索完成后预读排名靠前的文件。下方数值用于演示。",
+      sim_kicker: "浏览器仿真 · 脚本轨迹",
+      sim_heading: "回放工具请求，预览文件变更",
+      sim_lead: "选择预设轨迹，对照流式输出和工具等待时间，再尝试模拟并发修改。网页只回放脚本，不请求模型，不执行命令，也不改动文件。",
       btn_play: '▶ 播放轨迹',
       btn_reset: '↺ 重置',
-      sim_stream_hdr: '1. 实时 SSE 思考流零缓冲旁路监听',
+      sim_stream_hdr: "1. SSE 示例流",
       sim_placeholder: '在上方选择预设场景并点击「▶ 播放轨迹」，观看跨字节切分的 <think> 与 reasoning_content 实时流解析...',
       sim_trie_hdr: '工作区字典树实体消歧结果',
-      sim_gantt_hdr: '2. 双轨执行时序对比（同步阻塞等待耗时）',
-      gantt_serial: '传统串行基线 Agent（思考期本机 100% 空转）',
-      gantt_fs: 'foreshadow 思考期重叠 SWAN 预取 + CoW 影子预跑',
+      sim_gantt_hdr: "2. 工具阻塞等待时间",
+      gantt_serial: "串行执行",
+      gantt_fs: "foreshadow · 提前执行",
       sim_log_hdr: 'SWAN 包含格与在途合并事件日志',
-      blast_hdr: '3. 交互式五维爆炸半径回执（Blast-Radius Receipt）终端',
+      blast_hdr: "3. 工作区变更预览",
       blast_tab_rm: '已拦截: rm -rf src/auth (高危销毁拦截)',
       blast_tab_fix: '已验证: JWT 时钟偏移修复 (常规安全写入)',
       occ_chk_label: '模拟人类开发者并发修改宿主机 jwt.mjs（触发 MVCC 冲突保护）',
-      btn_commit: '✓ 原子提交变更',
-      btn_rollback: '↺ 零痕迹回滚影子空间',
-      viz_kicker: '实测遥测数据与多轮扩展模型',
-      viz_heading: 'DeepSeek 技术报告风交互式基准图表 & 六维能力雷达',
-      viz_lead: '悬停柱体或雷达节点查看 foreshadow bench 精确遥测指标，点击图例动态对比 2026 前沿系统，或拖动滑块推演 25 轮长会话累计节省时长。',
-      c1_title: '图 1 · 分回合工具阻塞等待耗时 & 沙盒启动开销对比',
-      c1_sub: '鼠标悬停柱体查看精确毫秒数、提速倍率与 SWAN 命中方式',
-      c2_title: '图 2 · 2026 系统级运行时六维能力雷达图',
-      c2_sub: '点击下方图例按钮可自由开关各基线系统的对比多边形',
-      c3_title: '图 3 · 1–25 轮连续编码会话累计阻塞等待曲线',
-      c3_sub: '拖动「大模型思考窗口时长」与「仓库文件规模」滑块，实时计算整场会话节省的等待时间',
-      lbl_think_slider: '大模型思考窗口:',
-      lbl_files_slider: '工作区仓库规模:',
-      alg_kicker: '形式化正确性证明与对抗性边界加固',
-      alg_heading: 'SWAN 投影代数剖析器 & 9 项系统级回归审计矩阵（22/22 全通过）',
-      alg_lead: '全部四类投影算子严格满足观测等价性 Π(Exec(W, Σ_g), N) ≡ Exec(N, Σ_g)，并通过 22 项单元、实时 SSE+MCP 端到端集成与跨平台对抗回归测试验证。',
+      btn_commit: "✓ 应用变更",
+      btn_rollback: "↺ 丢弃副本",
+      viz_kicker: "实测结果 · 脚本回放",
+      viz_heading: "预取究竟能节省多少等待？",
+      viz_lead: "25 个文件的演示给每次未缓存的读盘或扫描增加 18 毫秒延迟。8.99 倍仅描述工具阻塞等待时间的比值。另一组 426 个文件的回放中，36 对读取结果全部一致，部分搜索却更慢。两组实验都使用脚本生成的模型输出流。",
+      c1_title: "图 1 · 脚本演示中的工具等待",
+      c1_sub: "25 个文件 · 悬停查看各轮毫秒数",
+      c2_title: "图 2 · 真实仓库的六类读取任务",
+      c2_sub: "工具等待中位数。中心 0 毫秒，外圈 5 毫秒。越靠内越快，点击图例切换。",
+      c3_title: "图 3 · 25 轮任务总用时推演",
+      c3_sub: "假设每轮的工具等待与图 1 合计值相同。调整每轮其他耗时和获得完整收益的轮次比例，比较预计总用时。此推演忽略额外本地开销。",
+      lbl_think_slider: "每轮其他耗时",
+      lbl_files_slider: "受益轮次占比",
+      alg_kicker: "结果复用规则 · 回归用例",
+      alg_heading: "哪些结果可以复用？",
+      alg_lead: "切换四种操作，查看复用条件与示例伪代码。下方选列九项回归用例，最新测试结果见页尾的持续集成记录。",
       r1_t: '1–3 字节 <think> 标签切分与中文 UTF-8 跨块重组',
       r1_d: 'KMP 前缀自动机无损处理 ["<th","ink>","...","</thi","nk>"]、代码内 < 运算符及跨 Chunk 切分的 3 字节中文序列。',
       r2_t: '预取后写入及在途飞行期写入强失效保护',
@@ -181,15 +204,38 @@
       r5_d: 'src\\auth\\jwt.ts 与 src/auth/jwt.ts 归一命中同一缓存项，并逐字节精确保留 \\r\\n 原始行边界。',
       r6_t: '两阶段 MVCC 宿主机并发编辑冲突中止',
       r6_d: '提交前复核宿主机实时 SHA-256，检测到人类并发热修（HOST_MODIFIED_SINCE_SNAPSHOT）立即中止，零字节覆盖。',
-      r7_t: '超时子进程整树强杀与零临时目录泄漏',
+      r7_t: "超时后的进程清理",
       r7_d: '超时自动调用 taskkill /T /F (Win32) 或 -PGID SIGKILL (POSIX) 清理进程树，并立即回收临时影子目录。',
       r8_t: '50ms Racy-Git 同毫秒等长覆写防护',
-      r8_d: '在 50ms 时间戳竞态窗口内强制执行 SHA-256 内容哈希复核，杜绝同毫秒等字节外部修改造成脏读。',
-      r9_t: '高危指令 node_modules 自动物理气隙隔离',
-      r9_d: '静态识别 rm -rf 与 require(\'fs\').rmSync 销毁调用，自动跳过宿主机依赖联接挂载，确保 node_modules 100% 完好。',
-      cfg_kicker: '零侵入双模集成中心',
-      cfg_heading: 'Agent 一键接入配置 & 2026 前沿方案对比矩阵',
-      cfg_lead: '30 秒内通过 stdio MCP 服务、零缓冲流式 SSE 代理（或双模同时开启）接入 DeepSeek Harness (dsh)、mu、Claude Code、Cline 或 Cursor。',
+      r8_d: "针对刚发生的写入，额外比对哈希，以识别时间戳和长度均未改变的内容更新。",
+      r9_t: "工作副本中的依赖链接",
+      r9_d: "用例核对指定命令下工作副本是否跳过依赖链接，以及测试依赖是否保持原样。",
+      cfg_kicker: "开始使用 · NODE 22",
+      cfg_heading: "让模型流与工具请求进入同一个进程",
+      cfg_lead: "先构建 CLI，再让 MCP 客户端通过标准输入输出启动 serve。将同一客户端中的模型地址设为 http://127.0.0.1:8787/v1，并替换示例路径和上游地址。分别启动 proxy 与 mcp 会产生两份独立缓存。",
+      kpi1_sub: "脚本演示 · 504.62 → 56.15 毫秒",
+      kpi2_sub: "426 个文件 · 6 类读取各测 3 次",
+      kpi3_sub: "相同任务 · 额外留出 1.5 秒预取",
+      kpi4_sub: "工具描述与结果仍会占用上下文",
+      cfg_build: "构建",
+      cfg_shared: "共享 MCP 与 SSE",
+      cfg_only: "仅 MCP",
+      cfg_config: "运行参数",
+      cfg_mode: "serve 默认使用 balanced，优先读取文件，不自动扫描整个仓库。--prefetch off 关闭预测，full 允许更广的扫描。--output compact 可缩短文本回复，同时保留结构化结果。示例中的 --tools read-only 只开放读取、列目录和搜索，省略此项可启用全部工具。",
+      traceTitle: "426 个文件 · 各任务工具等待中位数（毫秒）",
+      traceSource: "查看实验方法与原始记录 ↗",
+      traceNote: "每种任务在两个窗口下各运行 3 次。长窗口在请求前额外等待 1.5 秒，这段时间不计入工具等待。短窗口下，NTFS 使用普通复制，快照耗时中位数为 429.51 毫秒。",
+      token_title: "预测会多消耗多少 Token？",
+      token_method: "查看计量方法 ↗",
+      token_input: "20 个合成文件 · 固定 10 次工具调用 · o200k_base · MCP 紧凑文本",
+      token_predict: "预取模式",
+      token_upstream: "转发次数",
+      token_extra: "额外请求",
+      token_return: "结果 Token",
+      token_defs: "3 个只读工具的定义共 305 个 Token，9 个工具共 700 个。同样的 10 次调用，紧凑文本合计 1,934 个 Token，直接序列化结果为 JSON 共 2,327 个。客户端决定把哪些字段交给模型。",
+      download: "下载 v1.1.0 ↗", usage_link: "查看上游用量计数方法 ↗",
+      token_output: "同一次回放中，完整 MCP 文本为 3,825 个 Token，计时字段会引起波动。此处只统计 content[0].text。",
+      token_note: "预测器在本地读取已有输出流。工具描述和返回结果仍可能进入模型上下文，预取也会占用本机 CPU 和磁盘。实际额度消耗取决于客户端、模型和套餐。",
     }
   };
 
@@ -199,7 +245,7 @@
     { symbol: 'issueRefreshToken', path: 'src/auth/session.ts', line: 18, kind: 'EXPORTED_FN' },
     { symbol: 'jwt.ts', path: 'src/auth/jwt.ts', line: 1, kind: 'PATH_SUFFIX' },
     { symbol: 'invoice.ts', path: 'src/billing/invoice.ts', line: 1, kind: 'PATH_SUFFIX' },
-    { symbol: 'ContainmentCache', path: 'src/containment/swan-cache.ts', line: 27, kind: 'EXPORTED_CLASS' },
+    { symbol: 'ContainmentCache', path: 'src/containment/lattice-cache.ts', line: 27, kind: 'EXPORTED_CLASS' },
     { symbol: 'ShadowWorkspace', path: 'src/shadow/cow-engine.ts', line: 34, kind: 'EXPORTED_CLASS' },
   ];
 
@@ -246,9 +292,9 @@
       titleEn: 'Π_read · Byte-Exact CRLF/LF Line-Range Subsumption',
       titleZh: 'Π_read · 逐字节精确 CRLF/LF 行区间包含投影',
       invariant: 'W.path === canon(N.path) ∧ W.gen === Σ.gen ∧ [W.start, W.end] ⊇ [N.start, N.end] ∧ Fresh50ms(W)',
-      descEn: 'Splits raw file buffers via /[^\\n]*\\n|[^\\n]+/g so projecting any narrow [startLine, endLine] preserves mixed Windows \\r\\n and POSIX \\n endings, exact UTF-8 byte lengths, and total line counts in 0.08ms.',
-      descZh: '采用 /[^\\n]*\\n|[^\\n]+/g 保留原始行尾切分缓冲，任意窄区间 [startLine, endLine] 切片在 0.08ms 内返回，100% 保持 Windows \\r\\n 与 POSIX \\n 字节一致性。',
-      code: `// src/containment/swan-cache.ts
+      descEn: 'Splits raw file buffers via /[^\\n]*\\n|[^\\n]+/g so projecting any narrow [startLine, endLine] preserves mixed Windows \\r\\n and POSIX \\n endings, exact UTF-8 byte lengths, and total line counts in a single operation.',
+      descZh: '采用 /[^\\n]*\\n|[^\\n]+/g 保留原始行尾切分缓冲，任意窄区间 [startLine, endLine] 切片保持 Windows \\r\\n 与 POSIX \\n 字节一致性。',
+      code: `// src/containment/lattice-cache.ts
 const lines = wideEntry.rawLines; // partitioned via /[^\\n]*\\n|[^\\n]+/g
 const slice = lines.slice(narrow.startLine - 1, narrow.endLine).join('');
 assert.strictEqual(Buffer.byteLength(slice), uncachedDiskByteLength);`
@@ -268,8 +314,8 @@ if (!wide.isTruncated && isSubPath(narrow.dir, wide.dir) && narrow.query.include
       titleEn: 'Π_list · Recursive Directory Tree Prefix Rebasing',
       titleZh: 'Π_list · 递归目录树前缀变基与深度裁剪',
       invariant: 'SubDir(N.dir, W.dir) ∧ W.maxDepth ≥ relDepth(W.dir, N.dir) + N.maxDepth',
-      descEn: 'A single workspace-wide directory snapshot rebases relative entry paths and clamps depth to answer arbitrary nested list_dir calls instantaneously without touching OS readdir syscalls.',
-      descZh: '一次工作区目录树宽扫描即可通过相对路径变基与深度裁剪，在 <0.1ms 内瞬时响应任意子目录与深度的 list_dir 调用。',
+      descEn: 'A single workspace-wide directory snapshot rebases relative entry paths and clamps depth to answer arbitrary nested list_dir calls within the captured depth.',
+      descZh: '一次工作区目录树宽扫描即可通过相对路径变基与深度裁剪，复用已覆盖范围内的子目录和深度查询结果。',
       code: `const relPrefix = toPosixRelative(wide.rootDir, narrow.targetDir);
 return wide.entries
   .filter(e => e.relPath.startsWith(relPrefix) && depthDelta(e, relPrefix) <= narrow.maxDepth)
@@ -279,8 +325,8 @@ return wide.entries
       titleEn: 'Π_verify · Merkle-Pinned CoW Shadow Command Coalescing',
       titleZh: 'Π_verify · Merkle 根哈希锚定的影子测试合并',
       invariant: 'NormCmd(W.cmd) === NormCmd(N.cmd) ∧ W.merkleRoot === Σ.currentMerkleRoot',
-      descEn: 'Runs predicted test suites (node --test, npm test, tsc) inside a 12.55ms CoW shadow workspace. If the real tool call arrives mid-run, it coalesces onto the active Promise and saves the elapsed wall-clock time.',
-      descZh: '在 12.55ms 写时复制影子工作区内提前启动 node --test / tsc；若真实调用在运行途中到达，直接挂载复用在途 Promise，消除已跑完的等待耗时。',
+      descEn: 'Runs predicted test suites (node --test, npm test, tsc) inside a shadow workspace. If the real tool call arrives mid-run, it coalesces onto the active Promise and saves the elapsed wall-clock time.',
+      descZh: '在影子工作区内提前启动 node --test / tsc；若真实调用在运行途中到达，直接挂载复用在途 Promise，消除已跑完的等待耗时。',
       code: `const inflight = registry.findRunningVerify(normCmd, currentMerkleHash);
 if (inflight && !inflight.invalidated) {
   metrics.coalescedHits++;
@@ -289,62 +335,41 @@ if (inflight && !inflight.invalidated) {
     }
   };
 
-  const AGENT_CONFIGS = {
-    dsh: `// deepseek-harness (dsh) — dsh.config.json (Dual-Mode: SSE Wire-Tap Proxy + MCP Tools)
-{
-  "llm": {
-    "provider": "deepseek",
-    "model": "deepseek-reasoner",
-    "baseURL": "http://127.0.0.1:8787/v1"
-  },
-  "mcpServers": {
-    "foreshadow": {
-      "command": "npx",
-      "args": ["github:xingchenyd/foreshadow", "mcp", "--workspace", "."]
-    }
-  }
-}`,
-    mu: `// mu Judgment-Kernel Agent — .mu/config.json
-{
-  "reasoningProxy": "http://127.0.0.1:8787/v1",
-  "speculativeRuntime": {
-    "transport": "stdio",
-    "command": "foreshadow",
-    "args": ["mcp", "--workspace", ".", "--shadow-timeout", "15000"]
-  }
-}`,
-    claude: `// Claude Code — .mcp.json (Drop-in SWAN Cache + CoW Blast-Radius Protection)
-{
-  "mcpServers": {
-    "foreshadow": {
-      "command": "npx",
-      "args": ["github:xingchenyd/foreshadow", "mcp", "--workspace", "."],
-      "env": {
-        "ANTHROPIC_BASE_URL": "http://127.0.0.1:8787"
-      }
-    }
-  }
-}`,
-    cline: `// Cline / Cursor MCP Settings — mcp_settings.json
-{
-  "mcpServers": {
-    "foreshadow-runtime": {
-      "command": "node",
-      "args": ["/path/to/foreshadow/dist/cli.js", "mcp", "--workspace", "\${workspaceFolder}"],
-      "disabled": false,
-      "alwaysAllow": ["read_file", "list_dir", "grep_search", "foreshadow_metrics"]
-    }
-  }
-}`,
-    proxy: `# Terminal 1: Start Zero-Buffering SSE Wire-Tap Proxy (taps DeepSeek / OpenAI / Anthropic)
-npx github:xingchenyd/foreshadow proxy \\
-  --upstream https://api.deepseek.com \\
-  --port 8787 \\
-  --workspace .
 
-# Terminal 2: Point any OpenAI/DeepSeek/Anthropic SDK or CLI agent at localhost:8787
-export OPENAI_BASE_URL="http://127.0.0.1:8787/v1"
-export DEEPSEEK_BASE_URL="http://127.0.0.1:8787"`
+  const AGENT_CONFIGS = {
+    build: `git clone https://github.com/xingchenyd/foreshadow.git
+cd foreshadow
+npm ci
+npm run build
+node dist/cli.js --help`,
+    shared: `{
+  "mcpServers": {
+    "foreshadow": {
+      "command": "node",
+      "args": [
+        "/path/to/foreshadow/dist/cli.js", "serve",
+        "--workspace", "/path/to/project",
+        "--port", "8787",
+        "--upstream", "https://api.openai.com",
+        "--prefetch", "balanced",
+        "--output", "compact", "--tools", "read-only"
+      ]
+    }
+  }
+}`,
+    only: `{
+  "mcpServers": {
+    "foreshadow": {
+      "command": "node",
+      "args": [
+        "/path/to/foreshadow/dist/cli.js", "mcp",
+        "--workspace", "/path/to/project",
+        "--prefetch", "off", "--output", "compact", "--tools", "read-only"
+      ]
+    }
+  }
+}`,
+    config: `node dist/cli.js serve --workspace . --port 8787 --upstream https://api.openai.com --prefetch balanced --output compact --tools read-only`
   };
 
   /* -------------------- Section 1: DeepSeek Token-Wave Hero Canvas -------------------- */
@@ -407,12 +432,20 @@ export DEEPSEEK_BASE_URL="http://127.0.0.1:8787"`
         ctx.stroke();
       });
 
-      requestAnimationFrame(render);
+      if (!motion.matches && !document.hidden) frame = requestAnimationFrame(render);
     }
 
-    resize();
-    window.addEventListener('resize', resize);
-    requestAnimationFrame(render);
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let frame;
+    function refresh() {
+      cancelAnimationFrame(frame);
+      resize();
+      render();
+    }
+    refresh();
+    window.addEventListener('resize', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    motion.addEventListener('change', refresh);
   }
 
   /* -------------------- Section 2: Live Workspace Trie & Markov Matrix -------------------- */
@@ -519,8 +552,8 @@ export DEEPSEEK_BASE_URL="http://127.0.0.1:8787"`
       : [
           { fmt: '1-Byte <think> FSA', html: '<span class="tok-tag">&lt;think&gt;</span> Let\'s check <span class="tok-grounded">verifySignature</span> in <span class="tok-grounded">jwt.mjs</span> (ignoring <span class="tok-blocked">hallucinated_helper.ts</span>)... ', gen: 1, s: 148.28, f: 3.47, h: '5/5', log: '[T1] 5/5 SWAN Wide-to-Narrow Hits (148.28ms → 3.47ms, 0 bogus ENOENT)' },
           { fmt: 'reasoning_content', html: 'Applying skew fix and running <span class="tok-grounded">node --test</span> in CoW shadow... ', gen: 2, s: 319.64, f: 54.05, h: '6/6', log: '[T2] CoW Shadow test coalesced mid-flight (171.36ms → 50.58ms)' },
-          { fmt: 'thinking_delta', html: 'Re-verifying cross-module callers across <span class="tok-grounded">session.mjs</span>... ', gen: 2, s: 504.62, f: 56.15, h: '8/8', log: '[T3] Manifest-pinned SWAN hit (184.98ms → 2.10ms · Total 8.99× faster!)' },
-          { fmt: 'Air-Gap Guard', html: '<span class="tok-tag">&lt;/think&gt;</span> Intercepted hallucinated <span class="tok-blocked">rm -rf src/auth</span> inside air-gapped shadow!', gen: 2, s: 504.62, f: 56.15, h: '8/8', log: '[T4] DESTRUCTIVE_HIGH_RISK trapped! Host Merkle root fd1a4f44... 100% intact.' },
+          { fmt: 'thinking_delta', html: 'Re-verifying cross-module callers across <span class="tok-grounded">session.mjs</span>... ', gen: 2, s: 504.62, f: 56.15, h: '8/8', log: '[T3] Manifest-pinned SWAN hit (184.98ms → 2.10ms · Wait ratio 8.99×)' },
+          { fmt: 'Shadow Run', html: '<span class="tok-tag">&lt;/think&gt;</span> Intercepted hallucinated <span class="tok-blocked">rm -rf src/auth</span> in a workspace copy.', gen: 2, s: 504.62, f: 56.15, h: '8/8', log: '[T4] DESTRUCTIVE_HIGH_RISK trapped! Host Merkle root fd1a4f44... 100% intact.' },
         ];
 
     if (preset === 'conflict') {
@@ -575,7 +608,7 @@ export DEEPSEEK_BASE_URL="http://127.0.0.1:8787"`
       metaBox.innerHTML = `
         <div class="kv-row"><span style="color:var(--text-muted);">Risk Classification</span><span class="badge badge-rose">DESTRUCTIVE_HIGH_RISK</span></div>
         <div class="kv-row"><span style="color:var(--text-muted);">Command Intercepted</span><code>rm -rf src/auth</code></div>
-        <div class="kv-row"><span style="color:var(--text-muted);">Dependency Junctions</span><span style="color:var(--emerald);">100% Air-Gapped (Unmounted)</span></div>
+        <div class="kv-row"><span style="color:var(--text-muted);">Dependency Junctions</span><span style="color:var(--emerald);">Dependency links omitted</span></div>
         <div class="kv-row"><span style="color:var(--text-muted);">Env Secrets Scrubbed</span><span>6 keys (OPENAI_API_KEY, AWS_*, DB_URL)</span></div>
         <div class="kv-row"><span style="color:var(--text-muted);">Merkle Delta</span><span style="color:var(--rose);">0 added · 0 modified · 4 deleted (-318 lines)</span></div>
         <div class="kv-row"><span style="color:var(--text-muted);">Shadow Verification</span><span class="badge badge-rose">FAILED (4 auth tests broken)</span></div>
@@ -591,7 +624,7 @@ export DEEPSEEK_BASE_URL="http://127.0.0.1:8787"`
     } else {
       metaBox.innerHTML = `
         <div class="kv-row"><span style="color:var(--text-muted);">Risk Classification</span><span class="badge badge-cobalt">MUTATING_WRITE</span></div>
-        <div class="kv-row"><span style="color:var(--text-muted);">Shadow Snapshot Time</span><span style="color:var(--emerald);">12.55 ms (COPYFILE_FICLONE)</span></div>
+        <div class="kv-row"><span style="color:var(--text-muted);">Shadow Snapshot Time</span><span style="color:var(--emerald);">12.55 ms (demo)</span></div>
         <div class="kv-row"><span style="color:var(--text-muted);">Env Secrets Scrubbed</span><span>6 keys stripped from child env</span></div>
         <div class="kv-row"><span style="color:var(--text-muted);">Merkle Delta</span><span style="color:var(--emerald);">0 added · 1 modified (+3 / -1 lines) · 0 deleted</span></div>
         <div class="kv-row"><span style="color:var(--text-muted);">Shadow Verification</span><span class="badge badge-emerald">PASSED (node --test · 14/14 green)</span></div>
@@ -613,15 +646,17 @@ export DEEPSEEK_BASE_URL="http://127.0.0.1:8787"`
     const mount = document.getElementById('barChartMount');
     const tipEl = document.getElementById('barChartTooltip');
     if (!mount) return;
+    if (tipEl) tipEl.textContent = "504.62 ms → 56.15 ms";
 
     const data = [
       { labelEn: 'Turn 1 (5 Ops)', labelZh: '第 1 轮 (5 工具)', serial: 148.28, fs: 3.47, mode: '5/5 SWAN Projections (-97.7%)' },
       { labelEn: 'Turn 2 (Patch+Test)', labelZh: '第 2 轮 (修复+单测)', serial: 171.36, fs: 50.58, mode: 'In-Flight Promise Coalesced (-70.5%)' },
       { labelEn: 'Turn 3 (Re-Verify)', labelZh: '第 3 轮 (跨模块复验)', serial: 184.98, fs: 2.10, mode: 'Manifest-Pinned SWAN Hit (-98.9%)' },
-      { labelEn: 'Total Blocking', labelZh: '全场总阻塞等待', serial: 504.62, fs: 56.15, mode: '8.99× End-to-End Speedup (-88.87%)' },
+      { labelEn: 'Total Blocking', labelZh: '全场总阻塞等待', serial: 504.62, fs: 56.15, mode: 'tool wait −88.87%' },
     ];
 
-    const W = 620;
+    const W = Math.max(258, Math.min(620, mount.clientWidth));
+    const narrow = W < 490;
     const H = 295;
     const padL = 54;
     const padR = 20;
@@ -644,68 +679,81 @@ export DEEPSEEK_BASE_URL="http://127.0.0.1:8787"`
     let bars = '';
     data.forEach((d, idx) => {
       const gx = padL + idx * gw;
-      const bw = 28;
+      const bw = Math.min(28, (gw - 12) / 2);
       const x1 = gx + gw / 2 - bw - 3;
       const x2 = gx + gw / 2 + 3;
       const h1 = Math.max(3, (d.serial / maxY) * plotH);
       const h2 = Math.max(3, (d.fs / maxY) * plotH);
       const y1 = padT + plotH - h1;
       const y2 = padT + plotH - h2;
-      const speedup = (d.serial / d.fs).toFixed(1) + '×';
+      const speedup = (d.serial / d.fs).toFixed(2) + '×';
       const lbl = currentLang === 'zh' ? d.labelZh : d.labelEn;
+      const tick = narrow ? (idx === 3 ? (currentLang === 'zh' ? '合计' : 'Total') : 'T' + (idx + 1)) : lbl;
       const summary = `${lbl}: ${d.serial}ms → ${d.fs}ms (${speedup} · ${d.mode})`;
 
       bars += `
         <rect class="fs-bar-hover" x="${x1}" y="${y1}" width="${bw}" height="${h1}" rx="4" fill="var(--chart-serial)" data-msg="${encodeURIComponent(summary)}" style="cursor:pointer;"/>
-        <text x="${x1 + bw / 2}" y="${y1 - 5}" text-anchor="middle" fill="var(--text-muted)" font-size="9.2" font-family="JetBrains Mono, monospace">${d.serial.toFixed(0)}</text>
+        <text x="${x1 + bw / 2}" y="${y1 - 5}" text-anchor="middle" fill="var(--text-muted)" font-size="9.2" font-family="JetBrains Mono, monospace">${narrow ? "" : d.serial.toFixed(0)}</text>
         <rect class="fs-bar-hover" x="${x2}" y="${y2}" width="${bw}" height="${h2}" rx="4" fill="#4D6BFE" data-msg="${encodeURIComponent(summary)}" style="cursor:pointer;"/>
-        <text x="${x2 + bw / 2}" y="${y2 - 5}" text-anchor="middle" fill="#4D6BFE" font-weight="700" font-size="9.5" font-family="JetBrains Mono, monospace">${d.fs.toFixed(1)}</text>
-        <text x="${gx + gw / 2}" y="${padT + plotH + 20}" text-anchor="middle" fill="var(--text-primary)" font-size="10.5" font-weight="600">${lbl}</text>
+        <text x="${x2 + bw / 2}" y="${y2 - 5}" text-anchor="middle" fill="#4D6BFE" font-weight="700" font-size="9.5" font-family="JetBrains Mono, monospace">${narrow ? "" : d.fs.toFixed(2)}</text>
+        <text x="${gx + gw / 2}" y="${padT + plotH + 20}" text-anchor="middle" fill="var(--text-primary)" font-size="10.5" font-weight="600">${tick}</text>
         <text x="${gx + gw / 2}" y="${padT + plotH + 34}" text-anchor="middle" fill="var(--emerald)" font-size="9.5" font-family="JetBrains Mono, monospace">${speedup}</text>
       `;
     });
 
     mount.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Per-Turn Blocking Latency Chart">
       <rect x="${padL}" y="7" width="10" height="10" rx="2" fill="var(--chart-serial)"/>
-      <text x="${padL + 15}" y="16" fill="var(--text-secondary)" font-size="10.5">Baseline Serial (ms)</text>
-      <rect x="${padL + 148}" y="7" width="10" height="10" rx="2" fill="#4D6BFE"/>
-      <text x="${padL + 163}" y="16" fill="var(--text-secondary)" font-size="10.5">foreshadow SWAN + CoW (ms) · Snapshot Avg 12.55ms</text>
+      <text x="${padL + 15}" y="16" fill="var(--text-secondary)" font-size="10.5">${currentLang === 'zh' ? '串行 (ms)' : 'Serial (ms)'}</text>
+      <rect x="${padL + 80}" y="7" width="10" height="10" rx="2" fill="#4D6BFE"/>
+      <text x="${padL + 94}" y="16" fill="var(--text-secondary)" font-size="10.5">foreshadow (ms)</text>
       ${grid}
       ${bars}
     </svg>`;
 
     mount.querySelectorAll('.fs-bar-hover').forEach((el) => {
-      el.addEventListener('mouseenter', () => {
-        if (tipEl) tipEl.textContent = decodeURIComponent(el.getAttribute('data-msg') || '');
-      });
+      const message = decodeURIComponent(el.getAttribute('data-msg') || '');
+      el.setAttribute('tabindex', '0');
+      el.setAttribute('aria-label', message);
+      const show = () => { if (tipEl) tipEl.textContent = message; };
+      el.addEventListener('mouseenter', show);
+      el.addEventListener('click', show);
+      el.addEventListener('focus', show);
     });
   }
 
-  function renderCapabilityRadar() {
+  function renderLatencyRadar() {
     const mount = document.getElementById('radarChartMount');
     const legend = document.getElementById('radarLegendBar');
     if (!mount || !legend) return;
 
-    const axes = currentLang === 'zh'
-      ? ['4 格式流式思考解析', 'SWAN 宽→窄投影', '在途 Promise 合并', '跨平台 CoW 影子沙盒', '五维爆炸半径回执', '两阶段 MVCC 防冲突']
-      : ['4-Format SSE Tap', 'SWAN W⊇N Algebra', 'In-Flight Coalesce', 'Win+POSIX CoW', '5D Blast Receipt', 'Two-Phase MVCC'];
-
+    // Median tool wait (ms), docs/REAL_WORLD_EVAL.md. Columns follow the
+    // six paired traces. The radar and the accessible table share these values.
+    const zh = currentLang === 'zh';
+    const axes = zh ? ['读 runtime.ts', '读 student-share.ts', '搜索 db', '列出 docs', '改读 README', '截断后再查']
+                    : ['runtime.ts', 'student-share.ts', 'Search db', 'List docs', 'README', 'After truncation'];
     const series = [
-      { key: 'foreshadow', name: 'foreshadow (Ours)', color: '#4D6BFE', vals: [100, 100, 100, 100, 100, 100] },
-      { key: 'swan', name: 'SWAN Paper', color: '#10B981', vals: [55, 85, 60, 0, 0, 0] },
-      { key: 'agentfs', name: 'Turso AgentFS', color: '#F59E0B', vals: [0, 0, 0, 72, 45, 50] },
-      { key: 'paste', name: 'PASTE / SPORK', color: '#94A3B8', vals: [45, 25, 55, 15, 0, 0] },
-      { key: 'shadowbox', name: 'Shadowbox', color: '#F43F5E', vals: [0, 0, 0, 68, 40, 20] },
+      { key: 'shortSerial', name: zh ? '短窗 · 串行' : 'Short · serial', color: '#94A3B8', vals: [1.83, 1.77, 3.33, 1.79, 1.95, 3.21] },
+      { key: 'shortPrefetch', name: zh ? '短窗 · 预取' : 'Short · prefetch', color: '#4D6BFE', vals: [0.88, 0.88, 3.50, 1.48, 1.38, 4.37] },
+      { key: 'longSerial', name: zh ? '长窗 · 串行' : 'Long · serial', color: '#F59E0B', vals: [2.39, 2.52, 2.93, 1.44, 1.80, 2.93] },
+      { key: 'longPrefetch', name: zh ? '长窗 · 预取' : 'Long · prefetch', color: '#10B981', vals: [1.55, 1.66, 1.26, 1.25, 1.56, 3.48] },
     ];
+    const headers = document.getElementById('latencyHeaders');
+    const rows = document.getElementById('latencyRows');
+    headers.innerHTML = `<tr><th scope="col">${zh ? '读取任务' : 'Read task'}</th>${series.map(s => `<th scope="col">${s.name}</th>`).join('')}</tr>`;
+    rows.innerHTML = axes.map((label, i) => `
+      <tr><th scope="row">${label}</th>${series.map((s, k) => {
+        const slower = k % 2 === 1 && s.vals[i] > series[k - 1].vals[i];
+        return `<td>${s.vals[i].toFixed(2)}${slower ? '<span class="badge badge-rose"> + ' + (s.vals[i] - series[k - 1].vals[i]).toFixed(2) + ' ms</span>' : ''}</td>`;
+      }).join('')}</tr>`).join('');
 
-    const W = 450;
+    const W = Math.max(258, Math.min(450, mount.clientWidth));
     const H = 285;
     const cx = W / 2;
     const cy = H / 2 + 5;
-    const R = 95;
+    const R = Math.min(95, W * 0.24);
 
     let grid = '';
-    [0.25, 0.5, 0.75, 1.0].forEach((lv) => {
+    [0.2, 0.4, 0.6, 0.8, 1.0].forEach((lv) => {
       const pts = axes.map((_, i) => {
         const a = -Math.PI / 2 + (i * Math.PI * 2) / axes.length;
         return `${(cx + Math.cos(a) * R * lv).toFixed(1)},${(cy + Math.sin(a) * R * lv).toFixed(1)}`;
@@ -717,31 +765,32 @@ export DEEPSEEK_BASE_URL="http://127.0.0.1:8787"`
       const a = -Math.PI / 2 + (i * Math.PI * 2) / axes.length;
       const x2 = cx + Math.cos(a) * R;
       const y2 = cy + Math.sin(a) * R;
-      const lx = cx + Math.cos(a) * (R + 22);
+      const lx = cx + Math.cos(a) * (R + (W < 415 ? 8 : 22));
+      const axisText = W < 415 ? ['runtime', 'student', 'db', 'docs', 'README', zh ? '截断' : 'Truncated'][i] : lbl;
       const ly = cy + Math.sin(a) * (R + 16);
       const anchor = Math.abs(Math.cos(a)) < 0.2 ? 'middle' : (Math.cos(a) > 0 ? 'start' : 'end');
       grid += `
         <line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--chart-grid)" stroke-width="1"/>
-        <text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="${anchor}" fill="var(--text-secondary)" font-size="9.8" font-weight="600">${lbl}</text>
+        <text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="${anchor}" fill="var(--text-secondary)" font-size="11" font-weight="600">${axisText}</text>
       `;
     });
 
     let polys = '';
     series.forEach((s) => {
-      if (!activeRadarSystems.has(s.key)) return;
+      if (!activeRadarSeries.has(s.key)) return;
       const pts = s.vals.map((v, i) => {
         const a = -Math.PI / 2 + (i * Math.PI * 2) / axes.length;
-        const r = (v / 100) * R;
+        const r = (v / 5) * R;
         return `${(cx + Math.cos(a) * r).toFixed(1)},${(cy + Math.sin(a) * r).toFixed(1)}`;
       }).join(' ');
-      const primary = s.key === 'foreshadow';
+      const primary = s.key.endsWith('Prefetch');
       polys += `<polygon points="${pts}" fill="${s.color}" fill-opacity="${primary ? 0.22 : 0.08}" stroke="${s.color}" stroke-width="${primary ? 2.5 : 1.5}"/>`;
     });
 
-    mount.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="6-Axis Systems Capability Radar">${grid}${polys}</svg>`;
+    mount.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${I18N[currentLang].c2_title}">${grid}${polys}</svg>`;
 
     legend.innerHTML = series.map((s) => `
-      <button type="button" class="radar-toggle ${activeRadarSystems.has(s.key) ? '' : 'off'}" data-rkey="${s.key}">
+      <button type="button" class="radar-toggle ${activeRadarSeries.has(s.key) ? '' : 'off'}" aria-pressed="${activeRadarSeries.has(s.key)}" data-rkey="${s.key}">
         <span class="swatch" style="background:${s.color};"></span>
         <span>${s.name}</span>
       </button>
@@ -750,10 +799,10 @@ export DEEPSEEK_BASE_URL="http://127.0.0.1:8787"`
     legend.querySelectorAll('[data-rkey]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const k = btn.getAttribute('data-rkey');
-        if (k === 'foreshadow') return;
-        if (activeRadarSystems.has(k)) activeRadarSystems.delete(k);
-        else activeRadarSystems.add(k);
-        renderCapabilityRadar();
+        if (activeRadarSeries.has(k)) activeRadarSeries.delete(k);
+        else activeRadarSeries.add(k);
+        renderLatencyRadar();
+        legend.querySelector(`[data-rkey="${k}"]`)?.focus({preventScroll: true});
       });
     });
   }
@@ -762,22 +811,19 @@ export DEEPSEEK_BASE_URL="http://127.0.0.1:8787"`
     const mount = document.getElementById('scalingChartMount');
     const badge = document.getElementById('scalingSummaryBadge');
     const thinkSlider = document.getElementById('sliderThinkSec');
-    const filesSlider = document.getElementById('sliderRepoFiles');
+    const benefitSlider = document.getElementById('sliderBenefit');
     const valThink = document.getElementById('valThinkSec');
-    const valFiles = document.getElementById('valRepoFiles');
+    const valBenefit = document.getElementById('valBenefit');
     if (!mount) return;
 
     const thinkSec = Number(thinkSlider?.value || 3.5);
-    const repoFiles = Number(filesSlider?.value || 125);
-    if (valThink) valThink.textContent = `${thinkSec.toFixed(1)}s`;
-    if (valFiles) valFiles.textContent = currentLang === 'zh' ? `${repoFiles} 个文件` : `${repoFiles} files`;
+    const hitShare = Number(benefitSlider?.value || 80);
+    if (valThink) valThink.textContent = thinkSec.toFixed(1) + ' s';
+    if (valBenefit) valBenefit.textContent = hitShare + '%';
 
-    // Empirical per-turn tool I/O + test model scaled by workspace size & overlap window
-    const scaleFactor = 0.72 + (repoFiles / 125) * 0.28;
-    const perTurnSerialMs = 195 * scaleFactor;
-    const overlapRatio = Math.min(0.93, 0.68 + (thinkSec / 8.0) * 0.25);
-    const perTurnFsMs = Math.max(11.5, perTurnSerialMs * (1 - overlapRatio));
-
+    // Hypothetical task time. Only successful overlap changes tool wait.
+    const perTurnSerialMs = thinkSec * 1000 + 504.62;
+    const perTurnFsMs = perTurnSerialMs - (504.62 - 56.15) * hitShare / 100;
     const turns = Array.from({ length: 25 }, (_, i) => i + 1);
     const serialCum = turns.map((t) => (t * perTurnSerialMs) / 1000);
     const fsCum = turns.map((t) => (t * perTurnFsMs) / 1000);
@@ -786,15 +832,16 @@ export DEEPSEEK_BASE_URL="http://127.0.0.1:8787"`
 
     if (badge) {
       badge.textContent = currentLang === 'zh'
-        ? `25 轮会话累计节省工具阻塞: ${saved25.toFixed(2)}s (-${pctSaved}%)`
-        : `25-Turn Session Saved: ${saved25.toFixed(2)}s (-${pctSaved}%)`;
+        ? `预计 25 轮共节省 ${saved25.toFixed(2)}s  · ${pctSaved}%`
+        : `25 turns · estimated savings ${saved25.toFixed(2)}s  · ${pctSaved}%`;
     }
 
-    const W = 1080;
+    const W = Math.max(258, Math.min(1080, mount.clientWidth));
+    const narrow = W < 640;
     const H = 260;
     const padL = 56;
     const padR = 26;
-    const padT = 26;
+    const padT = narrow ? 48 : 26;
     const padB = 42;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
@@ -822,9 +869,9 @@ export DEEPSEEK_BASE_URL="http://127.0.0.1:8787"`
     const savedArea = `${dPath(pSer)} ${pFs.slice().reverse().map((p) => `L ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')} Z`;
 
     let xTicks = '';
-    [1, 5, 10, 15, 20, 25].forEach((t) => {
+    (narrow ? [1, 7, 13, 19, 25] : [1, 5, 10, 15, 20, 25]).forEach((t) => {
       const x = padL + ((t - 1) / 24) * plotW;
-      xTicks += `<text x="${x.toFixed(1)}" y="${padT + plotH + 22}" text-anchor="middle" fill="var(--text-secondary)" font-size="10" font-family="JetBrains Mono, monospace">Turn ${t}</text>`;
+      xTicks += `<text x="${x.toFixed(1)}" y="${padT + plotH + 22}" text-anchor="middle" fill="var(--text-secondary)" font-size="10" font-family="JetBrains Mono, monospace">${narrow ? "T" : "Turn "}${t}</text>`;
     });
 
     mount.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="25-Turn Cumulative Latency Scaling">
@@ -834,8 +881,8 @@ export DEEPSEEK_BASE_URL="http://127.0.0.1:8787"`
           <stop offset="100%" stop-color="#10B981" stop-opacity="0.05"/>
         </linearGradient>
       </defs>
-      <circle cx="${padL}" cy="12" r="4.5" fill="var(--chart-serial)"/><text x="${padL + 10}" y="16" fill="var(--text-secondary)" font-size="10.5">Baseline Serial Cumulative Wait (${serialCum[24].toFixed(2)}s)</text>
-      <circle cx="${padL + 290}" cy="12" r="4.5" fill="#4D6BFE"/><text x="${padL + 300}" y="16" fill="var(--text-secondary)" font-size="10.5">foreshadow Overlapped Wait (${fsCum[24].toFixed(2)}s · Shaded = Time Saved)</text>
+      <circle cx="${padL}" cy="12" r="4.5" fill="var(--chart-serial)"/><text x="${padL + 10}" y="16" fill="var(--text-secondary)" font-size="10.5">${currentLang === "zh" ? "串行" : "Serial"} (${serialCum[24].toFixed(2)}s)</text>
+      <circle cx="${padL + (narrow ? 0 : 210)}" cy="${narrow ? 32 : 12}" r="4.5" fill="#4D6BFE"/><text x="${padL + (narrow ? 10 : 220)}" y="${narrow ? 36 : 16}" fill="var(--text-secondary)" font-size="10.5">foreshadow (${fsCum[24].toFixed(2)}s)</text>
       ${grid}
       <path d="${savedArea}" fill="url(#fsSavedGrad)"/>
       <path d="${dPath(pSer)}" fill="none" stroke="var(--chart-serial)" stroke-width="2.2" stroke-dasharray="6 4"/>
@@ -864,7 +911,7 @@ export DEEPSEEK_BASE_URL="http://127.0.0.1:8787"`
 
   function renderConfigHub() {
     const block = document.getElementById('cfgCodeBlock');
-    if (block) block.textContent = AGENT_CONFIGS[activeCfgKey] || AGENT_CONFIGS.dsh;
+    if (block) block.textContent = AGENT_CONFIGS[activeCfgKey] || AGENT_CONFIGS.shared;
   }
 
   /* -------------------- Theme & Language Switching -------------------- */
@@ -880,12 +927,13 @@ export DEEPSEEK_BASE_URL="http://127.0.0.1:8787"`
         : (currentLang === 'zh' ? '暗曜黑' : 'Dark');
     }
     renderBenchmarkBarChart();
-    renderCapabilityRadar();
+    renderLatencyRadar();
     renderScalingCurve();
   }
 
   function applyLanguage(lang) {
     currentLang = lang;
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
     const dict = I18N[lang] || I18N.en;
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       const k = el.getAttribute('data-i18n');
@@ -901,6 +949,15 @@ export DEEPSEEK_BASE_URL="http://127.0.0.1:8787"`
   /* -------------------- Initialization -------------------- */
   document.addEventListener('DOMContentLoaded', () => {
     initHeroWaveCanvas();
+    let chartFrame;
+    window.addEventListener('resize', () => {
+      cancelAnimationFrame(chartFrame);
+      chartFrame = requestAnimationFrame(() => {
+        renderBenchmarkBarChart();
+        renderLatencyRadar();
+        renderScalingCurve();
+      });
+    });
 
     document.getElementById('themeToggleBtn')?.addEventListener('click', () => {
       applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
@@ -996,7 +1053,7 @@ export DEEPSEEK_BASE_URL="http://127.0.0.1:8787"`
     });
 
     document.getElementById('sliderThinkSec')?.addEventListener('input', renderScalingCurve);
-    document.getElementById('sliderRepoFiles')?.addEventListener('input', renderScalingCurve);
+    document.getElementById('sliderBenefit')?.addEventListener('input', renderScalingCurve);
 
     document.querySelectorAll('[data-alg-op]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1008,7 +1065,7 @@ export DEEPSEEK_BASE_URL="http://127.0.0.1:8787"`
 
     document.querySelectorAll('[data-cfg-key]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        activeCfgKey = btn.getAttribute('data-cfg-key') || 'dsh';
+        activeCfgKey = btn.getAttribute('data-cfg-key') || 'shared';
         document.querySelectorAll('[data-cfg-key]').forEach((b) => b.classList.toggle('active', b === btn));
         renderConfigHub();
       });

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import * as path from 'node:path';
+import { VERSION } from './version.js';
 import {
   formatBenchmarkReport,
   runForeshadowBenchmark,
@@ -10,7 +11,10 @@ import { ForeshadowRuntime } from './runtime.js';
 
 function parseFlag(args: string[], flag: string, fallback?: string): string | undefined {
   const idx = args.indexOf(flag);
-  if (idx !== -1 && idx + 1 < args.length) {
+  if (idx !== -1) {
+    if (!args[idx + 1] || args[idx + 1].startsWith('--')) {
+      throw new Error('Missing value for ' + flag);
+    }
     return args[idx + 1];
   }
   const prefix = `${flag}=`;
@@ -22,14 +26,25 @@ function parseFlag(args: string[], flag: string, fallback?: string): string | un
 }
 
 function printHelp(): void {
-  console.log(`foreshadow v1.0.0 — Thinking-Stream Speculative Execution (SWAN) & CoW Shadow Runtime
+  console.log(`foreshadow v${VERSION} — Thinking-Stream Speculative Execution (SWAN) & CoW Shadow Runtime
 
 Usage:
+  foreshadow serve [--port 8787] [--upstream URL] [--workspace .] [--output compact]
   foreshadow proxy [--port 8787] [--upstream https://api.deepseek.com] [--workspace .]
   foreshadow mcp   [--workspace .] [--verify-cmd "npm test"]
   foreshadow exec  "<command>" [--workspace .] [--commit] [--json]
-  foreshadow bench [--json]
+  foreshadow bench [--io-ms 0] [--json]   Scripted I/O delay in ms (default 18)
   foreshadow --help | --version
+
+serve shares one cache between the SSE proxy and the stdio MCP server.
+  --prefetch balanced|off|full   serve defaults to balanced, proxy and mcp to full
+  --output compact|full         MCP text only, defaults to full
+  --tools read-only|all         serve/mcp, defaults to all. Read-only exposes
+                                read_file, list_dir, grep_search. No command prefetch.
+  --verify-cmd <command>        Optional configured verification command
+  --host 127.0.0.1              Proxy bind address
+  --upstream <url>              Proxy upstream, defaults to FORESHADOW_UPSTREAM_URL
+                                or https://api.openai.com
 `);
 }
 
@@ -43,13 +58,13 @@ async function main(): Promise<void> {
   }
 
   if (subcommand === '--version' || subcommand === '-v') {
-    console.log('1.0.0');
+    console.log(VERSION);
     return;
   }
 
   if (subcommand === 'bench') {
     const asJson = args.includes('--json');
-    const report = await runForeshadowBenchmark();
+    const report = await runForeshadowBenchmark(Number(parseFlag(args, '--io-ms', '18')));
     if (asJson) {
       console.log(JSON.stringify(report, null, 2));
     } else {
@@ -63,60 +78,63 @@ async function main(): Promise<void> {
   );
   const verifyCmd = parseFlag(args, '--verify-cmd');
 
-  if (subcommand === 'mcp') {
+  if (subcommand === 'serve' || subcommand === 'mcp' || subcommand === 'proxy') {
+    const prefetch = parseFlag(args, '--prefetch', subcommand === 'serve' ? 'balanced' : 'full');
+    if (prefetch !== 'balanced' && prefetch !== 'off' && prefetch !== 'full') {
+      throw new Error('--prefetch must be balanced, off or full');
+    }
+    const output = parseFlag(args, '--output', 'full');
+    if (output !== 'full' && output !== 'compact') {
+      throw new Error('--output must be compact or full');
+    }
+    const tools = parseFlag(args, '--tools', 'all');
+    if (tools !== 'read-only' && tools !== 'all') {
+      throw new Error('--tools must be read-only or all');
+    }
+    if (subcommand === 'proxy' && tools === 'read-only') {
+      throw new Error('--tools read-only requires serve or mcp');
+    }
     const runtime = new ForeshadowRuntime({
       workspaceRoot,
       defaultVerifyCommand: verifyCmd,
+      prefetch,
     });
-    const mcp = new ForeshadowMcpServer(runtime);
-    const stdioHandle = mcp.startStdio(process.stdin, process.stdout);
-
-    const shutdown = async (): Promise<void> => {
-      stdioHandle.close();
+    let proxy: ForeshadowSseProxy | undefined;
+    let stdio: ReturnType<ForeshadowMcpServer['startStdio']> | undefined;
+    try {
+      // Apply the MCP tool policy before accepting any upstream stream.
+      const mcp = subcommand === 'proxy' ? undefined : new ForeshadowMcpServer(runtime, { output, tools });
+      if (subcommand !== 'mcp') {
+        const port = Number(parseFlag(args, '--port', '8787'));
+        if (!Number.isInteger(port) || port < 0 || port > 65535) {
+          throw new Error('--port must be an integer from 0 to 65535');
+        }
+        proxy = new ForeshadowSseProxy({
+          runtime,
+          upstreamBaseUrl: parseFlag(
+            args, '--upstream', process.env.FORESHADOW_UPSTREAM_URL ?? 'https://api.openai.com'
+          )!,
+          host: parseFlag(args, '--host', '127.0.0.1'),
+          port,
+        });
+        const bound = await proxy.start();
+        // stdout is reserved for the MCP transport, including during startup.
+        console.error('[foreshadow] SSE proxy listening on ' + bound.url);
+        console.error('[foreshadow] Indexed ' + runtime.trie.getIndexedFileCount() +
+          ' files, prefetch=' + prefetch + (mcp ? ', MCP output=' + output + ', tools=' + tools : ''));
+      }
+      stdio = mcp?.startStdio();
+      await new Promise<void>(resolve => {
+        const done = () => resolve();
+        process.once('SIGINT', done);
+        process.once('SIGTERM', done);
+        void stdio?.closed.then(done);
+      });
+    } finally {
+      stdio?.close();
+      await Promise.all([proxy?.stop(), stdio?.closed]);
       await runtime.close();
-      process.exit(0);
-    };
-    process.on('SIGINT', () => void shutdown());
-    process.on('SIGTERM', () => void shutdown());
-    return;
-  }
-
-  if (subcommand === 'proxy') {
-    const portStr = parseFlag(args, '--port', '8787')!;
-    const port = Number.parseInt(portStr, 10);
-    const upstream = parseFlag(
-      args,
-      '--upstream',
-      process.env.FORESHADOW_UPSTREAM_URL ?? 'https://api.openai.com'
-    )!;
-    const host = parseFlag(args, '--host', '127.0.0.1')!;
-
-    const runtime = new ForeshadowRuntime({
-      workspaceRoot,
-      defaultVerifyCommand: verifyCmd,
-    });
-    const proxy = new ForeshadowSseProxy({
-      runtime,
-      upstreamBaseUrl: upstream,
-      host,
-      port,
-    });
-
-    const bound = await proxy.start();
-    console.error(
-      `[foreshadow] Zero-buffering SSE speculative proxy listening on ${bound.url} -> ${upstream}`
-    );
-    console.error(
-      `[foreshadow] Workspace indexed: ${runtime.trie.getIndexedFileCount()} files, ${runtime.trie.getIndexedSymbolCount()} symbols (${workspaceRoot})`
-    );
-
-    const shutdown = async (): Promise<void> => {
-      await proxy.stop();
-      await runtime.close();
-      process.exit(0);
-    };
-    process.on('SIGINT', () => void shutdown());
-    process.on('SIGTERM', () => void shutdown());
+    }
     return;
   }
 

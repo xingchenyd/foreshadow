@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>foreshadow — Thinking-Stream SWAN Speculation &amp; CoW Shadow Runtime</title>
+  <title>foreshadow v1.1.0 · Local tool prefetch and shadow workspaces</title>
   <meta
     name="description"
-    content="Open-source Thinking-Stream Speculative Tool Execution (SWAN Wide-Prefetch) & Copy-on-Write Shadow Dry-Run Runtime for AI Coding Agents."
+    content="Prefetch tool results from available model streams. Share one cache across SSE and MCP, and preview changes in a workspace copy."
   />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,23 +14,23 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=1.1.0" />
 </head>
 <body>
   <!-- Sticky Research Navigation -->
   <header class="topbar">
     <div class="container topbar-inner">
-      <a href="#" class="brand">
+      <a href="https://github.com/xingchenyd/foreshadow/releases/tag/v1.1.0" class="brand">
         <span class="brand-mark">◈</span>
         <span class="mono">foreshadow</span>
-        <span class="brand-version">v1.0.0</span>
+        <span class="brand-version">v1.1.0</span>
       </a>
 
       <nav class="nav-links">
         <a href="#bento" data-i18n="nav_bento">Architecture</a>
-        <a href="#simulator" data-i18n="nav_sim">Live Simulator</a>
-        <a href="#visualizations" data-i18n="nav_viz">Data Figures</a>
-        <a href="#algebra" data-i18n="nav_algebra">SWAN &amp; Audit</a>
+        <a href="#simulator" data-i18n="nav_sim">Trace replay</a>
+        <a href="#visualizations" data-i18n="nav_viz">Benchmarks</a>
+        <a href="#algebra" data-i18n="nav_algebra">SWAN &amp; tests</a>
         <a href="#configs" data-i18n="nav_configs">Integrations</a>
       </nav>
 
@@ -64,37 +64,33 @@
       <div class="container hero">
         <div class="research-eyebrow">
           <span class="status-dot"></span>
-          <span data-i18n="hero_eyebrow">SYSTEMS RESEARCH · SWAN LATTICE (arXiv:2612.00940) · NODE 22 ZERO-DEPS</span>
+          <span data-i18n="hero_eyebrow">LOCAL PREFETCH · SINGLE PROCESS · NODE 22</span>
         </div>
 
         <h1>
-          <span data-i18n="hero_h1_a">Overlap Tool Execution With</span>
-          <span class="cobalt-accent" data-i18n="hero_h1_b">Thinking Streams.</span>
+          <span data-i18n="hero_h1_a">Read ahead while the</span>
+          <span class="cobalt-accent" data-i18n="hero_h1_b">model streams.</span>
           <br />
-          <span data-i18n="hero_h1_c">Isolate Every Shell Mutation in</span>
-          <span class="cobalt-accent" data-i18n="hero_h1_d">CoW Shadow.</span>
+          <span data-i18n="hero_h1_c">Preview changes in a</span>
+          <span class="cobalt-accent" data-i18n="hero_h1_d">shadow workspace.</span>
         </h1>
 
-        <p class="hero-lead" data-i18n="hero_lead">
-          foreshadow wire-taps live SSE reasoning chunks (&lt;think&gt;, reasoning_content, thinking_delta, Responses API) with 0ms buffering delay, grounds workspace paths &amp; exported symbols via an in-memory Trie, dispatches wide SWAN supersets for &lt;0.2ms narrow projections, and executes tests &amp; shell commands inside 12.55ms Copy-on-Write shadow workspaces with Two-Phase SHA-256 MVCC conflict safety.
-        </p>
+        <p class="hero-lead" data-i18n="hero_lead">When a model stream names a file, foreshadow can read it before the agent asks for a line range. The new serve command connects the SSE proxy and MCP tools to the same cache. Prediction runs locally without an extra model request.</p>
 
         <div class="hero-tags">
-          <span class="tag-chip">4-Format Split-Safe SSE Tap</span>
-          <span class="tag-chip">Workspace Symbol Trie (0 ENOENT)</span>
+          <span class="tag-chip">SSE + MCP · serve</span>
+          <span class="tag-chip">Workspace Symbol Trie</span>
           <span class="tag-chip">SWAN Containment (W ⊇ N)</span>
           <span class="tag-chip">In-Flight Promise Coalescing</span>
-          <span class="tag-chip">12.55ms Hybrid CoW + 5D Receipt</span>
-          <span class="tag-chip">Two-Phase MVCC Commit</span>
+          <span class="tag-chip">Shadow Workspace</span>
+          <span class="tag-chip">SHA-256 Conflict Check</span>
         </div>
 
         <div class="hero-cta-row">
-          <a href="#simulator" class="btn-cobalt" data-i18n="hero_cta_sim">
-            ▶ Launch Interactive Trace Lab
-          </a>
+          <a href="#simulator" class="btn-cobalt" data-i18n="hero_cta_sim">▶ Replay a coding task</a>
           <div class="cli-box">
             <span class="cli-prompt">$</span>
-            <code id="heroCliCmd">npx github:xingchenyd/foreshadow bench</code>
+            <code id="heroCliCmd">node dist/cli.js serve --output compact --tools read-only</code>
             <button class="btn-mini-copy" type="button" data-copy-id="heroCliCmd" data-i18n="btn_copy">
               Copy
             </button>
@@ -104,24 +100,24 @@
         <div class="kpi-grid">
           <div class="kpi-card">
             <div class="kpi-num">-88.87<span class="kpi-unit">%</span></div>
-            <div class="kpi-title" data-i18n="kpi1_title">Blocking Tool Wait Eliminated</div>
-            <div class="kpi-sub">504.62 ms → 56.15 ms synchronous wait</div>
+            <div class="kpi-title" data-i18n="kpi1_title">Tool wait reduction</div>
+            <div class="kpi-sub" data-i18n="kpi1_sub">Scripted demo · 504.62 → 56.15 ms</div>
           </div>
           <div class="kpi-card">
-            <div class="kpi-num">8.99<span class="kpi-unit">×</span></div>
-            <div class="kpi-title" data-i18n="kpi2_title">End-to-End Tool Turn Speedup</div>
-            <div class="kpi-sub">100.0% SWAN Lattice hit rate (8/8)</div>
+            <div class="kpi-num">6<span class="kpi-unit">/18</span></div>
+            <div class="kpi-title" data-i18n="kpi2_title">Short-window hits</div>
+            <div class="kpi-sub" data-i18n="kpi2_sub">426 files · six read tasks, three runs each</div>
           </div>
           <div class="kpi-card emerald-top">
-            <div class="kpi-num">12.55<span class="kpi-unit">ms</span></div>
-            <div class="kpi-title" data-i18n="kpi3_title">Hybrid CoW Shadow Snapshot</div>
-            <div class="kpi-sub">COPYFILE_FICLONE + guarded junctions</div>
+            <div class="kpi-num">12<span class="kpi-unit">/18</span></div>
+            <div class="kpi-title" data-i18n="kpi3_title">Long-window hits</div>
+            <div class="kpi-sub" data-i18n="kpi3_sub">Same tasks · 1.5 s of extra lead time</div>
           </div>
-          <div class="kpi-card emerald-top">
-            <div class="kpi-num">100.0<span class="kpi-unit">%</span></div>
-            <div class="kpi-title" data-i18n="kpi4_title">Host Merkle Root Preservation</div>
-            <div class="kpi-sub">22/22 tests · rm -rf air-gapped</div>
-          </div>
+          <a class="kpi-card emerald-top" href="#tokens">
+            <div class="kpi-num">0<span class="kpi-unit"> LLM ↘</span></div>
+            <div class="kpi-title" data-i18n="kpi4_title">Extra model requests for prediction</div>
+            <div class="kpi-sub" data-i18n="kpi4_sub">MCP messages still use context</div>
+          </a>
         </div>
       </div>
     </div>
@@ -131,29 +127,23 @@
     <!-- =================================================================== -->
     <section id="bento" class="section-block">
       <div class="container">
-        <div class="section-kicker" data-i18n="bento_kicker">ARCHITECTURAL PRIMITIVES · ZERO TOY STUBS</div>
-        <h2 class="section-heading" data-i18n="bento_heading">
-          Six Systems Mechanisms Engineered for Reasoning-First Agents
-        </h2>
-        <p class="section-lead" data-i18n="bento_lead">
-          Inspired by DeepSeek DualPipe overlap scheduling and MVCC database storage engines, every subsystem in foreshadow runs in pure Node.js 22 built-ins across Windows and POSIX.
-        </p>
+        <div class="section-kicker" data-i18n="bento_kicker">ARCHITECTURE · LOCAL EXECUTION</div>
+        <h2 class="section-heading" data-i18n="bento_heading">How a stream becomes a tool result</h2>
+        <p class="section-lead" data-i18n="bento_lead">One Node.js 22 process can serve both the proxy and tool calls on Windows or POSIX. The runtime uses built-in modules.</p>
 
         <div class="bento-grid">
           <!-- Card 1 (span 7): DualPipe Thinking-Stream Overlap -->
           <div class="bento-card span-7">
             <div>
               <div class="bento-tag">PILLAR 01 · TEMPORAL HIDING</div>
-              <h3 data-i18n="b1_title">DualPipe-Style Thinking-Stream &amp; I/O Overlap</h3>
-              <p data-i18n="b1_desc">
-                Traditional harnesses leave local disk and test runners idle for 1.5–12s while SSE reasoning tokens stream. foreshadow taps every TCP chunk asynchronously via <code>queueMicrotask</code>—adding 0.0ms proxy buffering while overlapping wide prefetches and CoW shadow tests underneath token generation.
-              </p>
+              <h3 data-i18n="b1_title">Overlap streaming and local work</h3>
+              <p data-i18n="b1_desc">The proxy forwards chunks as they arrive. If the provider exposes a supported stream, a local parser can spot a file or test command and start work early. The timeline illustrates one scripted run.</p>
             </div>
             <div class="mini-visual">
               <div class="dp-lane">
                 <span class="dp-name">Serial Agent</span>
                 <div class="dp-bars">
-                  <div class="dp-seg think" style="width: 44%;">&lt;think&gt; (Host 100% Idle)</div>
+                  <div class="dp-seg think" style="width: 44%;">&lt;think&gt;</div>
                   <div class="dp-seg rose" style="width: 28%;">Wait 148ms</div>
                   <div class="dp-seg rose" style="width: 28%;">Test 171ms</div>
                 </div>
@@ -161,7 +151,7 @@
               <div class="dp-lane">
                 <span class="dp-name">SSE Wire-Tap</span>
                 <div class="dp-bars">
-                  <div class="dp-seg think" style="width: 44%;">&lt;think&gt; (0ms Pass-Through)</div>
+                  <div class="dp-seg think" style="width: 44%;">&lt;think&gt; → stream</div>
                   <div class="dp-seg emerald" style="width: 11%;">3.5ms</div>
                   <div class="dp-seg think" style="width: 30%;">reasoning_content</div>
                   <div class="dp-seg emerald" style="width: 15%;">50ms</div>
@@ -171,7 +161,7 @@
                 <span class="dp-name">SWAN + CoW</span>
                 <div class="dp-bars">
                   <div class="dp-seg cobalt" style="width: 42%;">Trie → Wide Read / List / Grep</div>
-                  <div class="dp-seg cobalt" style="width: 43%; margin-left: 13%;">12.5ms CoW → Pre-Run Test</div>
+                  <div class="dp-seg cobalt" style="width: 43%; margin-left: 13%;">Copy → Pre-Run Test</div>
                 </div>
               </div>
             </div>
@@ -180,11 +170,9 @@
           <!-- Card 2 (span 5): Interactive Live Workspace Path & Symbol Trie -->
           <div class="bento-card span-5">
             <div>
-              <div class="bento-tag">PILLAR 01 · ZERO-ENOENT GROUNDING</div>
-              <h3 data-i18n="b2_title">Live Workspace Path &amp; Exported Symbol Trie</h3>
-              <p data-i18n="b2_desc">
-                Test the grounding engine live: type a shorthand filename, exported function, 1-char typo, or traversal attempt to see how the Trie resolves or blocks it before touching disk.
-              </p>
+              <div class="bento-tag">PILLAR 01 · WORKSPACE LOOKUP</div>
+              <h3 data-i18n="b2_title">Resolve paths and symbols</h3>
+              <p data-i18n="b2_desc">Try a filename, an exported function or a typo in this sample index. The browser only searches the examples below.</p>
             </div>
             <div class="mini-visual">
               <div class="trie-input-row">
@@ -214,16 +202,14 @@
           <div class="bento-card span-4">
             <div>
               <div class="bento-tag">PILLAR 02 · CONTAINMENT LATTICE</div>
-              <h3 data-i18n="b3_title">SWAN (W ⊇ N) Narrow Projection</h3>
-              <p data-i18n="b3_desc">
-                Wide full-file buffers, recursive directory trees, and untruncated greps project byte-for-byte identical narrow slices in &lt;0.2ms, preserving CRLF/LF endings.
-              </p>
+              <h3 data-i18n="b3_title">SWAN · Narrow a wider result</h3>
+              <p data-i18n="b3_desc">Reuse a file for a line range, a directory tree for a subfolder, or a complete search for a narrower query. Truncated searches cannot establish coverage.</p>
             </div>
             <div class="mini-visual mono" style="font-size: 0.73rem;">
               <div style="padding: 8px; border: 1px dashed var(--cobalt-border); border-radius: 7px; background: var(--cobalt-soft);">
                 <div style="color: var(--cobalt-bright); font-weight: 700; margin-bottom: 5px;">W: Read("src/auth/jwt.ts", 1..∞)</div>
                 <div style="padding: 6px 8px; border: 1px solid var(--emerald-border); border-radius: 5px; background: var(--emerald-soft); color: var(--emerald);">
-                  Π(W, N) → Slice [36..68] · 0.08ms
+                  Π(W, N) → Slice [36..68]
                 </div>
               </div>
             </div>
@@ -233,10 +219,8 @@
           <div class="bento-card span-4">
             <div>
               <div class="bento-tag">PILLAR 02 · CONCURRENCY</div>
-              <h3 data-i18n="b4_title">In-Flight Promise Coalescing</h3>
-              <p data-i18n="b4_desc">
-                If narrow request N arrives 110ms into a 180ms speculative task W, N latches directly onto W's running Promise (<code>executions = 1</code>) and resolves 70ms later.
-              </p>
+              <h3 data-i18n="b4_title">Share work already in progress</h3>
+              <p data-i18n="b4_desc">If a matching request arrives 110 ms into a 180 ms task, it can wait for the remaining 70 ms. A narrow subdirectory search can also race a broad scan.</p>
             </div>
             <div class="mini-visual mono" style="font-size: 0.71rem;">
               <div style="margin-bottom: 6px; display: flex; justify-content: space-between;">
@@ -255,19 +239,17 @@
           <div class="bento-card span-4">
             <div>
               <div class="bento-tag">PILLAR 03 · SPATIAL ISOLATION</div>
-              <h3 data-i18n="b5_title">12.55ms CoW + Air-Gap &amp; MVCC</h3>
-              <p data-i18n="b5_desc">
-                Clones tracked files via <code>COPYFILE_FICLONE</code>, unmounts <code>node_modules</code> junctions automatically on destructive commands, and checks host SHA-256 before commit.
-              </p>
+              <h3 data-i18n="b5_title">Preview changes and check conflicts</h3>
+              <p data-i18n="b5_desc">The runtime tries to clone files and can fall back to copying them. It checks file hashes before applying changes. A workspace copy is not an operating system sandbox.</p>
             </div>
             <div class="mini-visual mono" style="font-size: 0.72rem; display: flex; flex-direction: column; gap: 6px;">
               <div style="display: flex; justify-content: space-between;">
                 <span>VERIFY_SAFE</span>
-                <span class="badge badge-cobalt">Readonly Junction</span>
+                <span class="badge badge-cobalt">Dependency link</span>
               </div>
               <div style="display: flex; justify-content: space-between;">
                 <span>rm -rf / rmSync</span>
-                <span class="badge badge-rose">100% Air-Gapped</span>
+                <span class="badge badge-rose">Links omitted</span>
               </div>
             </div>
           </div>
@@ -277,10 +259,8 @@
             <div class="markov-wrap">
               <div>
                 <div class="bento-tag">PILLAR 01 · ONLINE STOCHASTIC SCHEDULER</div>
-                <h3 data-i18n="b6_title">Online Dirichlet-Smoothed Markov Transition Matrix P(a_t+1 | a_t)</h3>
-                <p style="margin-bottom: 10px;" data-i18n="b6_desc">
-                  Click any observed tool call below to inspect posterior next-tool probabilities used to allocate speculative concurrency slots (e.g., auto-prefetching top matched files immediately after <code>grep_search</code>).
-                </p>
+                <h3 data-i18n="b6_title">Next tool probabilities from local history</h3>
+                <p style="margin-bottom: 10px;" data-i18n="b6_desc">Select a tool to see an example transition distribution. In full mode, search results can trigger prefetches of the top matches. The numbers below are illustrative.</p>
                 <div class="markov-states" id="markovStateButtons">
                   <button class="tab-pill active" type="button" data-markov-state="grep_search">grep_search</button>
                   <button class="tab-pill" type="button" data-markov-state="list_dir">list_dir</button>
@@ -303,13 +283,9 @@
     <!-- =================================================================== -->
     <section id="simulator" class="section-block">
       <div class="container">
-        <div class="section-kicker" data-i18n="sim_kicker">LIVE MULTI-TURN TRACE &amp; SANDBOX SIMULATOR</div>
-        <h2 class="section-heading" data-i18n="sim_heading">
-          Serial Baseline vs. Foreshadow Timeline &amp; Blast-Radius Terminal
-        </h2>
-        <p class="section-lead" data-i18n="sim_lead">
-          Select a coding trace preset and click Play to watch fragmented SSE reasoning tokens ground against the Workspace Trie, compare synchronous wait timelines, and test Two-Phase MVCC Commit vs. Zero-Trace Rollback.
-        </p>
+        <div class="section-kicker" data-i18n="sim_kicker">BROWSER SIMULATION · SCRIPTED STREAMS</div>
+        <h2 class="section-heading" data-i18n="sim_heading">Replay a tool request and preview changes</h2>
+        <p class="section-lead" data-i18n="sim_lead">These presets replay a scripted demo. Follow the stream, compare tool waits and try a conflicting edit. This page never starts a model, runs a shell command or changes files.</p>
 
         <div class="sim-card">
           <div class="sim-header">
@@ -339,7 +315,7 @@
             <!-- Left: SSE Stream Wire-Tap + Trie -->
             <div class="sim-col">
               <div class="sub-header">
-                <span data-i18n="sim_stream_hdr">1. Live SSE Reasoning Wire-Tap</span>
+                <span data-i18n="sim_stream_hdr">1. Sample SSE stream</span>
                 <span class="badge badge-cobalt" id="simFormatPill">READY</span>
               </div>
               <div class="wire-stream-box" id="simStreamBox">
@@ -371,13 +347,13 @@
             <!-- Right: Dual Gantt Chronometer -->
             <div class="sim-col">
               <div class="sub-header">
-                <span data-i18n="sim_gantt_hdr">2. Dual Execution Timeline (Synchronous Wait)</span>
-                <span class="badge badge-emerald" id="simGainBadge">8.99× Faster (-88.9%)</span>
+                <span data-i18n="sim_gantt_hdr">2. Blocking tool wait</span>
+                <span class="badge badge-emerald" id="simGainBadge">Tool wait −88.9%</span>
               </div>
 
               <div class="gantt-block">
                 <div class="gantt-caption">
-                  <span data-i18n="gantt_serial">Baseline Serial Agent (Idle during thinking)</span>
+                  <span data-i18n="gantt_serial">Serial execution</span>
                   <span style="color: var(--rose);" id="ganttSerialSummary">504.62 ms wait</span>
                 </div>
                 <div class="gantt-rail">
@@ -391,7 +367,7 @@
 
               <div class="gantt-block">
                 <div class="gantt-caption">
-                  <span data-i18n="gantt_fs">foreshadow Overlapped SWAN + CoW Shadow</span>
+                  <span data-i18n="gantt_fs">foreshadow · Overlapped work</span>
                   <span style="color: var(--emerald);" id="ganttFsSummary">56.15 ms wait</span>
                 </div>
                 <div class="gantt-rail">
@@ -427,7 +403,7 @@
           <div class="blast-pane">
             <div class="blast-top">
               <div class="sub-header" style="margin-bottom: 0;">
-                <span data-i18n="blast_hdr">3. Interactive 5-Dimension Blast-Radius Receipt Terminal</span>
+                <span data-i18n="blast_hdr">3. Workspace change preview</span>
               </div>
               <div class="tab-group">
                 <button class="tab-pill active" type="button" data-blast-tab="destructive" data-i18n="blast_tab_rm">
@@ -451,12 +427,8 @@
                       <span data-i18n="occ_chk_label">Simulate concurrent human edit on host jwt.mjs (MVCC conflict)</span>
                     </label>
                     <div style="display: flex; gap: 8px;">
-                      <button id="commitShadowBtn" class="btn-commit" type="button" data-i18n="btn_commit">
-                        ✓ Commit Delta
-                      </button>
-                      <button id="rollbackShadowBtn" class="btn-rollback" type="button" data-i18n="btn_rollback">
-                        ↺ Rollback Shadow
-                      </button>
+                      <button id="commitShadowBtn" class="btn-commit" type="button" data-i18n="btn_commit">✓ Apply changes</button>
+                      <button id="rollbackShadowBtn" class="btn-rollback" type="button" data-i18n="btn_rollback">↺ Discard copy</button>
                     </div>
                   </div>
                   <div id="blastToast" class="receipt-toast"></div>
@@ -473,33 +445,29 @@
     <!-- =================================================================== -->
     <section id="visualizations" class="section-block">
       <div class="container">
-        <div class="section-kicker" data-i18n="viz_kicker">EMPIRICAL TELEMETRY &amp; SCALING MODELS</div>
-        <h2 class="section-heading" data-i18n="viz_heading">
-          Interactive Benchmark Figures &amp; Multi-System Capability Radar
-        </h2>
-        <p class="section-lead" data-i18n="viz_lead">
-          Hover any bar or vertex to inspect exact telemetry from foreshadow bench, toggle prior-art systems on the 6-axis capability radar, or model cumulative latency savings across 25-turn refactoring sessions.
-        </p>
+        <div class="section-kicker" data-i18n="viz_kicker">MEASUREMENTS · SCRIPTED REPLAYS</div>
+        <h2 class="section-heading" data-i18n="viz_heading">How much waiting does prefetching save?</h2>
+        <p class="section-lead" data-i18n="viz_lead">The 25-file demo adds 18 ms of latency to uncached I/O. Its 8.99× ratio covers blocking tool wait only. In a separate 426-file replay, all 36 paired results matched, but some searches took longer. Both use scripted streams.</p>
 
         <div class="viz-top-grid">
           <!-- Chart 1: Interactive Grouped Benchmark & Sandbox Overhead -->
           <div class="viz-card">
             <div class="viz-card-header">
               <div>
-                <h3 data-i18n="c1_title">Figure 1 · Per-Turn Blocking Tool Wait &amp; Sandbox Overhead</h3>
-                <p class="viz-sub" data-i18n="c1_sub">Hover bars for exact ms, speedup factor, and SWAN resolution mode</p>
+                <h3 data-i18n="c1_title">Figure 1 · Tool wait in the scripted demo</h3>
+                <p class="viz-sub" data-i18n="c1_sub">25 files · hover a bar for the recorded time</p>
               </div>
-              <div class="chart-tooltip" id="barChartTooltip">Total: 504.62ms → 56.15ms (8.99× faster)</div>
+              <div class="chart-tooltip" id="barChartTooltip">504.62 ms → 56.15 ms</div>
             </div>
             <div id="barChartMount" class="svg-chart-host"></div>
           </div>
 
-          <!-- Chart 2: Interactive 6-Axis Capability Radar -->
+          <!-- Chart 2: Interactive 6-Axis Latency Radar -->
           <div class="viz-card">
             <div class="viz-card-header">
               <div>
-                <h3 data-i18n="c2_title">Figure 2 · Dec 2026 Systems Capability Radar</h3>
-                <p class="viz-sub" data-i18n="c2_sub">Click legend pills below to toggle prior-art baselines</p>
+                <h3 data-i18n="c2_title">Figure 2 · Six tasks on a real repository</h3>
+                <p class="viz-sub" data-i18n="c2_sub">Median wait in ms, 0 at center and 5 at edge. Smaller is faster. Toggle the series below.</p>
               </div>
             </div>
             <div id="radarChartMount" class="svg-chart-host"></div>
@@ -507,30 +475,63 @@
           </div>
         </div>
 
+        <div class="viz-card" id="repo-timings">
+          <div class="viz-card-header">
+            <h3 data-i18n="traceTitle">426 files · tool wait by task (P50, ms)</h3>
+            <a class="cobalt-accent" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/REAL_WORLD_EVAL.md" data-i18n="traceSource">Read the benchmark method ↗</a>
+          </div>
+          <div class="table-card" tabindex="0"><table><thead id="latencyHeaders"></thead><tbody id="latencyRows"></tbody></table></div>
+          <p class="viz-sub" data-i18n="traceNote">Three runs per task and window. The long window adds 1.5 seconds before the tool call. That time is excluded from tool wait. In the short window the median snapshot took 429.51 ms on NTFS with regular file copying.</p>
+        </div>
+
         <!-- Chart 3: Interactive Scaling Curve (1..25 Turns) -->
         <div class="viz-card">
           <div class="viz-card-header">
             <div>
-              <h3 data-i18n="c3_title">Figure 3 · Cumulative Blocking Wait Across 1–25 Agent Turns</h3>
-              <p class="viz-sub" data-i18n="c3_sub">Adjust LLM reasoning window and repository file count to model session-wide latency savings</p>
+              <h3 data-i18n="c3_title">Figure 3 · Estimated task time over 25 turns</h3>
+              <p class="viz-sub" data-i18n="c3_sub">What if each turn had the tool wait in Figure 1? Vary other work and the fraction of turns that see the full benefit. This model ignores added local overhead.</p>
             </div>
-            <div class="chart-tooltip" id="scalingSummaryBadge">25-Turn Session Saved: 4.92s (-88.4%)</div>
+            <div class="chart-tooltip" id="scalingSummaryBadge"></div>
           </div>
 
           <div class="sliders-bar">
             <div class="slider-group">
-              <label for="sliderThinkSec" data-i18n="lbl_think_slider">LLM Thinking Window:</label>
-              <input id="sliderThinkSec" type="range" min="1.5" max="8.0" step="0.5" value="3.5" />
+              <label for="sliderThinkSec" data-i18n="lbl_think_slider">Other work per turn</label>
+              <input id="sliderThinkSec" type="range" min="0" max="30" step="0.5" value="3.5" />
               <strong class="cobalt-accent" id="valThinkSec">3.5s</strong>
             </div>
             <div class="slider-group">
-              <label for="sliderRepoFiles" data-i18n="lbl_files_slider">Workspace Scale:</label>
-              <input id="sliderRepoFiles" type="range" min="25" max="500" step="25" value="125" />
-              <strong class="cobalt-accent" id="valRepoFiles">125 files</strong>
+              <label for="sliderBenefit" data-i18n="lbl_files_slider">Share of turns benefiting</label>
+              <input id="sliderBenefit" type="range" min="0" max="100" step="4" value="80" />
+              <strong class="cobalt-accent" id="valBenefit">80%</strong>
             </div>
           </div>
 
           <div id="scalingChartMount" class="svg-chart-host"></div>
+        </div>
+
+        <div class="viz-card" id="tokens">
+          <div class="viz-card-header">
+            <div>
+              <h3 data-i18n="token_title">Does prefetching cost extra tokens?</h3>
+              <p class="viz-sub" data-i18n="token_input">20 synthetic files · 10 fixed tool calls · o200k_base · compact MCP text</p>
+            </div>
+            <a class="cobalt-accent" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/TOKEN_BUDGET.md" data-i18n="token_method">Measurement notes ↗</a>
+          </div>
+          <div class="table-card" tabindex="0">
+            <table>
+              <thead><tr><th scope="col" data-i18n="token_predict">Prefetch mode</th><th scope="col" data-i18n="token_upstream">Forwarded requests</th><th scope="col" data-i18n="token_extra">Extra model requests</th><th scope="col" data-i18n="token_return">Tool result tokens</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">off</th><td>10</td><td>0</td><td>1,934</td></tr>
+                <tr class="row-featured"><th scope="row">balanced</th><td>10</td><td>0</td><td>1,934</td></tr>
+                <tr><th scope="row">full</th><td>10</td><td>0</td><td>1,934</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="viz-sub" data-i18n="token_defs">With the same calls, the 3 read-only tool definitions take 305 tokens versus 700 for all 9. Across the 10 results, compact MCP text uses 1,934 tokens, compared with 2,327 for plain JSON. The client decides which fields enter the prompt.</p>
+          <p class="viz-sub" data-i18n="token_output">In this run full MCP text used 3,825 tokens. Timing fields vary. The comparison counts only content[0].text.</p>
+          <p class="viz-sub" data-i18n="token_note">The predictor reads an existing stream locally. Tool descriptions and results may still enter the model context. Prefetching also uses CPU and disk. Actual credits depend on the client, model and plan.</p>
+          <p class="viz-sub"><a class="cobalt-accent" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/USAGE.md" data-i18n="usage_link">Read upstream usage counters ↗</a></p>
         </div>
       </div>
     </section>
@@ -540,13 +541,9 @@
     <!-- =================================================================== -->
     <section id="algebra" class="section-block">
       <div class="container">
-        <div class="section-kicker" data-i18n="alg_kicker">FORMAL CORRECTNESS &amp; ADVERSARIAL HARDENING</div>
-        <h2 class="section-heading" data-i18n="alg_heading">
-          SWAN Projection Algebra &amp; 9-Case Systems Regression Matrix (22/22 Passing)
-        </h2>
-        <p class="section-lead" data-i18n="alg_lead">
-          Every projection operator guarantees observational equivalence Π(Exec(W, Σ_g), N) ≡ Exec(N, Σ_g), verified across 22 automated unit, live SSE+MCP integration, and adversarial regression tests.
-        </p>
+        <div class="section-kicker" data-i18n="alg_kicker">PROJECTION RULES · REGRESSION CASES</div>
+        <h2 class="section-heading" data-i18n="alg_heading">When can a result be reused?</h2>
+        <p class="section-lead" data-i18n="alg_lead">Explore four projection rules in pseudocode and nine selected regression cases. Check the linked CI run for current test results.</p>
 
         <div class="algebra-inspector">
           <div class="tab-group" id="algebraOpTabs">
@@ -620,7 +617,7 @@
               <span class="mono" style="font-size: 0.72rem; color: var(--cobalt);">REGRESSION #07</span>
               <span class="badge badge-emerald">PASS</span>
             </div>
-            <h4 data-i18n="r7_t">Hung Process-Tree Reaper &amp; 0 Leaks</h4>
+            <h4 data-i18n="r7_t">Process cleanup after timeouts</h4>
             <p data-i18n="r7_d">Kills hung child trees via taskkill /T /F (Win32) / -PGID (POSIX) on timeout and immediately purges shadow temp directories.</p>
           </div>
 
@@ -630,7 +627,7 @@
               <span class="badge badge-emerald">PASS</span>
             </div>
             <h4 data-i18n="r8_t">50ms Racy-Git Equal-Size Write Guard</h4>
-            <p data-i18n="r8_d">Forces SHA-256 verification within a 50ms mtime window so same-millisecond equal-byte external edits never serve stale cache.</p>
+            <p data-i18n="r8_d">For recent writes, a hash check can catch a same-size edit with a matching timestamp.</p>
           </div>
 
           <div class="audit-card">
@@ -638,8 +635,8 @@
               <span class="mono" style="font-size: 0.72rem; color: var(--cobalt);">REGRESSION #09</span>
               <span class="badge badge-emerald">PASS</span>
             </div>
-            <h4 data-i18n="r9_t">Air-Gapped node_modules Junctions</h4>
-            <p data-i18n="r9_d">Catches require('fs').rmSync('.', {recursive:true}) statically and omits host dependency junctions so node_modules survives unscathed.</p>
+            <h4 data-i18n="r9_t">Dependency links in a shadow workspace</h4>
+            <p data-i18n="r9_d">The regression checks that the runtime skips dependency links for the test command and that the sample dependency survives.</p>
           </div>
         </div>
       </div>
@@ -650,21 +647,16 @@
     <!-- =================================================================== -->
     <section id="configs" class="section-block">
       <div class="container">
-        <div class="section-kicker" data-i18n="cfg_kicker">DROP-IN DUAL-MODE INTEGRATION</div>
-        <h2 class="section-heading" data-i18n="cfg_heading">
-          Agent Configuration Hub &amp; Prior-Art Comparison
-        </h2>
-        <p class="section-lead" data-i18n="cfg_lead">
-          Connect foreshadow to DeepSeek Harness (dsh), mu, Claude Code, Cline, or Cursor in under 30 seconds via stdio MCP, transparent SSE proxy, or both simultaneously.
-        </p>
+        <div class="section-kicker" data-i18n="cfg_kicker">GET STARTED · NODE 22</div>
+        <h2 class="section-heading" data-i18n="cfg_heading">One process for the stream and MCP tools</h2>
+        <p class="section-lead" data-i18n="cfg_lead">Build the CLI once, then let your MCP client start serve over stdio. Set the model endpoint in the same client to http://127.0.0.1:8787/v1 and replace the example paths and upstream address. Running proxy and mcp separately creates two caches.</p>
 
         <div class="config-box">
           <div class="config-tabs">
-            <button class="tab-pill active" type="button" data-cfg-key="dsh">DeepSeek Harness (dsh)</button>
-            <button class="tab-pill" type="button" data-cfg-key="mu">mu Agent</button>
-            <button class="tab-pill" type="button" data-cfg-key="claude">Claude Code</button>
-            <button class="tab-pill" type="button" data-cfg-key="cline">Cline / Cursor MCP</button>
-            <button class="tab-pill" type="button" data-cfg-key="proxy">Streaming SSE Proxy</button>
+            <button class="tab-pill" type="button" data-cfg-key="build" data-i18n="cfg_build">Build</button>
+            <button class="tab-pill active" type="button" data-cfg-key="shared" data-i18n="cfg_shared">Shared MCP + SSE</button>
+            <button class="tab-pill" type="button" data-cfg-key="only" data-i18n="cfg_only">MCP only</button>
+            <button class="tab-pill" type="button" data-cfg-key="config" data-i18n="cfg_config">Runtime settings</button>
           </div>
           <div class="code-stage">
             <button id="copyCfgBtn" class="btn-mini-copy floating-copy" type="button" data-i18n="btn_copy">
@@ -674,70 +666,7 @@
           </div>
         </div>
 
-        <div class="table-card">
-          <table>
-            <thead>
-              <tr>
-                <th>System / Paper (Dec 2026)</th>
-                <th>4-Format SSE Thinking Tap</th>
-                <th>Workspace Symbol Trie</th>
-                <th>Formal W ⊇ N SWAN Lattice</th>
-                <th>In-Flight Coalescing</th>
-                <th>Win32+POSIX CoW Shadow &amp; 2-Phase MVCC</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="row-featured">
-                <td><strong>foreshadow (This Runtime)</strong></td>
-                <td><span class="badge badge-cobalt">All 4 (1-byte safe)</span></td>
-                <td><span class="badge badge-emerald">Path + Exported Symbols</span></td>
-                <td><span class="badge badge-cobalt">read / list / grep / verify</span></td>
-                <td><span class="badge badge-emerald">Yes + Mid-Flight Gen Guard</span></td>
-                <td><span class="badge badge-emerald">FICLONE + Air-Gap + SHA256 OCC</span></td>
-              </tr>
-              <tr>
-                <td>SWAN Paper (<code>arXiv:2612.00940</code>)</td>
-                <td>Paper formulation</td>
-                <td>No symbol index</td>
-                <td>Read / Grep algebra</td>
-                <td>Theoretical</td>
-                <td>None (no shadow sandbox)</td>
-              </tr>
-              <tr>
-                <td>Turso AgentFS</td>
-                <td>No</td>
-                <td>No</td>
-                <td>No</td>
-                <td>No</td>
-                <td>SQLite / Linux FUSE virtual FS</td>
-              </tr>
-              <tr>
-                <td>Shadowbox</td>
-                <td>No</td>
-                <td>No</td>
-                <td>No</td>
-                <td>No</td>
-                <td>Linux-only container overlayfs</td>
-              </tr>
-              <tr>
-                <td>PASTE / SPORK</td>
-                <td>Partial / Post-turn</td>
-                <td>No</td>
-                <td>Exact-match only</td>
-                <td>POSIX fork() only</td>
-                <td>No Windows · No MVCC receipt</td>
-              </tr>
-              <tr>
-                <td><code>speculative-tools</code></td>
-                <td>Single format</td>
-                <td>No (high ENOENT)</td>
-                <td>No (line mismatch = miss)</td>
-                <td>No</td>
-                <td>None</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <p class="section-lead" data-i18n="cfg_mode">serve defaults to balanced prefetch. It prioritizes file reads and avoids automatic repository-wide scans. Set --prefetch off to stop predictions or full to allow broad scans. --output compact shortens MCP text while retaining structured results. The examples use --tools read-only for read, list and search. Omit it to expose all tools.</p>
       </div>
     </section>
   </main>
@@ -763,14 +692,15 @@
           <strong class="mono" style="color: var(--text-primary);">foreshadow</strong> · MIT License · Zero Runtime Dependencies · Node.js ≥ 22.0.0
         </div>
         <div class="mono" style="display: flex; flex-wrap: wrap; gap: 18px;">
+          <a href="https://github.com/xingchenyd/foreshadow/releases/tag/v1.1.0" data-i18n="download">Download v1.1.0 ↗</a>
           <a href="https://github.com/xingchenyd/foreshadow" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
-          <a href="https://github.com/xingchenyd/foreshadow/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener noreferrer">Formal Proofs (ARCHITECTURE.md) ↗</a>
-          <a href="https://github.com/xingchenyd/foreshadow/blob/main/docs/TEST_REPORT.md" target="_blank" rel="noopener noreferrer">Verification Report (22/22) ↗</a>
+          <a href="https://github.com/xingchenyd/foreshadow/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener noreferrer">Architecture ↗</a>
+          <a href="https://github.com/xingchenyd/foreshadow/actions/workflows/ci.yml" target="_blank" rel="noopener noreferrer">GitHub Actions ↗</a>
         </div>
       </div>
     </div>
   </footer>
 
-  <script src="./app.js"></script>
+  <script src="./app.js?v=1.1.0"></script>
 </body>
 </html>

@@ -1,3 +1,5 @@
+> **Historical v1.0 notes.** For current behavior see the [v1.1 guide](../README.md), [paired timings](REAL_WORLD_EVAL.md) and [context measurement](TOKEN_BUDGET.md). The earlier scripted timings and isolation descriptions are not production guarantees.
+
 # Foreshadow Verification, Systems Audit & Regression Report
 
 ## 1. Automated Test Execution Summary

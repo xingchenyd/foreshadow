@@ -1,6 +1,6 @@
-import { GroundedEntity, ReasoningDeltaEvent } from '../types.js';
+import { GroundedEntity, PrefetchPolicy, ReasoningDeltaEvent } from '../types.js';
 import { MarkovPredictor } from './markov-predictor.js';
-import { ReasoningStreamParser } from './stream-parser.js';
+import { ReasoningStreamParser, type SseFrameObserver } from './stream-parser.js';
 import { WorkspaceTrie } from './workspace-trie.js';
 
 export interface SpeculativeCallbacks {
@@ -11,6 +11,7 @@ export interface SpeculativeCallbacks {
 }
 
 export interface ThinkingSpeculatorOptions {
+  prefetch?: PrefetchPolicy;
   maxConcurrentSpeculations?: number;
   defaultVerifyCommand?: string;
 }
@@ -28,6 +29,11 @@ export class ThinkingSpeculator {
   public readonly markov: MarkovPredictor;
   private readonly callbacks: SpeculativeCallbacks;
   private readonly maxConcurrent: number;
+  public readonly prefetch: PrefetchPolicy;
+  private readonly streamReads = new Map<string, Set<string>>();
+  private closing = false;
+  private commandPrefetchEnabled = true;
+  private readonly idleWaiters = new Set<() => void>();
   private defaultVerifyCommand?: string;
 
   private readonly parsers = new Map<string, ReasoningStreamParser>();
@@ -49,8 +55,17 @@ export class ThinkingSpeculator {
     this.trie = trie;
     this.markov = markov;
     this.callbacks = callbacks;
-    this.maxConcurrent = options.maxConcurrentSpeculations ?? 4;
+    this.prefetch = options.prefetch ?? 'full';
+    if (!['off', 'balanced', 'full'].includes(this.prefetch)) {
+      throw new Error('Invalid prefetch policy');
+    }
+    this.maxConcurrent = options.maxConcurrentSpeculations ?? (this.prefetch === 'balanced' ? 2 : 4);
     this.defaultVerifyCommand = options.defaultVerifyCommand;
+  }
+
+  /** One-way for this runtime. Call before attaching a stream to a read-only server. */
+  public disableCommandPrefetch(): void {
+    this.commandPrefetchEnabled = false;
   }
 
   public setDefaultVerifyCommand(cmd: string | undefined): void {
@@ -62,16 +77,33 @@ export class ThinkingSpeculator {
    * can be re-prefetched cleanly at the new generation.
    */
   public onGenerationAdvanced(): void {
+    this.pendingQueue.length = 0;
     this.dispatchedKeys.clear();
   }
 
+  /** Do not start stale queued work while a CLI session is draining. */
+  public async close(): Promise<void> {
+    this.closing = true;
+    this.pendingQueue.length = 0;
+    this.parsers.clear();
+    this.streamWindows.clear();
+    this.streamReads.clear();
+    if (this.activeTasks > 0) await new Promise<void>(resolve => this.idleWaiters.add(resolve));
+  }
+
   public getStats(): {
+    prefetch: PrefetchPolicy;
+    activeSpeculations: number;
+    queuedSpeculations: number;
     chunksIngested: number;
     reasoningCharsParsed: number;
     speculationsDispatched: number;
     bogusEnoentPrevented: number;
   } {
     return {
+      prefetch: this.prefetch,
+      activeSpeculations: this.activeTasks,
+      queuedSpeculations: this.pendingQueue.length,
       chunksIngested: this.chunksIngested,
       reasoningCharsParsed: this.reasoningCharsParsed,
       speculationsDispatched: this.speculationsDispatched,
@@ -113,6 +145,17 @@ export class ThinkingSpeculator {
     return events;
   }
 
+  public beginSseStream(streamId: string, observe: SseFrameObserver): void {
+    this.parsers.set(streamId, new ReasoningStreamParser('sse', observe));
+  }
+
+  /** Interrupted streams must drop incomplete fragments without scheduling more work. */
+  public discardStream(streamId: string): void {
+    this.parsers.delete(streamId);
+    this.streamWindows.delete(streamId);
+    this.streamReads.delete(streamId);
+  }
+
   public flushStream(streamId: string): ReasoningDeltaEvent[] {
     const parser = this.parsers.get(streamId);
     const events = parser ? parser.flush() : [];
@@ -122,8 +165,7 @@ export class ThinkingSpeculator {
     }
     this.reasoningCharsParsed += combined.length;
     this.processReasoningDelta(streamId, combined, true);
-    this.parsers.delete(streamId);
-    this.streamWindows.delete(streamId);
+    this.discardStream(streamId);
     return events;
   }
 
@@ -132,6 +174,7 @@ export class ThinkingSpeculator {
    * to prefetch full wide buffers of top matched files.
    */
   public onGrepCompleted(topMatchedFiles: string[]): void {
+    if (this.prefetch !== 'full') return;
     const readProb = this.markov.probability('grep_search', 'read_file');
     if (readProb < 0.25) return;
 
@@ -147,6 +190,7 @@ export class ThinkingSpeculator {
     delta: string,
     isFlush: boolean
   ): void {
+    if (this.closing || this.prefetch === 'off') return;
     const prev = this.streamWindows.get(streamId) ?? '';
     const updated = prev + delta;
 
@@ -176,13 +220,24 @@ export class ThinkingSpeculator {
 
     // 1. Ground mentioned workspace files & exported symbols -> dispatch Wide Read & Parent Dir Listing
     const entities: GroundedEntity[] = this.trie.extractEntitiesFromText(analyzable);
+    const balanced = this.prefetch === 'balanced';
     for (const entity of entities) {
+      // Limit distinct reads across fragmented SSE frames, not per chunk.
+      if (balanced) {
+        if (entity.confidence < 0.88) continue;
+        const reads = this.streamReads.get(streamId) ?? new Set<string>();
+        if (reads.size >= 4 || reads.has(entity.canonicalPath)) continue;
+        reads.add(entity.canonicalPath);
+        this.streamReads.set(streamId, reads);
+      }
       this.scheduleOnce(`read:${entity.canonicalPath}`, () =>
         this.callbacks.onPrefetchReadFile(
           entity.canonicalPath,
           `speculator:${entity.matchKind}(${entity.rawToken})`
         )
       );
+
+      if (balanced) continue;
 
       // Also prefetch wide workspace directory tree if Markov predicts directory exploration
       if (
@@ -203,7 +258,7 @@ export class ThinkingSpeculator {
     }
 
     // 2. Detect explicit directory exploration intent ("inspect project structure", "list files in src")
-    if (/\b(?:directory|structure|layout|list files|explore|folder)\b/i.test(analyzable)) {
+    if (!balanced && /\b(?:directory|structure|layout|list files|explore|folder)\b/i.test(analyzable)) {
       this.scheduleOnce('listdir:', () =>
         this.callbacks.onPrefetchListDir('', 'speculator:dir_intent')
       );
@@ -214,44 +269,29 @@ export class ThinkingSpeculator {
       /\b(?:grep|search(?:\s+for)?|find\s+usages?\s+of|look\s+for)\s+[`"']([A-Za-z0-9_.-]{3,40})[`"']/i.exec(
         analyzable
       );
-    if (grepIntent) {
+    if (!balanced && grepIntent) {
       const term = grepIntent[1];
       this.scheduleOnce(`grep:${term.toLowerCase()}`, () =>
         this.callbacks.onPrefetchGrep(term, '', `speculator:grep_intent(${term})`)
       );
     }
 
-    // 4. Detect verification/test command intent in reasoning stream + Markov write->verify prior
-    if (this.callbacks.onPrefetchVerifyCmd) {
-      const explicitCmdMatch =
-        /`((?:npm\s+test|npm\s+run\s+test|node\s+--test[^\r\n`]*|npx\s+tsc[^\r\n`]*|pytest[^\r\n`]*))`/i.exec(
-          analyzable
-        );
-      const mentionsTestIntent =
-        /\b(?:run\s+(?:the\s+)?tests?|verify\s+(?:the\s+)?(?:fix|patch)|execute\s+test\s+suite|npm\s+test|node\s+--test)\b/i.test(
-          analyzable
-        );
-
-      const cmdToRun = explicitCmdMatch?.[1]?.trim() ?? (mentionsTestIntent ? this.defaultVerifyCommand : undefined);
-      if (cmdToRun) {
-        const verifyProb = this.markov.probability(
-          this.markov.getCurrentState(),
-          'verify_cmd'
-        );
-        if (explicitCmdMatch || verifyProb >= 0.08) {
-          this.scheduleOnce(`verify:${cmdToRun}`, () =>
-            this.callbacks.onPrefetchVerifyCmd!(
-              cmdToRun,
-              `speculator:verify_cmd(${cmdToRun})`
-            )
-          );
+    // Never derive a shell command from a stream. Both policies require a
+    // complete, exact backticked mention of the operator's configured command.
+    const configured = this.defaultVerifyCommand;
+    if (this.commandPrefetchEnabled && this.callbacks.onPrefetchVerifyCmd &&
+        configured && analyzable.includes('`' + configured + '`')) {
+      this.scheduleOnce('verify:' + configured, async () => {
+        // A read-only MCP server may have attached while the work was queued.
+        if (this.commandPrefetchEnabled && this.defaultVerifyCommand === configured) {
+          await this.callbacks.onPrefetchVerifyCmd!(configured, 'speculator:configured_verify');
         }
-      }
+      });
     }
   }
 
   private scheduleOnce(dedupKey: string, taskFactory: () => Promise<void>): void {
-    if (this.dispatchedKeys.has(dedupKey)) {
+    if (this.closing || this.dispatchedKeys.has(dedupKey)) {
       return;
     }
     this.dispatchedKeys.add(dedupKey);
@@ -266,6 +306,10 @@ export class ThinkingSpeculator {
       } finally {
         this.activeTasks--;
         this.pumpQueue();
+        if (this.activeTasks === 0) {
+          for (const resolve of this.idleWaiters) resolve();
+          this.idleWaiters.clear();
+        }
       }
     };
 

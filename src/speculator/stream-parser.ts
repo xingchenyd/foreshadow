@@ -1,6 +1,8 @@
 import { StringDecoder } from 'node:string_decoder';
 import { ReasoningDeltaEvent, ReasoningFormat } from '../types.js';
 
+export type SseFrameObserver = (frame: Record<string, unknown> | '[DONE]') => void;
+
 const OPEN_THINK = '<think>';
 const CLOSE_THINK = '</think>';
 
@@ -94,7 +96,10 @@ export class ReasoningStreamParser {
   private sseLineBuffer = '';
   private inlineAutomaton = new InlineThinkTagAutomaton();
 
-  constructor(initialMode: 'auto' | 'sse' | 'inline' = 'auto') {
+  constructor(
+    initialMode: 'auto' | 'sse' | 'inline' = 'auto',
+    private readonly observeFrame?: SseFrameObserver
+  ) {
     this.mode = initialMode;
   }
 
@@ -227,7 +232,9 @@ export class ReasoningStreamParser {
       return;
     }
     const payloadStr = trimmed.slice(5).trim();
-    if (payloadStr === '' || payloadStr === '[DONE]') {
+    if (payloadStr === '') return;
+    if (payloadStr === '[DONE]') {
+      this.observeFrame?.('[DONE]');
       return;
     }
 
@@ -238,6 +245,9 @@ export class ReasoningStreamParser {
       return;
     }
 
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return;
+    // The proxy observer inspects this already-decoded frame synchronously.
+    this.observeFrame?.(payload);
     const now = Date.now();
 
     // Format 1 & 2: OpenAI / DeepSeek Chat Completions (`choices[].delta`)

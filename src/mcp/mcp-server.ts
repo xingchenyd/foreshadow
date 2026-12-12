@@ -1,7 +1,16 @@
 import * as readline from 'node:readline';
 import { Readable, Writable } from 'node:stream';
+import { compactToolText } from './compact.js';
+import { VERSION } from '../version.js';
 import { ForeshadowRuntime } from '../runtime.js';
 import { PathContainmentError } from '../utils/path-guard.js';
+
+export interface ForeshadowMcpOptions {
+  /** Full text preserves the original envelope and indentation for legacy clients. */
+  output?: 'compact' | 'full';
+  /** Restrict discovery and invocation. Also disables command prefetch on this runtime. */
+  tools?: 'read-only' | 'all';
+}
 
 export interface JsonRpcRequest {
   jsonrpc: '2.0';
@@ -160,14 +169,25 @@ const MCP_TOOLS_MANIFEST = [
   },
 ] as const;
 
-/**
- * Full JSON-RPC 2.0 MCP Server (stdio & programmatic) exposing all 9 Foreshadow tools.
- */
+const READ_ONLY_TOOLS = MCP_TOOLS_MANIFEST.filter(tool =>
+  tool.name === 'read_file' || tool.name === 'list_dir' || tool.name === 'grep_search'
+);
+
+/** JSON-RPC 2.0 MCP server with a shared manifest for discovery and dispatch. */
 export class ForeshadowMcpServer {
   private readonly runtime: ForeshadowRuntime;
+  private readonly compact: boolean;
+  private readonly tools: ReadonlyArray<(typeof MCP_TOOLS_MANIFEST)[number]>;
 
-  constructor(runtime: ForeshadowRuntime) {
+  constructor(runtime: ForeshadowRuntime, options: ForeshadowMcpOptions = {}) {
     this.runtime = runtime;
+    this.compact = options.output === 'compact';
+    if (options.tools !== undefined && options.tools !== 'all' && options.tools !== 'read-only') {
+      throw new Error('Invalid MCP tool selection');
+    }
+    const readOnly = options.tools === 'read-only';
+    this.tools = readOnly ? READ_ONLY_TOOLS : MCP_TOOLS_MANIFEST;
+    if (readOnly) this.runtime.speculator.disableCommandPrefetch();
   }
 
   public async handleJsonRpc(
@@ -201,7 +221,7 @@ export class ForeshadowMcpServer {
               },
               serverInfo: {
                 name: 'foreshadow',
-                version: '1.0.0',
+                version: VERSION,
               },
             },
           };
@@ -212,12 +232,19 @@ export class ForeshadowMcpServer {
             jsonrpc: '2.0',
             id: req.id ?? null,
             result: {
-              tools: MCP_TOOLS_MANIFEST,
+              tools: this.tools,
             },
           };
 
         case 'tools/call': {
           const toolName = String(req.params?.name ?? '');
+          if (!this.tools.some(tool => tool.name === toolName)) {
+            return isNotification ? null : {
+              jsonrpc: '2.0',
+              id: req.id ?? null,
+              error: { code: -32602, message: 'Unavailable MCP tool: ' + toolName },
+            };
+          }
           const args =
             (req.params?.arguments as Record<string, unknown> | undefined) ??
             {};
@@ -229,7 +256,9 @@ export class ForeshadowMcpServer {
               content: [
                 {
                   type: 'text',
-                  text: JSON.stringify(payload, null, 2),
+                  text: this.compact
+                    ? compactToolText(toolName, payload)
+                    : JSON.stringify(payload, null, 2),
                 },
               ],
               structuredContent: payload,
@@ -266,10 +295,19 @@ export class ForeshadowMcpServer {
   public startStdio(
     input: Readable = process.stdin,
     output: Writable = process.stdout
-  ): { close: () => void } {
+  ): { close: () => void; closed: Promise<void> } {
+    const pending = new Set<Promise<void>>();
     const rl = readline.createInterface({
       input,
       crlfDelay: Infinity,
+    });
+
+    // At EOF allow outstanding requests to write their final responses before
+    // disposing the runtime. Closing manually uses the same drain path.
+    const closed = new Promise<void>((resolve) => {
+      rl.once('close', () => {
+        void Promise.allSettled(pending).then(() => resolve());
+      });
     });
 
     let expectedContentLength: number | null = null;
@@ -304,14 +342,17 @@ export class ForeshadowMcpServer {
         return;
       }
 
-      void this.handleJsonRpc(parsed).then((resp) => {
+      const task = this.handleJsonRpc(parsed).then((resp) => {
         if (resp) {
           this.writeResponse(output, resp, usedContentLengthFraming);
         }
       });
+      pending.add(task);
+      void task.then(() => pending.delete(task), () => pending.delete(task));
     });
 
     return {
+      closed,
       close: () => rl.close(),
     };
   }

@@ -29,7 +29,10 @@ export interface BenchmarkReport {
   workspaceFileCount: number;
   serialTotalToolWaitMs: number;
   foreshadowTotalToolWaitMs: number;
+  /** @deprecated This is blocking tool wait only. Use toolWaitSavedMs. */
   wallClockSavedMs: number;
+  toolWaitSavedMs: number;
+  simulatedRepoIoLatencyMs: number;
   latencyReductionPercent: number;
   speedupFactor: number;
   swanHitRatePercent: number;
@@ -243,7 +246,9 @@ async function seedProjectWorkspace(rootDir: string): Promise<number> {
  * 1. Baseline Serial Agent (zero thinking-stream speculation, direct host execution)
  * 2. Foreshadow Runtime (live SSE `<think>`/`reasoning_content` speculation + SWAN projections + CoW shadow runs)
  */
-export async function runForeshadowBenchmark(): Promise<BenchmarkReport> {
+export async function runForeshadowBenchmark(simulatedRepoIoLatencyMs = 18): Promise<BenchmarkReport> {
+  if (!Number.isFinite(simulatedRepoIoLatencyMs) || simulatedRepoIoLatencyMs < 0 ||
+      simulatedRepoIoLatencyMs > 60000) throw new Error('Expected --io-ms between 0 and 60000');
   const serialDir = await fs.promises.mkdtemp(
     path.join(os.tmpdir(), 'foreshadow-bench-serial-')
   );
@@ -251,8 +256,6 @@ export async function runForeshadowBenchmark(): Promise<BenchmarkReport> {
     path.join(os.tmpdir(), 'foreshadow-bench-runtime-')
   );
 
-  // Realistic filesystem/workspace IO latency on medium-large monorepos (18ms per uncached disk scan/read)
-  const simulatedRepoIoLatencyMs = 18;
 
   try {
     const fileCount = await seedProjectWorkspace(serialDir);
@@ -265,7 +268,7 @@ export async function runForeshadowBenchmark(): Promise<BenchmarkReport> {
       latticeHooks: {
         onUnderlyingExecution: async (kind) => {
           if (kind !== 'verify_cmd') {
-            await sleep(simulatedRepoIoLatencyMs);
+            if (simulatedRepoIoLatencyMs > 0) await sleep(simulatedRepoIoLatencyMs);
           }
         },
       },
@@ -279,14 +282,14 @@ export async function runForeshadowBenchmark(): Promise<BenchmarkReport> {
       // PHASE A: BASELINE SERIAL AGENT (No thinking-stream speculation, raw host)
       // =========================================================================
       const s1Start = performance.now();
-      await sleep(simulatedRepoIoLatencyMs);
+      if (simulatedRepoIoLatencyMs > 0) await sleep(simulatedRepoIoLatencyMs);
       await executeDirectListDir({
         kind: 'list_dir',
         canonicalDir: 'src/auth',
         absDir: path.join(serialDir, 'src', 'auth'),
         maxDepth: 1,
       });
-      await sleep(simulatedRepoIoLatencyMs);
+      if (simulatedRepoIoLatencyMs > 0) await sleep(simulatedRepoIoLatencyMs);
       await executeDirectGrepSearch(
         {
           kind: 'grep_search',
@@ -300,7 +303,7 @@ export async function runForeshadowBenchmark(): Promise<BenchmarkReport> {
         },
         serialGuard
       );
-      await sleep(simulatedRepoIoLatencyMs);
+      if (simulatedRepoIoLatencyMs > 0) await sleep(simulatedRepoIoLatencyMs);
       const mat1 = await executeReadMaterial({
         kind: 'read_file',
         canonicalPath: 'src/auth/jwt.mjs',
@@ -313,7 +316,7 @@ export async function runForeshadowBenchmark(): Promise<BenchmarkReport> {
         startLine: 1,
         endLine: 35,
       });
-      await sleep(simulatedRepoIoLatencyMs);
+      if (simulatedRepoIoLatencyMs > 0) await sleep(simulatedRepoIoLatencyMs);
       const mat2 = await executeReadMaterial({
         kind: 'read_file',
         canonicalPath: 'src/auth/jwt.mjs',
@@ -326,7 +329,7 @@ export async function runForeshadowBenchmark(): Promise<BenchmarkReport> {
         startLine: 36,
         endLine: 68,
       });
-      await sleep(simulatedRepoIoLatencyMs);
+      if (simulatedRepoIoLatencyMs > 0) await sleep(simulatedRepoIoLatencyMs);
       const mat3 = await executeReadMaterial({
         kind: 'read_file',
         canonicalPath: 'src/auth/session.mjs',
@@ -351,7 +354,7 @@ export async function runForeshadowBenchmark(): Promise<BenchmarkReport> {
       const s2Wait = performance.now() - s2Start;
 
       const s3Start = performance.now();
-      await sleep(simulatedRepoIoLatencyMs);
+      if (simulatedRepoIoLatencyMs > 0) await sleep(simulatedRepoIoLatencyMs);
       const matRouter = await executeReadMaterial({
         kind: 'read_file',
         canonicalPath: 'src/api/router.mjs',
@@ -520,6 +523,8 @@ export async function runForeshadowBenchmark(): Promise<BenchmarkReport> {
         serialTotalToolWaitMs: Number(serialTotal.toFixed(2)),
         foreshadowTotalToolWaitMs: Number(foreshadowTotal.toFixed(2)),
         wallClockSavedMs: Number(savedTotal.toFixed(2)),
+        toolWaitSavedMs: Number(savedTotal.toFixed(2)),
+        simulatedRepoIoLatencyMs,
         latencyReductionPercent: Number(reductionPct.toFixed(2)),
         speedupFactor: Number(speedup.toFixed(2)),
         swanHitRatePercent: Number((metrics.swanHitRate * 100).toFixed(2)),
@@ -566,7 +571,10 @@ export function formatBenchmarkReport(report: BenchmarkReport): string {
     `  Foreshadow Wait  : ${report.foreshadowTotalToolWaitMs.toFixed(2)} ms`
   );
   lines.push(
-    `  Time Saved       : ${report.wallClockSavedMs.toFixed(2)} ms (-${report.latencyReductionPercent.toFixed(1)}% tool wait | ${report.speedupFactor.toFixed(2)}x faster)`
+    `  Scripted SSE     : ${report.simulatedRepoIoLatencyMs} ms simulated cold I/O per operation`
+  );
+  lines.push(
+    `  Tool Wait Saved  : ${report.toolWaitSavedMs.toFixed(2)} ms (-${report.latencyReductionPercent.toFixed(1)}% tool wait | ${report.speedupFactor.toFixed(2)}x wait ratio)`
   );
   lines.push(
     `  SWAN Hit Rate    : ${report.swanHitRatePercent.toFixed(1)}% (${report.swanCompletedHits} completed hits + ${report.swanInFlightCoalescedHits} in-flight coalesced)`
