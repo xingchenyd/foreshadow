@@ -6,6 +6,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>Foreshadow Agent</title>
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./workbench.css">
+  <script src="./language.js" defer></script>
+  <script src="./workspace.js" defer></script>
+  <script src="./extensions.js" defer></script>
   <script src="./review.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
@@ -39,6 +43,10 @@
       <symbol id="i-reload" viewBox="0 0 24 24"><path d="M20 4v6h-6m6 0a8.2 8.2 0 1 0-.6 6"/></symbol>
       <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 8v5m0 3v.1M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></symbol>
       <symbol id="i-files" viewBox="0 0 24 24"><path d="M5 4h9l5 5v12H5V4Zm9 0v5h5M8 12h8m-8 4h5"/></symbol>
+      <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/></symbol>
+      <symbol id="i-resume" viewBox="0 0 24 24"><path d="M4 4v7a3 3 0 0 0 3 3h12m-5-5 5 5-5 5"/></symbol>
     </defs>
   </svg>
 
@@ -53,8 +61,19 @@
     <button id="chooseProject" class="nav-item" aria-keyshortcuts="Control+O">
       <svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg><span id="projectName" class="ellipsis">选择本地项目</span><svg class="icon" aria-hidden="true"><use href="#i-updown"/></svg>
     </button>
-    <h2 class="recent-heading">最近任务</h2>
+    <div class="switcher" aria-label="侧栏内容">
+      <button id="taskTab" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>任务<span id="activeCount" hidden></span></button>
+      <button id="fileTab" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>文件</button>
+    </div>
     <nav id="history" aria-label="最近任务"></nav>
+    <div id="explorer" hidden>
+      <header><span id="treeTitle" class="ellipsis"></span><button type="button" id="refreshTree" class="icon-button" aria-label="刷新文件列表" title="刷新文件列表"><svg class="icon" aria-hidden="true"><use href="#i-reload"/></svg></button></header>
+      <nav id="tree" aria-label="项目文件"></nav>
+    </div>
+    <div class="sidebar-utilities">
+    <button class="nav-item" id="checkpointsButton" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg>检查点<span id="checkpointCount"></span></button>
+    <button id="languageToggle" type="button">EN</button>
+    </div>
     <button id="connections" aria-haspopup="dialog">
       <span class="indicator" id="connectionDot"></span>
       <span class="connection-status">
@@ -73,6 +92,8 @@
         <svg class="icon" aria-hidden="true"><use href="#i-right"/></svg>
         <h1 id="title" class="ellipsis">新任务</h1>
       </div>
+      <button id="openGit" class="text-button" title="分支与工作区" hidden><svg class="icon" aria-hidden="true"><use href="#i-flow"/></svg><span id="branch" class="ellipsis">Git</span><span id="gitCount" hidden></span></button>
+      <button type="button" id="toggleTerminal" class="icon-button" aria-label="命令终端 (Ctrl+`)" title="命令终端 (Ctrl+`)"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg></button>
       <button id="stats" class="text-button" aria-haspopup="dialog" hidden><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg><span id="metric"></span></button>
       <button id="demo" class="text-button" title="运行内置的预读示例，无需模型或本地项目"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span id="demoLabel">本地验证</span></button>
     </header>
@@ -109,8 +130,10 @@
       </div>
       <div id="archived" hidden>
         <span id="archiveText">此任务仅供查看。</span>
+        <button id="resumeTask" class="text-button" hidden><svg class="icon" aria-hidden="true"><use href="#i-resume"/></svg>恢复为新任务</button>
         <button id="resumeNew" class="text-button"><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>新建任务</button>
       </div>
+      <div id="resumeNotice" hidden>已导入最近的对话。发送追问时会将历史上下文一并交给模型。</div>
       <div id="composer">
         <textarea id="prompt" aria-label="任务内容" rows="2" placeholder="描述你的任务，或粘贴一段代码…" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
         <div class="controls">
@@ -125,10 +148,13 @@
               <option value="workspace-write">允许写入项目</option>
             </select>
           </label>
+          <div class="prefetch-control">
           <label class="switch" title="根据工具返回的内容，尝试提前读取一个小文件">
             <input type="checkbox" id="prefetch" checked>
-            <span aria-hidden="true"></span>预读
+            <span aria-hidden="true"></span><span id="prefetchTitle">智能预读</span>
           </label>
+          <button type="button" id="prefetchOptions" class="icon-button" aria-label="预读与任务设置" title="预读与任务设置"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
+          </div>
           <button id="send" aria-label="发送任务" title="发送任务 (Enter)" disabled><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
         </div>
       </div>
@@ -139,8 +165,84 @@
     </div>
   </main>
 
+  <aside id="inspector" aria-label="项目工作区" hidden>
+    <header class="inspector-bar">
+      <div>
+        <button class="panel-tab" data-pane="preview" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-files"/></svg>预览</button>
+        <button class="panel-tab" data-pane="git" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-flow"/></svg>Git</button>
+        <button class="panel-tab" data-pane="console" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg>终端</button>
+      </div>
+      <button type="button" id="closeInspector" class="icon-button" aria-label="关闭面板" title="关闭面板"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </header>
+    <section id="previewPane" hidden>
+      <header class="panel-heading">
+        <span class="ellipsis" id="previewPath">文件预览</span>
+        <button type="button" id="refreshFile" class="icon-button" aria-label="重新读取文件" title="重新读取文件"><svg class="icon" aria-hidden="true"><use href="#i-reload"/></svg></button>
+        <button type="button" id="copyPath" class="icon-button" aria-label="复制相对路径" title="复制相对路径"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button>
+      </header>
+      <div id="fileBody" tabindex="0" aria-label="文件内容"></div>
+      <div class="panel-note" id="fileStatus"></div>
+    </section>
+    <section id="gitPane" hidden>
+      <header class="panel-heading"><strong>分支与改动</strong><button type="button" id="refreshGit" class="icon-button" aria-label="刷新 Git 状态" title="刷新 Git 状态"><svg class="icon" aria-hidden="true"><use href="#i-reload"/></svg></button></header>
+      <p id="gitMessage" class="panel-note"></p>
+      <div id="gitControls" hidden>
+        <div class="branch-row"><select id="branchSelect" aria-label="本地分支"></select><button class="secondary" id="switchBranch">切换</button></div>
+        <div class="branch-row"><input id="branchName" placeholder="新分支名称" aria-label="新分支名称" autocomplete="off" spellcheck="false"><button class="secondary" id="createBranch">新建</button></div>
+        <div class="panel-heading"><strong id="gitHeading">工作区文件</strong></div>
+        <div id="gitChanges"></div>
+      </div>
+    </section>
+    <section id="consolePane" hidden>
+      <header class="panel-heading"><strong>PowerShell</strong><span id="commandStatus"></span></header>
+      <div id="terminalCwd" class="panel-note"></div>
+      <div id="consoleLog" tabindex="0">
+        <pre id="commandText"></pre><pre id="commandOutput"></pre>
+      </div>
+      <div class="command-controls">
+        <textarea id="command" aria-label="PowerShell 命令" placeholder="输入一条命令…" rows="2" maxlength="4096" spellcheck="false"></textarea>
+        <div><span>单次执行 · 非交互 · 无沙箱</span>
+          <button class="primary" id="runCommand">运行</button>
+          <button class="primary destructive" id="stopCommand" hidden>停止</button>
+        </div>
+      </div>
+    </section>
+    <div class="problem" id="panelError" role="alert" hidden></div>
+  </aside>
+
+  <dialog id="actionDialog" aria-labelledby="actionDialogTitle">
+    <header><h2 id="actionDialogTitle">确认操作</h2><button class="icon-button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <p id="actionNote"></p>
+    <pre id="actionValue"></pre>
+    <div class="actions"><button class="secondary" data-close autofocus>取消</button><button class="primary" id="confirmAction">确认</button></div>
+  </dialog>
+  <dialog id="checkpoints" aria-labelledby="checkpointsTitle">
+    <header><h2 id="checkpointsTitle">项目检查点</h2><button class="icon-button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <p id="checkpointsProject"></p>
+    <div id="checkpointList"></div>
+    <p>检查点在此设备加密保存。打开时会载入历史差异，只有确认撤销后才会修改文件。</p>
+  </dialog>
+  <dialog id="preferences" aria-labelledby="preferencesTitle">
+    <header><h2 id="preferencesTitle">预读与任务</h2><button class="icon-button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <label class="field">预读策略<select id="prefetchStrategy">
+      <option value="smart">智能预读</option><option value="balanced">均衡预读</option><option value="off">关闭预读</option>
+    </select></label>
+    <p id="strategyNote"></p>
+    <label class="field">任务类型<select id="taskType">
+      <option value="auto">自动判断</option><option value="explore">了解项目</option><option value="edit">修改代码</option>
+      <option value="debug">排查问题</option><option value="test">编写测试</option>
+    </select></label>
+    <label class="check-row"><input type="checkbox" id="gitHistory">用本地 Git 历史判断相关文件</label>
+    <p>设置仅用于本次任务。预读使用本地文件线索，无需额外模型请求。智能策略不保证命中。</p>
+    <div class="actions"><button class="secondary" data-close>取消</button><button class="primary" id="applyPrefetch">应用</button></div>
+  </dialog>
   <dialog id="settings" aria-labelledby="settingsTitle">
-    <header><h2 id="settingsTitle">模型连接</h2><button class="icon-button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <header><h2 id="settingsTitle">连接与工具</h2><button class="icon-button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="switcher">
+      <button id="modelsTab" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-model"/></svg>模型连接</button>
+      <button id="mcpTab" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg>MCP 工具</button>
+    </div>
+    <div id="modelSettings">
     <section class="account">
       <div class="account-row"><h3>Codex</h3><button id="reconnect" class="text-button"><svg class="icon" aria-hidden="true"><use href="#i-reload"/></svg>重新检测</button></div>
       <p id="accountStatus"></p>
@@ -156,27 +258,51 @@
       <p>请使用 HTTPS。仅 localhost 和 127.0.0.1 可用 HTTP 或留空密钥。</p>
       <p id="settingsHint" hidden>请先新建任务，再更改 API 配置。</p>
       <form id="apiForm" autocomplete="off">
-        <label>完整地址（以 /chat/completions 结尾）<input type="url" id="endpoint" required placeholder="https://…/v1/chat/completions" spellcheck="false" autocomplete="off"></label>
+        <div class="paired-fields">
+          <label>服务协议<select id="protocol"><option value="openai">OpenAI 兼容</option><option value="anthropic">Anthropic</option><option value="gemini">Gemini</option></select></label>
+          <label>每次请求正文上限<select id="contextBudget"><option value="16000">16,000 字符</option><option value="32000" selected>32,000 字符</option><option value="64000">64,000 字符</option></select></label>
+        </div>
+        <label><span id="endpointHint">完整地址（以 /chat/completions 结尾）</span><input type="url" id="endpoint" required placeholder="https://…/v1/chat/completions" spellcheck="false" autocomplete="off"></label>
         <label>模型名称<input id="apiModel" maxlength="256" required placeholder="服务提供的模型 ID" spellcheck="false" autocomplete="off"></label>
         <label>API 密钥<input id="apiKey" type="password" maxlength="4096" autocomplete="new-password" placeholder="本地服务可留空"></label>
-        <p id="settingsError" role="alert" class="problem" hidden></p>
         <div class="actions"><button type="button" class="secondary" data-close>关闭</button><button id="saveApi" class="primary">使用此 API</button></div>
       </form>
     </section>
+    </div>
+    <div id="mcpSettings" hidden>
+      <section class="account"><div class="account-row"><h3>Foreshadow</h3><span class="tag">内置 · 只读</span></div>
+        <p>读取文件、列出目录和搜索内容。预读策略由任务设置决定。</p>
+      </section>
+      <section class="account"><h3>本地 stdio 插件</h3>
+        <p>启用后，新建 Codex 会话可启动相应程序。插件可在本机执行代码，仅添加可信程序。请勿在参数中填写密钥。</p>
+        <div id="serverList"></div>
+        <form id="serverForm" autocomplete="off">
+          <label class="field">服务名称<input id="serverName" placeholder="仅字母、数字、下划线或连字符" required pattern="[A-Za-z0-9_\-]+"></label>
+          <label class="field">程序绝对路径<input id="serverCommand" placeholder="C:\…\server.exe" spellcheck="false" required></label>
+          <label class="field">启动参数（每行一个）<textarea id="serverArgs" rows="2" spellcheck="false"></textarea></label>
+          <label class="check-row"><input type="checkbox" id="serverEnabled">允许新建 Codex 会话运行此程序</label>
+          <div class="actions"><button type="reset" class="secondary">清空</button><button id="saveServer" class="primary">保存插件</button></div>
+        </form>
+      </section>
+    </div>
+    <p class="locale-note">本地或服务端返回的消息可能使用原语言。</p>
+    <p id="settingsError" role="alert" class="problem" hidden></p>
   </dialog>
 
   <dialog id="metrics" aria-labelledby="metricsTitle">
     <header><h2 id="metricsTitle">工具与模型用量</h2><button class="icon-button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="metrics-grid" id="metricCards"></div>
     <dl id="counts"></dl>
+    <p id="usageNote"></p>
     <p>工具统计仅包含当前记录中有来源标记的调用。复用包括预读和先前显式读取的缓存。Token 仅统计本轮模型报告的用量。</p>
   </dialog>
   <dialog id="review" aria-labelledby="reviewTitle">
-    <header><h2 id="reviewTitle">文件改动</h2><button class="icon-button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <header><h2 id="reviewTitle">文件改动</h2><button class="text-button" id="saveCheckpoint"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg>保存检查点</button><button class="icon-button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
     <div id="reviewOverview"></div>
     <p id="reviewNote"></p>
     <p id="reviewError" role="alert" class="problem" hidden></p>
     <div id="fileChanges" tabindex="0" aria-label="本轮文件差异"></div>
-    <p id="reviewExpiry">选择保留后，无法再从此处撤销该文件的改动。开始下一轮任务或退出应用会清除本轮快照。</p>
+    <p id="reviewExpiry">选择保留后，无法再从此处撤销该文件的改动。开始下一轮任务或退出应用会清除临时快照。可先保存检查点。</p>
   </dialog>
   <dialog id="undoConfirm" aria-labelledby="undoTitle">
     <header><h2 id="undoTitle">撤销文件改动？</h2><button class="icon-button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
@@ -190,7 +316,7 @@
   <dialog id="replaceReview" aria-labelledby="replaceTitle">
     <header><h2 id="replaceTitle">还有文件改动待审查</h2><button class="icon-button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
     <p id="replaceTask"></p>
-    <p>继续运行会清除上一轮快照。已写入的改动将保留在磁盘上，之后无法在此撤销。</p>
+    <p>继续会替换上一轮临时快照。已写入的改动和已保存的检查点将保留。</p>
     <div class="actions">
       <button class="secondary" data-close autofocus>取消</button>
       <button id="runAnyway" class="secondary">保留并继续</button>

@@ -5,12 +5,12 @@
 function createReviewPanel({ $, el, icon, bridge, invoke, warn }) {
   const dialog = $('review');
   const list = $('fileChanges');
-  const labels = { added: '新增', modified: '修改', deleted: '删除' };
-  const effects = {
-    added: '将从项目中删除本轮新增的文件。',
-    modified: '将用本轮开始前的快照覆盖该文件。',
-    deleted: '将在原位置恢复本轮删除的文件。'
-  };
+  const labels = () => ({ added: t('新增'), modified: t('修改'), deleted: t('删除') });
+  const effects = () => ({
+    added: t('将从项目中删除本轮新增的文件。'),
+    modified: t('将用本轮开始前的快照覆盖该文件。'),
+    deleted: t('将在原位置恢复本轮删除的文件。')
+  });
   let state;
   let disabled = true;
   let awaiting = null;
@@ -31,15 +31,15 @@ function createReviewPanel({ $, el, icon, bridge, invoke, warn }) {
   function counts(added, removed) {
     const span = el('span', 'change-counts');
     span.append(el('span', 'plus', '+' + added), el('span', 'minus', '−' + removed));
-    span.setAttribute('aria-label', '新增 ' + added + ' 行，删除 ' + removed + ' 行');
+    span.setAttribute('aria-label', t('新增 ') + added + t(' 行，删除 ') + removed + t(' 行'));
     return span;
   }
 
   function renderDiff(text) {
-    if (!text) return el('p', 'reason', '没有可显示的文本差异。');
+    if (!text) return el('p', 'reason', t('没有可显示的文本差异。'));
     const diff = el('div', 'diff');
     diff.tabIndex = 0;
-    diff.setAttribute('aria-label', '统一差异，左栏为原行号，右栏为新行号');
+    diff.setAttribute('aria-label', t('统一差异，左栏为原行号，右栏为新行号'));
     const block = el('pre');
     const lines = text.split(/\r?\n/);
     if (lines.at(-1) === '') lines.pop();
@@ -84,7 +84,7 @@ function createReviewPanel({ $, el, icon, bridge, invoke, warn }) {
     if (disabled || !file.canUndo) return;
     undoFile = file;
     $('undoPath').textContent = file.path;
-    $('undoEffect').textContent = effects[file.kind] + ' 同期由其他工具写入的内容也可能受影响。';
+    $('undoEffect').textContent = effects()[file.kind] + t(' 同期由其他工具写入的内容也可能受影响。');
     $('undoConfirm').showModal();
   }
 
@@ -92,11 +92,11 @@ function createReviewPanel({ $, el, icon, bridge, invoke, warn }) {
     const entry = el('details', 'change');
     entry.dataset.fileId = file.id;
     const summary = el('summary');
-    const kind = el('span', 'change-kind', labels[file.kind]);
+    const kind = el('span', 'change-kind', labels()[file.kind]);
     const path = el('bdi', 'file-path', file.path);
     path.title = file.path;
     summary.append(icon('right'), kind, path, counts(file.added, file.removed));
-    const status = el('span', 'resolution', { pending: '待审查', undone: '已撤销', kept: '已保留' }[file.status]);
+    const status = el('span', 'resolution', { pending: t('待审查'), undone: t('已撤销'), kept: t('已保留') }[file.status]);
     summary.append(status);
     entry.append(summary);
 
@@ -106,16 +106,16 @@ function createReviewPanel({ $, el, icon, bridge, invoke, warn }) {
         const body = el('div', 'file-body');
         body.append(renderDiff(file.diff));
         if (file.reason || (file.status === 'pending' && !file.canUndo)) {
-          body.append(el('p', 'reason', file.reason || '此文件无法自动撤销。'));
+          body.append(el('p', 'reason', file.reason || t('此文件无法自动撤销。')));
         }
         if (file.status === 'pending') {
           const actions = el('div', 'file-actions');
-          const keep = el('button', 'secondary', '保留改动');
-          const undo = el('button', 'text-button danger', '撤销改动');
+          const keep = el('button', 'secondary', t('保留改动'));
+          const undo = el('button', 'text-button danger', t('撤销改动'));
           keep.dataset.action = 'keep';
           undo.dataset.action = 'undo';
-          keep.title = '保留当前文件，结束此文件的审查';
-          undo.title = file.canUndo ? '查看撤销确认' : (file.reason || '无法撤销');
+          keep.title = t('保留当前文件，结束此文件的审查');
+          undo.title = file.canUndo ? t('查看撤销确认') : (file.reason || t('无法撤销'));
           keep.disabled = disabled;
           undo.disabled = disabled || !file.canUndo;
           undo.dataset.blocked = String(!file.canUndo);
@@ -143,7 +143,7 @@ function createReviewPanel({ $, el, icon, bridge, invoke, warn }) {
       if (row && old?.id === file.id && old.status === file.status &&
           old.canUndo === file.canUndo && old.reason === file.reason) return row;
       if (old?.id === file.id && old.canUndo && !file.canUndo && file.status === 'pending') {
-        error('未撤销 ' + file.path + '。' + (file.reason || '请手动检查文件。'));
+        error(t('未撤销 ') + file.path + t('。') + (file.reason || t('请手动检查文件。')));
       }
       const entry = makeEntry(file);
       entry.open = initial ? file === first : !!row?.open;
@@ -157,7 +157,7 @@ function createReviewPanel({ $, el, icon, bridge, invoke, warn }) {
     }
     while (list.childElementCount > files.length) list.lastElementChild.remove();
     list.scrollTop = initial ? 0 : scroll;
-    $('reviewNote').textContent = note || '仅显示本轮期间检测到的部分小文本改动，可能包含其他编辑器的写入。';
+    $('reviewNote').textContent = note || t('仅显示本轮期间检测到的部分小文本改动，可能包含其他编辑器的写入。');
     $('reviewOverview').replaceChildren(...Array.from($('reviewSummary').childNodes, n => n.cloneNode(true)));
     if (initial && first) {
       requestAnimationFrame(() => list.children[files.indexOf(first)]?.querySelector('summary').scrollIntoView({ block: 'nearest' }));
@@ -194,14 +194,14 @@ function createReviewPanel({ $, el, icon, bridge, invoke, warn }) {
         const remaining = files.filter(file => file.status === 'pending').length;
         const added = files.reduce((sum, f) => sum + f.added, 0);
         const removed = files.reduce((sum, f) => sum + f.removed, 0);
-        summary.replaceChildren(el('strong', null, files.length ? '工作区改动 · ' + files.length + ' 个文件' : '本轮无可审查文件'));
+        summary.replaceChildren(el('strong', null, files.length ? t('工作区改动 · ') + files.length + t(' 个文件') : t('本轮无可审查文件')));
         if (files.length) {
-          summary.append(counts(added, removed), el('span', 'review-status', remaining ? remaining + ' 个待审查' : '已处理'));
+          summary.append(counts(added, removed), el('span', 'review-status', remaining ? remaining + t(' 个待审查') : t('已处理')));
         }
-        $('openReview').textContent = remaining ? '审查改动' : '查看详情';
+        $('openReview').textContent = remaining ? t('审查改动') : t('查看详情');
       } else {
-        summary.textContent = '上一轮还有文件改动待审查';
-        $('openReview').textContent = '返回审查';
+        summary.textContent = t('上一轮还有文件改动待审查');
+        $('openReview').textContent = t('返回审查');
       }
       bar.classList.toggle('unresolved', !!pending);
       $('openReview').disabled = disabled;
@@ -222,7 +222,7 @@ function createReviewPanel({ $, el, icon, bridge, invoke, warn }) {
     if (!id) return action();
     const task = state.sessions.find(s => s.id === id);
     queuedRun = { id, action };
-    $('replaceTask').textContent = task?.title || '上一次任务';
+    $('replaceTask').textContent = task?.title || t('上一次任务');
     $('replaceReview').showModal();
   }
 
@@ -245,8 +245,8 @@ function createReviewPanel({ $, el, icon, bridge, invoke, warn }) {
     $('replaceReview').close();
     if (!next || disabled) return;
     if (next.id === pendingTask()) next.action();
-    else warn('快照状态已改变，请重新确认任务。');
+    else warn(t('快照状态已改变，请重新确认任务。'));
   };
   $('replaceReview').onclose = () => { queuedRun = null; };
-  return { sync, pendingTask, error, beforeRun };
+  return { sync, pendingTask, error, beforeRun, open };
 }

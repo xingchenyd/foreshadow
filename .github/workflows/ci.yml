@@ -40,5 +40,10 @@ jobs:
       - name: Check request counts and equivalent MCP results over loopback
         run: node scripts/replay-context.mjs > replay.json
 
+      - name: Replay code navigation and API context workloads offline
+        run: |
+          node scripts/eval-prediction.mjs > prediction.json
+          node scripts/eval-context.cjs > context.json
+
       - name: Run scripted benchmark without injected I/O delay
         run: node dist/cli.js bench --io-ms 0

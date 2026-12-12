@@ -37,6 +37,7 @@ function language(en) {
     else url.searchParams.delete('lang');
     link.href = url.href;
   });
+  renderCapture();
   selectStep(stage);
   resetCopy();
 }
@@ -52,7 +53,8 @@ $('#themeToggleBtn').onclick = () => {
   save('theme',html.dataset.theme);
 };
 if (load('theme') === 'light') html.dataset.theme = 'light';
-language(load('lang') === 'en');
+const lang = new URLSearchParams(location.search).get('lang') || load('lang');
+language(lang === 'en');
 function menu(open) {
   $('#nav').classList.toggle('open',open);
   $('#navToggle').setAttribute('aria-expanded',String(open));
@@ -62,14 +64,38 @@ document.addEventListener('click',event => { if (!event.target.closest('#navTogg
 document.addEventListener('keydown',event => { if (event.key === 'Escape') menu(false); });
 document.querySelectorAll('[data-step]').forEach(b => { b.onclick = () => selectStep(Number(b.dataset.step)); });
 $('#next').onclick = () => selectStep((stage+1)%3);
+function switchPanel(trigger, target, show) {
+  const buttons = [...document.querySelectorAll(trigger)];
+  const panels = [...document.querySelectorAll(target)];
+  buttons.forEach((button,index) => {
+    button.onclick = () => {
+      buttons.forEach(b => b.setAttribute('aria-pressed',String(b === button)));
+      panels.forEach((panel,i) => { panel.hidden = i !== index; });
+      if (show) show(panels[index], button);
+    };
+  });
+}
+function renderCapture() {
+  const button = $('[data-screen][aria-pressed="true"]');
+  const name = $('[data-image]:not([hidden])').dataset.image;
+  const image = name === 'workbench' && english ? 'workbench-en' : name;
+  $('#summary').textContent = button.querySelector('.desc .'+(english?'en':'zh')).textContent;
+  for (const img of document.querySelectorAll('#preview img, #zoom img')) {
+    img.src = './screenshots/'+image+'.png';
+    img.alt = 'Foreshadow Agent · '+button.querySelector('strong').innerText;
+  }
+}
+switchPanel('[data-screen]', '[data-image]', renderCapture);
+switchPanel('[data-experiment]', '[data-result]');
 $('#preview').onclick = () => $('#zoom').showModal();
 $('#zoom').onclick = () => $('#zoom').close();
 
 const args = ['/absolute/path/to/foreshadow/dist/cli.js','direct','--workspace','/absolute/path/to/project'];
 const direct = 'node '+args.join(' ');
 const configs = {
-  build:['git clone --branch agent-v0.2.0 https://github.com/xingchenyd/foreshadow.git','cd foreshadow','npm ci','npm run build'].join('\n'),
+  build:['git clone --branch v1.3.0 https://github.com/xingchenyd/foreshadow.git','cd foreshadow','npm ci','npm run build'].join('\n'),
   direct,
+  smart:direct+' --prefetch smart --task-type test --stats',
   json:JSON.stringify({mcpServers:{foreshadow:{command:'node', args}}},null,2),
   codex:'codex mcp add foreshadow -- '+direct,
   off:direct+' --prefetch off'

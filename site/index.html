@@ -6,9 +6,11 @@
 <title>Foreshadow · 编程 Agent 的本地文件预读引擎</title>
 <meta name="description" content="Foreshadow 顺着代码依赖，在编程助手思考时提前读取它可能需要的本地文件。下载独立 Windows 应用，或通过 MCP 接入现有工具。">
 <link rel="icon" href="./mark.svg">
-<link rel="preload" href="./fonts/foreshadow-sc.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./styles.css?v=2.0">
-<script src="./app.js?v=2.0" defer></script>
+<link rel="preload" href="./fonts/foreshadow-sc.woff2?v=3.0" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./styles.css?v=3.0">
+<script src="./app.js?v=3.0" defer></script>
+<meta property="og:title" content="Foreshadow · Read ahead for coding agents">
+<meta property="og:image" content="https://xingchenyd.github.io/foreshadow/screenshots/workbench.png">
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" class="symbols"><defs>
@@ -42,8 +44,8 @@
     <p class="eyebrow"><span class="zh">编程 Agent 的本地预读引擎</span><span class="en">Local read-ahead for coding agents</span></p>
     <h1 id="title"><span class="zh">下一份文件，<br><em>提前读好。</em></span><span class="en">The next file,<br><em>ready sooner.</em></span></h1>
     <p class="intro"><span class="zh">模型思考时，Foreshadow 顺着代码引用预读本地文件。<br>下一次请求命中缓存，Agent 就能直接拿到代码。</span><span class="en">Foreshadow follows imports and prefetches a likely next file while your agent thinks. A cache hit saves the wait for another disk read.</span></p>
-    <div class="actions"><a class="cta" href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.2.0/Foreshadow-Agent-0.2.0-win32-x64.zip"><svg class="ico" aria-hidden="true"><use href="#down"/></svg><span class="zh">下载 Windows 版</span><span class="en">Download for Windows</span></a><a class="alt" href="#configs"><span class="zh">接入 MCP</span><span class="en">Set up MCP</span><svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a></div>
-    <p class="meta">Windows x64 <i></i> v0.2.0 <span class="zh">预览版</span><span class="en">preview</span> <i></i> <span class="zh">开源 · MIT</span><span class="en">Open source · MIT</span></p>
+    <div class="actions"><a class="cta" href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.0/Foreshadow-Agent-0.3.0-win32-x64.zip"><svg class="ico" aria-hidden="true"><use href="#down"/></svg><span class="zh">下载 Windows 版</span><span class="en">Download for Windows</span></a><a class="alt" href="#configs"><span class="zh">接入 MCP</span><span class="en">Set up MCP</span><svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a></div>
+    <p class="meta">Windows x64 <i></i> v0.3.0 <span class="zh">预览版</span><span class="en">preview</span> <i></i> <span class="zh">开源 · MIT</span><span class="en">Open source · MIT</span></p>
   </div>
   <a class="visual" href="#how" aria-label="查看预读原理 / How read-ahead works">
   <svg class="stack" viewBox="0 0 760 630" fill="none" aria-hidden="true">
@@ -161,41 +163,55 @@
    </div>
   </div>
 </div></section>
-<section id="agent" class="chapter tint"><div class="wrap two product">
- <div>
-  <div class="kicker">02 <b></b> Foreshadow Agent</div>
-  <h2><span class="zh">看清每次读取，<br>逐个审查改动。</span><span class="en">Inspect each read.<br>Review each edit.</span></h2>
-  <p><span class="zh">选一个项目开始工作。桌面版会标出哪些读取命中了缓存，也能在写入任务后对比文件，逐个保留或撤销本轮改动。</span><span class="en">Choose a project and see which reads hit the cache. After a write task, inspect the changes and keep or undo them file by file.</span></p>
-  <a class="text-link" href="https://github.com/xingchenyd/foreshadow/tree/main/desktop"><span class="zh">桌面版使用指南</span><span class="en">Desktop guide</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a>
- </div>
- <figure><button id="preview" aria-label="放大应用截图 / Enlarge screenshot"><img src="./review.png" loading="lazy" alt="Foreshadow Agent 文件改动审查 / File review"><svg class="ico" aria-hidden="true"><use href="#out"/></svg></button><figcaption><span class="zh">桌面版界面 · 示例项目</span><span class="en">Desktop app · Sample project</span></figcaption></figure>
-</div></section>
-<section id="results" class="chapter"><div class="wrap">
- <div class="kicker">03 <b></b> <span class="zh">实测记录</span><span class="en">Observed results</span></div>
- <div class="two results">
-  <div><h2><span class="zh">同一项任务，<br>开关预读各跑一次。</span><span class="en">One task.<br>Two separate runs.</span></h2>
-   <p><span class="zh">让 Codex 依次读取 cart.ts 和 price.ts，计算购物车总价。两次都得到 126。开启预读后，第二次读取命中了缓存。</span><span class="en">Codex read cart.ts and price.ts in order. Both runs returned 126. With read-ahead on, the second read hit the cache.</span></p>
-   <a class="text-link" href="https://github.com/xingchenyd/foreshadow/tree/main/desktop#预读和用量"><span class="zh">查看测试方法</span><span class="en">Read the method</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a>
+<section id="agent" class="chapter tint"><div class="wrap">
+  <div class="kicker">02 <b></b> Foreshadow Agent · 0.3.0</div>
+  <h2><span class="zh">读代码、看改动，都在一处。</span><span class="en">From the first read to the final diff.</span></h2>
+  <div class="gallery">
+    <div class="choice"><button data-screen="0" aria-pressed="true"><strong><span class="zh">代码与预读</span><span class="en">Read-ahead</span></strong><span class="desc"><span class="zh">在同一个窗口打开目录、查看带行号的源码，追踪 Agent 的每一次读取。展开命中记录，可以看到候选文件的排名与依据。</span><span class="en">Open a file beside the conversation. Expand a prediction hit to inspect its rank and the signals behind it.</span></span></button>
+    <button data-screen="1" aria-pressed="false"><strong><span class="zh">改动与恢复</span><span class="en">Review</span></strong><span class="desc"><span class="zh">审查本轮新增、修改和删除的文本文件。将未处理改动保存为加密检查点，重启后接着审查。文件再次变化时，撤销会停止。</span><span class="en">Inspect text changes, keep or undo individual files, and save an encrypted checkpoint for later. Further edits block undo.</span></span></button>
+    <button data-screen="2" aria-pressed="false"><strong><span class="zh">分支与终端</span><span class="en">Branches</span></strong><span class="desc"><span class="zh">查看未提交的改动，在干净的仓库里切换分支。也可以打开本机命令面板，确认后运行一条命令，或同时处理两个不同的项目。</span><span class="en">Inspect the working tree and switch local branches in a clean repository. Run confirmed shell commands and work in two separate projects at once.</span></span></button>
+    <button data-screen="3" aria-pressed="false"><strong><span class="zh">本轮用量</span><span class="en">Usage</span></strong><span class="desc"><span class="zh">分开查看本地命中、模型输入缓存、输出用量和任务耗时。自配 API 还可设置上下文预算，查看请求大小与重复调用次数。</span><span class="en">Check local hits, cached prompt tokens, output and elapsed time separately. API mode also reports request sizes, clipping and repeated calls.</span></span></button>
+    <p id="summary" aria-live="polite"></p>
+    <div class="guide"><a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/desktop/README.zh-CN.md"><span class="zh">中文指南</span><span class="en">中文指南</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a><a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/desktop/README.md"><span class="zh">English guide</span><span class="en">English guide</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a></div></div>
+    <figure><button id="preview" aria-label="放大截图 / Enlarge"><img src="./screenshots/workbench.png" alt="Foreshadow workspace" loading="lazy"><svg class="ico" aria-hidden="true"><use href="#out"/></svg></button>
+    <figcaption><span data-image="workbench" ><span class="zh">工作区实拍 · Codex 任务</span><span class="en">English interface · Offline demo</span></span>
+    <span data-image="review" hidden><span class="zh">实际写入 · 保存检查点后可跨重启审查</span><span class="en">Real edit · Save a checkpoint across restarts</span></span>
+    <span data-image="git" hidden><span class="zh">本地 Git 仓库 · 创建和切换分支</span><span class="en">Local Git repository · Branch controls</span></span>
+    <span data-image="metrics" hidden><span class="zh">单次 Codex 任务 · 计数由模型服务报告</span><span class="en">One Codex task · Provider-reported counts</span></span></figcaption></figure>
   </div>
-  <div class="data"><table><thead><tr><th><span class="zh">观测项</span><span class="en">Observation</span></th><th><span class="zh">预读关</span><span class="en">Off</span></th><th><span class="zh">预读开</span><span class="en">On</span></th></tr></thead>
-  <tbody><tr><th>cart.ts</th><td><span class="zh">直接读取</span><span class="en">Disk</span></td><td><span class="zh">直接读取</span><span class="en">Disk</span></td></tr>
-  <tr><th>price.ts</th><td><span class="zh">直接读取</span><span class="en">Disk</span></td><td class="accent"><span class="zh">缓存命中</span><span class="en">Cache hit</span></td></tr>
-  <tr><th><span class="zh">额外预测请求</span><span class="en">Prediction calls</span></th><td>0</td><td>0</td></tr>
-  <tr><th><span class="zh">输入 + 输出 Token</span><span class="en">Input + output tokens</span></th><td>63,103</td><td>62,856</td></tr></tbody></table>
-  <p class="note"><span class="zh">Windows · Codex CLI 0.177.1 · 每组 1 次。两次回复长度和模型输入缓存不同，这组记录不能推断提速或省额度的比例。</span><span class="en">Windows · Codex CLI 0.177.1 · One run per setting. Responses and prompt caching varied. These counts cannot establish speed or cost savings.</span></p></div>
- </div>
-</div></section>
+ </div></section>
+ <section id="results" class="chapter"><div class="wrap">
+  <div class="kicker">03 <b></b> <span class="zh">实测记录</span><span class="en">Measurements</span></div>
+  <div class="experiments"><button type="button" data-experiment="0" aria-pressed="true"><span class="zh">代码导航</span><span class="en">Navigation</span></button><button type="button" data-experiment="1" aria-pressed="false"><span class="zh">全量依赖</span><span class="en">All imports</span></button><button type="button" data-experiment="2" aria-pressed="false"><span class="zh">上下文</span><span class="en">Context</span></button></div>
+  <div class="two results" data-result="0" ><div><h2><span class="zh">哪些文件值得提前读？</span><span class="en">Which file is worth reading next?</span></h2><p><span class="zh">在 Foreshadow 仓库选取 9 条固定导航路线，包含 24 次读取。按任务排序时，15 次后续读取中有 8 次复用了预读结果，均衡模式下有 5 次。</span><span class="en">Nine fixed paths through this repository contain 24 reads. Of the 15 follow-up reads, task-aware ranking hit eight times and balanced mode hit five.</span></p><a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/PREDICTION.md"><span class="zh">复现实验</span><span class="en">Reproduce the test</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a></div>
+   <div class="data"><table><thead><tr><th><span class="zh">策略</span><span class="en">Strategy</span></th><th><span class="zh">预读次数</span><span class="en">Prefetches</span></th><th><span class="zh">后续命中</span><span class="en">Hits</span></th></tr></thead><tbody>
+    <tr><th><span class="zh">关闭</span><span class="en">Off</span></th><td>0</td><td class="accent">0 / 15</td></tr>
+    <tr><th><span class="zh">均衡</span><span class="en">Balanced</span></th><td>17</td><td class="accent">5 / 15</td></tr>
+    <tr><th><span class="zh">智能 · 自动</span><span class="en">Smart · Auto</span></th><td>21</td><td class="accent">7 / 15</td></tr>
+    <tr><th><span class="zh">智能 · 指定任务</span><span class="en">Smart · Task</span></th><td>20</td><td class="accent">8 / 15</td></tr></tbody></table>
+    <p class="note"><span class="zh">固定脚本会等待预读完成。四种设置的 24 次读取结果逐项一致。命中次数不能直接换算成任务提速。</span><span class="en">The script waits for prefetch. All four modes returned identical results on all 24 calls. Hit counts do not measure speedup.</span></p></div></div><div class="two results" data-result="1" hidden><div><h2><span class="zh">另一组任务，收益不同。</span><span class="en">A different workload tells a different story.</span></h2><p><span class="zh">逐一测试 src 目录下 75 条相对导入和导出关系。均衡和智能自动模式各命中 19 次，智能模式多做了 24 次预读。</span><span class="en">Following all 75 relative import and export edges under src produced 19 hits in both modes. Smart Auto made 24 more prefetches.</span></p><a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/PREDICTION.md"><span class="zh">复现实验</span><span class="en">Reproduce the test</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a></div>
+   <div class="data"><table><thead><tr><th><span class="zh">策略</span><span class="en">Strategy</span></th><th><span class="zh">预读次数</span><span class="en">Prefetches</span></th><th><span class="zh">命中</span><span class="en">Hits</span></th></tr></thead><tbody>
+    <tr><th><span class="zh">关闭</span><span class="en">Off</span></th><td>0</td><td class="accent">0 / 75</td></tr>
+    <tr><th><span class="zh">均衡</span><span class="en">Balanced</span></th><td>116</td><td class="accent">19 / 75</td></tr>
+    <tr><th><span class="zh">智能 · 自动</span><span class="en">Smart · Auto</span></th><td>140</td><td class="accent">19 / 75</td></tr></tbody></table>
+    <p class="note"><span class="zh">每条关系使用独立会话。150 次工具输出全部一致。对每条依赖等权访问时，智能排序没有提高命中数。</span><span class="en">Each edge starts a fresh session. All 150 results matched. Ranking did not increase hits on this uniformly weighted workload.</span></p></div></div><div class="two results" data-result="2" hidden><div><h2><span class="zh">减少重复发送的代码。</span><span class="en">Send less repeated code.</span></h2><p><span class="zh">让本地模拟 API 重放同一批读取，比较请求正文的累计字节数。长文件按行裁剪，重复内容按需引用，超预算时优先移除旧对话。</span><span class="en">A local API fixture replays the same reads. Line limits, repeated-result references and history trimming reduce cumulative request bytes.</span></p><a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/CONTEXT.md"><span class="zh">复现实验</span><span class="en">Reproduce the test</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a></div>
+   <div class="data"><table><thead><tr><th><span class="zh">场景</span><span class="en">Scenario</span></th><th><span class="zh">旧版字节</span><span class="en">Before (B)</span></th><th><span class="zh">新版字节</span><span class="en">After (B)</span></th></tr></thead><tbody>
+    <tr><th><span class="zh">短文件</span><span class="en">Short file</span></th><td>4,274</td><td class="accent">4,224</td></tr>
+    <tr><th><span class="zh">四个长文件</span><span class="en">Four long files</span></th><td>132,807</td><td class="accent">61,264</td></tr>
+    <tr><th><span class="zh">含两次重复</span><span class="en">Two repeats</span></th><td>204,730</td><td class="accent">60,959</td></tr></tbody></table>
+    <p class="note"><span class="zh">32,000 字符预算。仅测自配 API 发出的 JSON 正文字节，真实模型可能请求被省略的行。未测订阅额度。</span><span class="en">32,000 character budget. Only outgoing JSON bytes in API mode were measured. A live model may request omitted lines. No quota estimate.</span></p></div></div>
+ </div></section>
 <section id="configs" class="chapter tint"><div class="wrap two install">
  <div>
    <div class="kicker">04 <b></b> <span class="zh">开始使用</span><span class="en">Get started</span></div>
    <h2><span class="zh">选择你的工作方式。</span><span class="en">Choose your setup.</span></h2>
    <p><span class="zh">桌面版已内置预读，也可以把 Foreshadow 接入你现有的编程助手。只有通过它的工具读取，才会用到这份缓存。</span><span class="en">The desktop app bundles read-ahead. You can also use Foreshadow in an existing MCP client. Only reads routed through its tools use the cache.</span></p>
-   <div class="actions"><a class="cta" href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.2.0/Foreshadow-Agent-0.2.0-win32-x64.zip"><svg class="ico" aria-hidden="true"><use href="#down"/></svg><span class="zh">下载桌面版</span><span class="en">Download desktop</span></a><a class="text-link" href="https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.2.0">SHA-256 <svg class="ico" aria-hidden="true"><use href="#out"/></svg></a></div>
+   <div class="actions"><a class="cta" href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.0/Foreshadow-Agent-0.3.0-win32-x64.zip"><svg class="ico" aria-hidden="true"><use href="#down"/></svg><span class="zh">下载桌面版</span><span class="en">Download desktop</span></a><a class="text-link" href="https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.3.0">SHA-256 <svg class="ico" aria-hidden="true"><use href="#out"/></svg></a></div>
    <p class="note"><span class="zh">预览版暂未签名。完整解压后打开 Foreshadow Agent.exe。</span><span class="en">Unsigned preview. Extract the ZIP and run Foreshadow Agent.exe.</span></p>
  </div>
  <div class="setup">
   <div class="setup-top"><strong><span class="zh">独立 MCP 接入</span><span class="en">Standalone MCP</span></strong><small>Node.js 22+</small></div>
-  <div class="cmds"><button data-cfg-key="build" aria-pressed="true"><span class="zh">构建</span><span class="en">Build</span></button><button data-cfg-key="direct" aria-pressed="false">stdio</button><button data-cfg-key="json" aria-pressed="false">JSON</button><button data-cfg-key="codex" aria-pressed="false">Codex</button><button data-cfg-key="off" aria-pressed="false"><span class="zh">关闭预读</span><span class="en">Off</span></button></div>
+  <div class="cmds"><button data-cfg-key="build" aria-pressed="true"><span class="zh">构建</span><span class="en">Build</span></button><button data-cfg-key="direct" aria-pressed="false">stdio</button><button data-cfg-key="smart" aria-pressed="false">Smart</button><button data-cfg-key="json" aria-pressed="false">JSON</button><button data-cfg-key="codex" aria-pressed="false">Codex</button><button data-cfg-key="off" aria-pressed="false"><span class="zh">关闭预读</span><span class="en">Off</span></button></div>
   <pre><code id="cfgCodeBlock"></code></pre>
   <div class="setup-bottom"><a href="./lab.html#configs" class="text-link lab"><span class="zh">完整配置说明</span><span class="en">Full instructions</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a><button id="copyCfgBtn"><svg class="ico" aria-hidden="true"><use href="#copyIcon"/></svg><span id="copyLabel"><span class="zh">复制</span><span class="en">Copy</span></span></button></div>
  </div>
@@ -204,5 +220,5 @@
 <footer><div class="wrap"><a class="brand" href="#home"><img src="./mark.svg" width="29" height="29" alt="">Foreshadow</a>
  <a href="https://github.com/xingchenyd/foreshadow/blob/main/LICENSE">MIT License</a><a href="https://github.com/xingchenyd/foreshadow/issues"><span class="zh">反馈问题</span><span class="en">Issues</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a><a href="https://github.com/xingchenyd/foreshadow">GitHub <svg class="ico" aria-hidden="true"><use href="#out"/></svg></a>
 </div></footer>
-<dialog id="zoom"><button aria-label="关闭 / Close">×</button><img alt="Foreshadow Agent" src="./review.png"></dialog>
+<dialog id="zoom"><button aria-label="关闭 / Close">×</button><img alt="Foreshadow Agent" loading="lazy" src="./screenshots/workbench.png"></dialog>
 </body></html>

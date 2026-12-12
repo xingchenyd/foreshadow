@@ -116,7 +116,7 @@
       token_extra: "Extra model requests",
       token_return: "Tool result tokens",
       token_defs: "With the same calls, the 3 read-only tool definitions take 305 tokens versus 700 for all 9. Across the 10 results, compact MCP text uses 1,934 tokens, compared with 2,327 for plain JSON. The client decides which fields enter the prompt.",
-      download: "Download MCP v1.2.0 ↗",
+      download: "Download MCP v1.3.0 ↗",
       usage_link: "Historical stream usage counters ↗",
       token_output: "In this run full MCP text used 3,825 tokens. Timing fields vary. The comparison counts only content[0].text.",
       token_note: "This loopback test used the older serve command. It did not measure direct sessions, end-to-end billing or account quotas. Actual context use depends on the host, tools and workload.",
@@ -231,7 +231,7 @@
       token_extra: "额外请求",
       token_return: "结果 Token",
       token_defs: "3 个只读工具的定义共 305 个 Token，9 个工具共 700 个。同样的 10 次调用，紧凑文本合计 1,934 个 Token，直接序列化结果为 JSON 共 2,327 个。客户端决定把哪些字段交给模型。",
-      download: "下载 MCP v1.2.0 ↗",
+      download: "下载 MCP v1.3.0 ↗",
       usage_link: "历史流式用量统计方法 ↗",
       token_output: "同一次回放中，完整 MCP 文本为 3,825 个 Token，计时字段会引起波动。此处只统计 content[0].text。",
       token_note: "这组测试使用旧版 serve 在本机回放，未测量 direct 会话、实际账单或账号额度。客户端如何加载工具、选择工具和传递历史记录都会影响总用量。",
@@ -345,7 +345,8 @@ if (inflight && !inflight.invalidated) {
 
 
   const AGENT_CONFIGS = {
-    build: "git clone --branch v1.2.0 https://github.com/xingchenyd/foreshadow.git\ncd foreshadow\nnpm ci\nnpm run build\nnode dist/cli.js --help",
+    smart: "node /absolute/path/to/foreshadow/dist/cli.js direct --workspace /absolute/path/to/project --prefetch smart --task-type test --stats",
+    build: "git clone --branch v1.3.0 https://github.com/xingchenyd/foreshadow.git\ncd foreshadow\nnpm ci\nnpm run build\nnode dist/cli.js --help",
     direct: "node /absolute/path/to/foreshadow/dist/cli.js direct --workspace /absolute/path/to/project",
     json: "{\n  \"mcpServers\": {\n    \"foreshadow\": {\n      \"command\": \"node\",\n      \"args\": [\n        \"/absolute/path/to/foreshadow/dist/cli.js\",\n        \"direct\",\n        \"--workspace\",\n        \"/absolute/path/to/project\"\n      ]\n    }\n  }\n}",
     codex: "codex mcp add foreshadow -- node /absolute/path/to/foreshadow/dist/cli.js direct --workspace /absolute/path/to/project",

@@ -1,10 +1,10 @@
 'use strict';
-const { app, BrowserWindow, dialog, ipcMain, Menu, session } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, session, safeStorage } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
-const { Workspace } = require('./workspace.cjs');
+const { Workbench } = require('./workbench.cjs');
 const { CodexSession } = require('./codex.cjs');
 const { ApiSession, validateApi } = require('./api.cjs');
 
@@ -43,7 +43,7 @@ function wire() {
   const actions = {
     getState: () => workspace.getState(),
     async chooseProject() {
-      workspace.idle();
+      workspace.navigable();
       const result = await dialog.showOpenDialog(windowRef, {title:'选择项目目录', properties:['openDirectory']});
       if (!result.canceled && result.filePaths.length) await workspace.selectProject(result.filePaths[0]);
     },
@@ -57,6 +57,18 @@ function wire() {
     reconnect: () => workspace.reconnect(),
     configureApi: input => workspace.configureApi(input),
     clearApi: () => workspace.configureApi(null),
+    resumeTask: () => workspace.resumeTask(),
+    listFiles: rel => workspace.listFiles(rel),
+    previewFile: rel => workspace.previewFile(rel),
+    gitInfo: () => workspace.gitInfo(),
+    switchBranch: options => workspace.switchBranch(options),
+    runCommand: command => workspace.runCommand(command),
+    stopCommand: () => workspace.stopCommand(),
+    saveCheckpoint: () => workspace.saveCheckpoint(),
+    openCheckpoint: id => workspace.openCheckpoint(id),
+    deleteCheckpoint: id => workspace.deleteCheckpoint(id),
+    saveServer: settings => workspace.saveServer(settings),
+    removeServer: name => workspace.removeServer(name),
   };
   for (const [command,action] of Object.entries(actions)) {
     ipcMain.handle('agent:' + command, async (event,arg) => {
@@ -66,7 +78,7 @@ function wire() {
       }
       try {
         const value = await action(arg);
-        if (command !== 'getState' && !event.sender.isDestroyed()) {
+        if (!['getState','listFiles','previewFile','gitInfo'].includes(command) && !event.sender.isDestroyed()) {
           event.sender.send('agent:state',workspace.getState());
         }
         return {ok:true,value};
@@ -83,7 +95,8 @@ function boot() {
   const runtimeDir = app.isPackaged ? path.join(process.resourcesPath,'dist') : path.resolve(__dirname,'..','dist');
   const launch = { nodePath:process.execPath, cliPath:path.join(runtimeDir,'cli.js'), nodeEnv:{ELECTRON_RUN_AS_NODE:'1'} };
   let scheduled;
-  workspace = new Workspace({
+  workspace = new Workbench({
+    vault:safeStorage,
     historyFile:path.join(app.getPath('userData'),'history.json'),
     runtimeDir, validateApi,
     createApi: (settings,emit) => new ApiSession({...settings,...launch,emit}),
@@ -111,11 +124,11 @@ function boot() {
   windowRef.on('close', event => {
     if (closing) return;
     if (workspace.resolving) { event.preventDefault(); return; }
-    if (workspace.reviewPending || workspace.pending?.task.mode === 'workspace-write') {
+    if (workspace.reviewPending || workspace.pending) {
       const choice = dialog.showMessageBoxSync(windowRef,{
         type:'question',title:'关闭 Foreshadow Agent',
-        message:'关闭后将无法撤销本轮改动',
-        detail:'已经写入的文件会保留，当前任务会停止，内存中的文件快照会清空。',
+        message:'退出会停止所有运行中的任务',
+        detail:'已写入的文件与已保存的检查点会保留，未保存的审查快照会清空。',
         buttons:['返回','保留文件并退出'], defaultId:0, cancelId:0
       });
       if (choice !== 1) event.preventDefault();

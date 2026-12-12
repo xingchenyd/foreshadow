@@ -18,21 +18,25 @@ const reply = (res, message) => res.end(JSON.stringify({
   usage: { prompt_tokens: 42, completion_tokens: 10, prompt_tokens_details: { cached_tokens: 6 } },
 }));
 
-async function setup(t, respond, prefetch = 'balanced') {
+async function setup(t, respond, prefetch = 'balanced', options = {}) {
   const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'foreshadow-api-'));
   const calls = [];
   const events = [];
   const server = http.createServer(async (req, res) => {
     const body = [];
     for await (const data of req) body.push(data);
-    calls.push({ payload: JSON.parse(Buffer.concat(body)), path: req.url, authorized: req.headers.authorization === 'Bearer ' + apiKey });
-    respond(res, calls.length);
+    const raw = Buffer.concat(body);
+    calls.push({ payload: JSON.parse(raw), path: req.url, authorized: req.headers.authorization === 'Bearer ' + apiKey,
+      bytes: raw.length, chars: raw.toString().length, anthropic: req.headers['x-api-key'] === apiKey,
+      version: req.headers['anthropic-version'], gemini: req.headers['x-goog-api-key'] === apiKey });
+    await respond(res, calls.length);
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  const endpoint = 'http://127.0.0.1:' + server.address().port + '/v1/chat/completions';
+  const suffix = { anthropic: '/v1/messages', gemini: '/v1beta/models/' + model + ':generateContent' };
+  const endpoint = 'http://127.0.0.1:' + server.address().port + (suffix[options.protocol] || '/v1/chat/completions');
   const session = new ApiSession({
-    endpoint, apiKey, nodePath: process.execPath, cliPath,
+    endpoint, apiKey, nodePath: process.execPath, cliPath, ...options,
     nodeEnv: { ELECTRON_RUN_AS_NODE: '1' }, emit: e => events.push(e),
   });
   t.after(async () => {
@@ -43,7 +47,8 @@ async function setup(t, respond, prefetch = 'balanced') {
   });
   await fs.writeFile(path.join(cwd, 'main.ts'), 'import { rate } from "./rate.js";');
   await fs.writeFile(path.join(cwd, 'rate.ts'), 'export const rate = 101;');
-  await session.start({ cwd, model, mode: 'read-only', prefetch });
+  await session.start({ cwd, model, mode: 'read-only', prefetch,
+    ...(prefetch === 'smart' && { taskType: 'test', gitHistory: true }) });
   return { session, events, calls, cwd };
 }
 
@@ -109,7 +114,8 @@ test('redirects are never followed and response errors never display the provide
   await assert.rejects(session.send('bad JSON'), /Chat Completions/);
   assert.equal(calls.length, 3);
   assert.ok(calls.every(c => c.path === '/v1/chat/completions'));
-  assert.equal(events.length, 0);
+  assert.deepEqual(events.map(e => e.type), ['context', 'context', 'context']);
+  assert.ok(events.every(e => e.requests === 1));
 });
 
 test('stop aborts a pending turn, discards its history, and permits another question', { timeout: 10000 }, async t => {
@@ -166,4 +172,166 @@ test('tool errors remain local and overly large outputs are visibly clipped', as
   assert.match(results[1].content, /Truncated/);
   assert.ok(results[1].content.length < 12100);
   assert.ok(events.some(e => e.status === 'error'));
+});
+
+test('native endpoints are explicit and protocol / model / budget must agree', () => {
+  const sample = { model, protocol: 'gemini', endpoint: 'https://example.org/v1beta/models/sample-model:generateContent', apiKey };
+  assert.deepEqual(validateApi(sample), sample);
+  assert.throws(() => validateApi({ ...sample, model: 'other' }), /一致/);
+  for (const protocol of ['anthropic', 'openai', 'unknown', '__proto__']) {
+    assert.throws(() => validateApi({ ...sample, protocol }));
+  }
+  for (const contextBudget of [0, 42, null, '16000', Infinity]) assert.throws(() => validateApi({ ...sample, contextBudget }));
+  for (const query of ['?key=x', '?apiKey=x', '?access_token=x', '?x-goog-api-key=x']) {
+    assert.throws(() => validateApi({ ...sample, endpoint: sample.endpoint + query }));
+  }
+});
+
+test('Anthropic groups parallel results, reports cache usage and does not retain tool or thinking blocks', async t => {
+  const { session, calls, events } = await setup(t, (res, i) => {
+    const content = i === 1 ? [
+      { type: 'tool_use', name: 'read_file', id: 'a', input: { path: 'rate.ts' } },
+      { type: 'tool_use', name: 'read_file', id: 'b', input: { path: 'missing.ts' } },
+    ] : [{ type: 'thinking', thinking: 'hidden thought' }, { type: 'text', text: '完成' }];
+    res.end(JSON.stringify({ content, usage: { input_tokens: 20, output_tokens: 6,
+      cache_creation_input_tokens: 2, cache_read_input_tokens: 3 } }));
+  }, 'off', { protocol: 'anthropic' });
+  assert.equal((await session.send('问')).text, '完成');
+  await session.send('问二');
+  assert.ok(calls.every(c => c.anthropic && !c.gemini && !c.authorized && c.version === '2023-06-01' && c.path === '/v1/messages'));
+  const { messages, tools, system, max_tokens } = calls[1].payload;
+  assert.ok(max_tokens > 0 && system && tools[0].input_schema.properties.startLine);
+  assert.deepEqual(messages.map(m => m.role), ['user', 'assistant', 'user']);
+  assert.deepEqual(messages[2].content.map(b => b.tool_use_id), ['a', 'b']);
+  assert.match(messages[2].content[0].content, /rate = 101/);
+  assert.equal(messages[2].content[1].is_error, true);
+  assert.doesNotMatch(JSON.stringify(calls[2].payload.messages), /tool_use|hidden thought|rate =/);
+  assert.deepEqual(events.find(e => e.type === 'usage'), { type: 'usage', input: 25, output: 6, cached: 3 });
+});
+
+test('Gemini keeps native part signatures local to that turn and pairs optional function IDs', async t => {
+  const { session, calls, events } = await setup(t, (res, i) => {
+    const parts = i === 1 ? [
+      { functionCall: { name: 'read_file', args: { path: 'rate.ts' }, id: 'a' }, thoughtSignature: 'opaque' },
+      { functionCall: { name: 'list_dir', args: {} } },
+    ] : [{ thought: true, text: 'hidden thought' }, { text: '完成' }];
+    res.end(JSON.stringify({ candidates: [{ content: { role: 'model', parts } }],
+      usageMetadata: { promptTokenCount: 26, candidatesTokenCount: 5, thoughtsTokenCount: 2, cachedContentTokenCount: 8 } }));
+  }, 'off', { protocol: 'gemini' });
+  assert.equal((await session.send('问')).text, '完成');
+  await session.send('问二');
+  assert.ok(calls.every(c => c.gemini && !c.anthropic && !c.authorized && c.path === '/v1beta/models/sample-model:generateContent'));
+  const { contents, tools, systemInstruction } = calls[1].payload;
+  assert.ok(tools[0].functionDeclarations[0].parameters.properties.endLine && systemInstruction.parts[0].text);
+  assert.deepEqual(contents.map(m => m.role), ['user', 'model', 'user']);
+  assert.equal(contents[1].parts[0].thoughtSignature, 'opaque');
+  assert.deepEqual(contents[2].parts.map(p => p.functionResponse.id), ['a', undefined]);
+  assert.match(contents[2].parts[0].functionResponse.response.output, /rate = 101/);
+  assert.doesNotMatch(JSON.stringify([calls[2].payload.contents, events]), /opaque|hidden thought|rate =/);
+  assert.deepEqual(events.find(e => e.type === 'usage'), { type: 'usage', input: 26, output: 7, cached: 8 });
+});
+
+test('same-batch calls share one read, later rounds and later turns recheck externally edited files', async t => {
+  const { session, calls, events, cwd } = await setup(t, async (res, i) => {
+    if (i === 1) return reply(res, { tool_calls: [
+      call('a', 'read_file', { path: 'rate.ts', startLine: 1 }),
+      call('b', 'read_file', { startLine: 1, path: 'rate.ts' }),
+    ] });
+    if (i === 2 || i === 4) {
+      await fs.writeFile(path.join(cwd, 'rate.ts'), 'export const rate = ' + (i === 2 ? 102 : 103) + ';');
+      return reply(res, { tool_calls: [call('c', 'read_file', { path: 'rate.ts' })] });
+    }
+    reply(res, { content: 'ok' });
+  });
+  await session.send('repeat');
+  assert.equal(JSON.stringify(calls[1]).match(/rate = 101/g).length, 1);
+  assert.match(JSON.stringify(calls[2]), /rate = 102/);
+  assert.doesNotMatch(JSON.stringify(calls[2]), /rate = 101/);
+  assert.equal(events.find(e => e.type === 'context').deduplicated, 1);
+  assert.equal(events.filter(e => e.source === 'batch_duplicate').length, 1);
+  await session.send('refresh');
+  assert.match(JSON.stringify(calls[4]), /rate = 103/);
+  assert.doesNotMatch(JSON.stringify(calls[4]), /rate = 10[12]/);
+});
+
+test('budget covers serialized requests and drops whole history pairs before pruning earlier tools', async t => {
+  const { session, calls, events, cwd } = await setup(t, (res, i) => {
+    if (i === 3) return reply(res, { tool_calls: [
+      call('r1', 'read_file', { path: 'large.ts' }),
+      call('r2', 'read_file', { path: 'second.ts' }),
+      call('r3', 'read_file', { path: 'large.ts', startLine: 221, endLine: 222 }),
+      call('bad', 'read_file', { path: 'large.ts', startLine: 4, endLine: 2 }),
+    ] });
+    reply(res, { content: 'ok' });
+  }, 'off', { contextBudget: 16000 });
+  const lines = Array.from({ length: 400 }, (_, i) => (i + 1) + ' 价格 ' + '商'.repeat(58) + '\r\n');
+  await fs.writeFile(path.join(cwd, 'large.ts'), lines.join(''));
+  await fs.writeFile(path.join(cwd, 'second.ts'), lines.join(''));
+  await session.send('a'.repeat(5500));
+  await session.send('b'.repeat(5500));
+  await session.send('预算检查');
+  const last = calls.at(-1).payload.messages;
+  assert.deepEqual(last.map(m => m.role), ['system', 'user', 'assistant', 'tool', 'tool', 'tool', 'tool']);
+  assert.match(last[3].content, /Truncated/);
+  const result = JSON.parse(last[4].content);
+  assert.equal(result.endLine, 160);
+  assert.equal(result.nextStartLine, 161);
+  assert.equal(result.byteLength, Buffer.byteLength(result.content));
+  assert.equal(JSON.parse(last[5].content).content, lines.slice(220, 222).join(''));
+  assert.match(last[6].content, /Tool failed/);
+  const stats = events.at(-1);
+  assert.equal(stats.historyDropped, 2);
+  assert.equal(stats.requests, 2);
+  assert.equal(stats.payloadBytes, calls[2].bytes + calls[3].bytes);
+  assert.equal(stats.peakChars, Math.max(calls[2].chars, calls[3].chars));
+  assert.ok(calls.every(c => c.chars <= 16000));
+  assert.ok(stats.trimmedChars > 10000 && stats.toolChars > 9000 && stats.elapsedMs >= 0);
+  await assert.rejects(session.send('\n'.repeat(10000) + 'z'), /预算/);
+  assert.equal(events.at(-1).requests, 0);
+});
+
+test('cropping preserves valid JSON, complete rows and Unicode code points', () => {
+  const { clip } = require('../context.cjs');
+  const unicode = '🏕'.repeat(2000);
+  const data = JSON.parse(clip(JSON.stringify({ content: unicode, startLine: 1, endLine: 1 }), 769));
+  assert.ok(data.partialLine && data.content.length > 0 && data.content.length % 2 === 0);
+  for (const key of ['entries', 'matches']) {
+    const rows = Array.from({ length: 160 }, (_, i) => [i, 'a'.repeat(90)]);
+    const text = clip(JSON.stringify({ columns: ['id', 'path'], [key]: rows }), 1000);
+    const partial = JSON.parse(text);
+    assert.ok(text.length <= 1000 && partial.isTruncated && partial[key].length > 0 && partial[key].length < 160);
+    assert.deepEqual(partial[key], rows.slice(0, partial[key].length));
+  }
+});
+
+test('smart mode passes the task and history options to the real CLI without adding telemetry to requests', async t => {
+  const { session, calls, events } = await setup(t, (res, i) => {
+    if (i === 1) return reply(res, { tool_calls: [call('main', 'read_file', { path: 'main.ts' })] });
+    if (i === 2) return reply(res, { tool_calls: [call('rate', 'read_file', { path: 'rate.ts' })] });
+    reply(res, { content: 'ok' });
+  }, 'smart');
+  await session.send('inspect');
+  assert.match(JSON.stringify(calls[2]), /rate = 101/);
+  assert.doesNotMatch(JSON.stringify(calls), /taskType|prediction|gitHistory|swan_completed_hit/);
+  const hits = events.filter(e => e.status === 'done' && e.source?.startsWith('swan_'));
+  assert.equal(events.at(-1).cacheHits, hits.length);
+  for (const hit of hits) if (hit.prediction) assert.equal(hit.prediction.taskType, 'test');
+});
+
+test('incomplete results and refusals do not contaminate history or trigger tools', async t => {
+  const { session, calls, events } = await setup(t, (res, i) => {
+    if (i <= 2) {
+      const message = i === 1 ? { content: 'partial' } : { tool_calls: [call('a', 'list_dir', {})] };
+      return res.end(JSON.stringify({ choices: [{ message, finish_reason: 'length' }] }));
+    }
+    if (i === 3) return reply(res, { refusal: 'declined' });
+    reply(res, { content: 'ok' });
+  });
+  assert.equal((await session.send('incomplete answer')).text, 'partial');
+  await assert.rejects(session.send('incomplete tool'), /完整/);
+  assert.equal((await session.send('refused')).text, 'declined');
+  await session.send('valid');
+  assert.ok(calls.every(c => c.payload.messages.length === 2));
+  assert.ok(!events.some(e => e.type === 'tool'));
+  assert.ok(events.some(e => e.type === 'notice'));
 });

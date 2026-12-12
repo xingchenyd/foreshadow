@@ -1,32 +1,64 @@
-<p align="center">
-  <img src="./assets/hero-banner.svg" width="100%" alt="foreshadow · Local tool prefetch and shadow workspaces"/>
-</p>
+[English](README.md) · [简体中文](README.zh-CN.md) · [Website](https://xingchenyd.github.io/foreshadow/?lang=en) · [Desktop manual](desktop/README.md) · [CI](https://github.com/xingchenyd/foreshadow/actions/workflows/ci.yml) · [MIT](LICENSE)
 
-[Website](https://xingchenyd.github.io/foreshadow/) · [v1.2.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.2.0) · [English](README.md) · [简体中文](README.zh-CN.md) · [CI](https://github.com/xingchenyd/foreshadow/actions/workflows/ci.yml) · [MIT](LICENSE)
+# Foreshadow
 
-# Foreshadow · read ahead for coding agents
+**Read the next file while your coding agent thinks.**
 
-**[Download Foreshadow Agent 0.2.0 for Windows x64](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.2.0/Foreshadow-Agent-0.2.0-win32-x64.zip)**
+Suppose an agent opens `cart.ts`, which imports `price.ts`. Foreshadow starts reading the price file locally. When the agent asks for it, Foreshadow checks freshness and returns the requested lines. A miss takes the ordinary read path. Prediction needs no extra model call. Unrequested file contents stay local.
 
-Extract the entire unsigned preview and run `Foreshadow Agent.exe`. Use the built-in local demo, your installed Codex CLI session, or a read-only Chat Completions API. The desktop client bundles the MCP tools. Review a write turn file by file and undo eligible text changes before the next turn. [Desktop guide and measurements](desktop/README.md) · [Release and checksum](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.2.0)
+**[Download Agent 0.3.0 for Windows x64](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.0/Foreshadow-Agent-0.3.0-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.0/Foreshadow-Agent-0.3.0-win32-x64.zip.sha256) · [Standalone MCP v1.3.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.3.0)
 
-When the agent reads `orders.ts` through Foreshadow and the file imports `./prices`, a local task can start reading `prices.ts`. If the next call needs lines 10–20, reuse that slice. A wrong guess falls back to an ordinary read. No predicted content is sent to the agent until requested.
+[![Foreshadow Agent showing the file tree, a live two-read Codex task and the source of cart.ts](site/screenshots/workbench.png)](site/screenshots/workbench.png)
 
-**Start with `direct` in v1.2.0.** Keep your existing agent login and model provider. Foreshadow receives only the tool calls routed to this local stdio server. It needs no model key, HTTP listener, endpoint change or prediction model. The host’s native file and shell tools do not pass through it.
+*Live Codex capture · A read of cart.ts primes price.ts. The second read hits the cache. The agent then writes 42 × 3 to total.txt.*
 
-## Connect a client
+## Choose how to use it
 
-Use Node.js 22 or newer.
+| Use case | Start here | What it can do |
+| --- | --- | --- |
+| Try a cache hit offline | Desktop → Local demo | Uses two temporary files, waits for prefetch and makes no model call. |
+| Work in the standalone app | Desktop → Choose project → Codex | Read or opt into workspace writes. Inspect changes and keep encrypted checkpoints. |
+| Use a model API | Desktop → Connection settings | Read-only tools, adjustable budgets, OpenAI-compatible, Anthropic and Gemini protocols. |
+| Keep your existing agent | Local stdio MCP server | Serves only its three read-only tools. Native file operations, shell commands and network traffic stay with the host. |
 
-```bash
-git clone https://github.com/xingchenyd/foreshadow.git
+## Install the desktop app and reproduce the capture
+
+1. Download the ZIP and checksum. Run the PowerShell commands below in the download folder. Compare the digest before extracting the unsigned preview.
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\Foreshadow-Agent-0.3.0-win32-x64.zip
+Get-Content .\Foreshadow-Agent-0.3.0-win32-x64.zip.sha256
+Expand-Archive .\Foreshadow-Agent-0.3.0-win32-x64.zip -DestinationPath .\Foreshadow
+& ".\Foreshadow\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
+```
+
+2. Use the lower-left language switch. Run the local demo from the top bar. The ZIP includes the runtime. The demo needs no login.
+3. For the live task, copy [the cart fixture](examples/northwind-cart) to a separate folder and open it in the app. Sign in with your installed Codex CLI, select Smart and workspace write access, and send the following prompt. This uses your account allowance.
+
+> Use foreshadow read_file to read src/cart.ts and then src/price.ts in separate calls. Write the total as a number alone in a new total.txt file. Explain the calculation in one sentence.
+
+4. Review the new file containing `126`. Save a checkpoint, restart, open the checkpoint in the same project and confirm undo. The new file should disappear. A subsequent external edit blocks undo.
+5. Check the turn statistics. Local read hits and cached model input are counted separately. A model may use native tools or issue the second call before prefetch finishes.
+
+| [File review](site/screenshots/review.png) | [Turn usage](site/screenshots/metrics.png) |
+| --- | --- |
+| ![Actual diff of total.txt](site/screenshots/review.png) | ![Live task usage](site/screenshots/metrics.png) |
+
+[English UI capture (offline demo)](site/screenshots/workbench-en.png) · [Local Git controls](site/screenshots/git.png) · [Website capture](site/screenshots/website.png) · [Full setup, controls and troubleshooting](desktop/README.md)
+
+## Install the standalone MCP server
+
+Use Git and Node.js 22 or newer. Build from the tagged source.
+
+```sh
+git clone --branch v1.3.0 https://github.com/xingchenyd/foreshadow.git
 cd foreshadow
 npm ci
 npm run build
 node dist/cli.js --help
 ```
 
-Add a project-scoped local server in [T3 Code Settings → Tools](https://github.com/pingdotgg/t3code/blob/main/docs/user/tools.md) or register the same command in [Codex](https://developers.openai.com/codex/mcp/). Use absolute paths for both arguments, then start a fresh session. Each process serves one project.
+Add this server in the host’s MCP settings. Substitute both absolute paths. Windows JSON paths can use forward slashes, e.g. `C:/projects/cart`. The host starts one process per project. If started manually, `direct` waits on stdin.
 
 ```json
 {
@@ -35,14 +67,76 @@ Add a project-scoped local server in [T3 Code Settings → Tools](https://github
       "command": "node",
       "args": [
         "/absolute/path/to/foreshadow/dist/cli.js", "direct",
-        "--workspace", "/absolute/path/to/project"
+        "--workspace", "/absolute/path/to/project",
+        "--prefetch", "smart", "--task-type", "auto"
       ]
     }
   }
 }
 ```
 
-The three tools are `read_file`, `list_dir` and `grep_search`. Direct mode uses compact output and balanced read-ahead of at most one source file up to 128 KiB at a time. Append `--prefetch off` for a control. The [six-call replay](docs/DIRECT_MCP.md) predicted three files totaling 101 bytes. Two were reused and one was unused. Both runs returned identical tool text. Tool registration and requested results can still use model context. No account quota or end-to-end speed was measured.
+Alternatively, register the same command in [Codex CLI](https://developers.openai.com/codex/mcp/). In [T3 Code](https://github.com/pingdotgg/t3code/blob/main/docs/user/tools.md), fill in the command and args under project tools. Pick one setup, open a fresh session and ask explicitly for the Foreshadow tools.
+
+```sh
+codex mcp add foreshadow -- node "/absolute/path/to/foreshadow/dist/cli.js" direct --workspace "/absolute/path/to/project" --prefetch smart --task-type auto
+```
+
+Use `list_dir`, `grep_search` and `read_file`. Set `startLine` and `endLine` to request a range. The CLI defaults to `balanced`. Use `--prefetch off` for a control or add `--stats` for diagnostics. No model key or endpoint change is required for the server. [Direct MCP](docs/DIRECT_MCP.md)
+
+## How the next file is chosen
+
+1. **Gather evidence.** Extract relative imports, calls, aliases, source/test pairs and search hits from results already returned to the agent. Build a small session graph without an initial repository crawl.
+2. **Rank by task.** `auto` uses file paths and search clues. Use `debug` for callers, `test` for source/test pairs, `explore` for definitions and `edit` for related implementations. Optional `--git-history` looks at filenames in up to 64 recent local non-merge commits. At least two co-changes are needed to affect ranking. It is off by default.
+3. **Bound the work.** Check at most four paths and prefetch one source file up to 128 KiB at a time. Cap a session at 64 files and 8 MiB. The first hit exposes candidate count, rank, evidence and a heuristic score. Scores express priority, not probability.
+4. **Serve the requested range.** Check freshness on reuse. Project a full read to a narrower range when possible. Repeat cache hits on the same prediction count only once toward successful predictions.
+
+See the [evaluation protocol](docs/PREDICTION.md) and [ranker](src/mcp/prediction.ts). Dynamic imports, shadowed names and unconventional layouts can mislead the heuristics.
+
+## Desktop capabilities
+
+- **Project tools.** Browse a lazy file tree, preview numbered lines and manage local branches in a clean working tree. Run up to two separate projects concurrently. Overlapping roots and folders in the same repository are excluded. Each terminal command requires confirmation and runs with your local permissions.
+- **Recovery.** Resuming a saved task creates a read-only draft. Sending a follow-up starts a new task with limited prior dialogue. Local history is plain text. Review covers eligible text files within size and count limits. Explicitly save an encrypted checkpoint for undo across restarts. Keep important work in version control.
+- **Providers and extensions.** Manage trusted local stdio MCP servers for new Codex tasks. For API mode, supply your own provider key. API settings stay in process memory. The selected provider receives questions, retained conversation and requested tool content.
+- **Context control.** Choose a per-request JSON limit of 16,000, 32,000 or 64,000 UTF-16 code units in API mode. Long reads can continue from a line offset. Matching results are rechecked before retaining a single copy. Codex manages its own context.
+
+## What we measured
+
+### How often does read-ahead help?
+
+Nine fixed routes through this repository contain 24 reads and 15 follow-ups. The replay waits for prefetch at each step. Tool text and result data matched across all 24 reads in each mode.
+
+| Policy | Prefetches | Follow-up hits | Foreground executions |
+| --- | ---: | ---: | ---: |
+| Off | 0 | 0 / 15 | 24 |
+| Balanced | 17 | 5 / 15 | 19 |
+| Smart, auto | 21 | 7 / 15 | 17 |
+| Smart, task specified | 20 | 8 / 15 | 16 |
+
+Following all 75 relative import and export edges in `src` gave **19 / 75** hits for both Balanced and Smart Auto, with 116 and 140 prefetches respectively. Smart did 24 more speculative reads here. The replay measures reuse opportunities along selected paths. It cannot establish wall-clock speedup.
+
+### How does this affect tokens?
+
+Prediction makes no model requests. Registering tools, forwarding structured metadata and delivering requested results can consume context. The [API replay](docs/CONTEXT.md) uses real local read-only tools, mock model responses, prefetch off and a 32,000 UTF-16 unit request limit. It compares cumulative outgoing JSON bytes for identical tool sequences.
+
+| Scenario | Before (B) | After (B) | Reduction |
+| --- | ---: | ---: | ---: |
+| Short file | 4,274 | 4,224 | 1.17% |
+| Four long files | 132,807 | 61,264 | 53.87% |
+| Two repeated reads | 204,730 | 60,959 | 70.22% |
+
+Live models may request omitted lines. The captured Codex turn reported 80,741 input tokens including 73,856 cached, 341 output tokens and 18.9 seconds elapsed. A single observation without a control gives no reliable subscription multiplier. All three API protocols were tested against local fixtures. No paid provider endpoints were exercised in those tests.
+
+After building from source, run the offline suites and replays from the repository root.
+
+```sh
+npm test
+node --test "desktop/test/*.test.cjs"
+node scripts/eval-prediction.mjs --details
+node scripts/eval-context.cjs
+```
+
+<details>
+<summary>Legacy stream results, SDK and shadow workspaces</summary>
 
 ## Optional legacy stream integration
 
@@ -107,3 +201,5 @@ The [shadow engine](src/shadow/) requests filesystem cloning where supported and
   url = {https://github.com/xingchenyd/foreshadow}
 }
 ```
+
+</details>

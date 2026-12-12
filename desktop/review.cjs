@@ -309,16 +309,35 @@ function restore(root, entry, dirs) {
   }
 }
 
-async function beginReview(cwd) {
+async function beginReview(cwd, saved = null) {
   const root = path.resolve(cwd);
   const info = await fsp.lstat(root, statOptions);
   if (!info.isDirectory() || info.isSymbolicLink() || path.relative(root, await fsp.realpath(root))) {
     throw new Error('文件审查需要实际项目目录。');
   }
   const rootId = identity(info);
-  let before = await scan(root, rootId);
+  if (saved && (saved.root !== root || saved.rootId !== rootId || saved.version !== 1)) {
+    throw new Error('项目目录已被移动或替换，不能加载此检查点。');
+  }
+  let before = saved ? null : await scan(root, rootId);
   let dirs, finishing, note = '正在比较本轮工作区文件。';
-  const entries = new Map();
+  const entries = saved?.entries || new Map();
+  if (saved) {
+    dirs = saved.dirs;
+    note = saved.note;
+    finishing = Promise.resolve();
+    for (const entry of entries.values()) {
+      child(root,entry.path);
+      if (entry.status !== 'pending' || !entry.canUndo) continue;
+      try {
+        verifyParents(root,entry.path,dirs);
+        if (!matches(child(root,entry.path),entry.after)) throw new Error(CHANGED);
+      } catch {
+        entry.canUndo = false;
+        entry.reason = CHANGED;
+      }
+    }
+  }
   const state = () => ({
     files: [...entries.values()].map(({ before, after, ...view }) => ({ ...view })),
     note,
@@ -360,13 +379,18 @@ async function beginReview(cwd) {
       (before.limited || after.limited ? '已达到扫描上限（1,500 个候选、12 MiB 或 16,000 个条目），覆盖不完整。' : '') +
       (omitted ? '有 ' + omitted + ' 项因基线不明或数量上限未展示。' : '') +
       (budget <= 0 ? '部分差异省略。' : '') +
-      '包含同一时间其他程序的编辑。撤销仅对本轮有效。';
+      '可能包含其他程序同期的编辑。需要跨轮审查时，请先保存检查点。';
     before = null;
     return state();
   }
 
   return {
     state,
+    // Only the main process can access backups. The renderer gets state() instead.
+    checkpoint() {
+      if (!finishing || before || !dirs) throw new Error('本轮尚未完成。');
+      return {version:1,root,rootId,entries,dirs,note};
+    },
     finish() {
       if (!finishing) finishing = compare();
       return finishing.then(state);

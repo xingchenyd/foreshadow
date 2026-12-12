@@ -10,7 +10,7 @@ const readline = require('node:readline');
 const TOOLS = ['read_file', 'list_dir', 'grep_search'];
 const SOURCES = ['direct_execution', 'swan_completed_hit', 'swan_inflight_coalesced'];
 const NOTICE = '当前会话不批准额外权限，Codex 的请求已拒绝。';
-const HINT = 'Prefer the foreshadow MCP tools read_file, list_dir and grep_search for inspecting project files. Follow the user’s instructions and project rules.';
+const HINT = 'Prefer the foreshadow MCP tools read_file, list_dir and grep_search for inspecting project files. Use narrow line ranges for large files and reuse prior results when unchanged. Follow the user’s instructions and project rules.';
 const validCount = n => Number.isSafeInteger(n) && n >= 0;
 
 // Probe the official Windows sandbox on an empty directory. Managed policy
@@ -127,13 +127,14 @@ class CodexSession {
     }
   }
 
-  async start({ cwd, model = '', mode = 'read-only', prefetch = 'balanced' }) {
+  async start({ cwd, model = '', mode = 'read-only', prefetch = 'balanced', taskType = 'auto', gitHistory = false, servers = [] }) {
     if (!this.ready || this.closed) throw new Error('请先登录并连接 Codex。');
     if (this.starting || this.active) throw new Error('当前会话仍在运行。');
     if (typeof cwd !== 'string' || !path.isAbsolute(cwd) || !fs.statSync(cwd, { throwIfNoEntry: false })?.isDirectory()) {
       throw new Error('请选择有效的项目目录。');
     }
-    if (!['read-only', 'workspace-write'].includes(mode) || !['balanced', 'off'].includes(prefetch) ||
+    if (!['read-only', 'workspace-write'].includes(mode) || !['balanced','off','smart'].includes(prefetch) ||
+        !['auto','debug','test','explore','edit'].includes(taskType) ||
         typeof model !== 'string') throw new Error('无效的会话设置。');
     this.starting = true;
     let id;
@@ -149,15 +150,19 @@ class CodexSession {
         this.threadId = null;
         await this._rpc('thread/unsubscribe', { threadId: previous });
       }
+      const extras = Object.fromEntries(servers.filter(s => s.enabled).map(s => [s.name, {
+        command:s.command, args:s.args, enabled:true, required:false, startup_timeout_sec:12
+      }]));
       const result = await this._rpc('thread/start', {
         cwd, ephemeral: true, sandbox: mode, approvalPolicy: 'never',
         ...(model.trim() ? { model: model.trim() } : {}),
         developerInstructions: HINT,
         // This client only needs local project tools. Limit pre-approval to the
         // three read-only operations of the bundled direct server in this thread.
-        config: { features: { apps: false, plugins: false }, mcp_servers: { foreshadow: {
+        config: { features: { apps: false, plugins: false }, mcp_servers: { ...extras, foreshadow: {
           command: this.nodePath,
-          args: [this.cliPath, 'direct', '--workspace', cwd, '--prefetch', prefetch],
+          args: [this.cliPath, 'direct', '--workspace', cwd, '--prefetch', prefetch,
+            ...(prefetch === 'smart' ? ['--task-type',taskType,...(gitHistory ? ['--git-history'] : [])] : [])],
           env: this.nodeEnv, enabled: true, required: true, startup_timeout_sec: 20,
           enabled_tools: [...TOOLS],
           tools: Object.fromEntries(TOOLS.map(name => [name, { approval_mode: 'approve' }])),
@@ -325,6 +330,7 @@ class CodexSession {
       event.detail = visiblePath(this.cwd, item.arguments?.path);
       const meta = item.result?.structuredContent;
       if (SOURCES.includes(meta?.source)) event.source = meta.source;
+      if (meta?.prediction) event.prediction = meta.prediction;
       if (Number.isFinite(meta?.waitMs) && meta.waitMs >= 0) event.waitMs = meta.waitMs;
     } else if (item.type === 'commandExecution') {
       event.name = 'command';

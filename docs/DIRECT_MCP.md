@@ -28,15 +28,28 @@ The process waits for JSON-RPC messages on stdin and exits on EOF. Normally the 
 
 This is one server entry. Use the host's own configuration location and wrapper. When using a frontend such as T3 Code, the selected agent or provider must actually support launching and calling that server. A working model login by itself does not prove that the MCP tools are available. Check tool discovery for `read_file`, `list_dir` and `grep_search`. Ask the agent to use these tools for a code-reading task. Its own built-in reads do not enter this session.
 
-The direct profile always uses these three read-only tools and compact text. It accepts `--prefetch balanced` by default or `--prefetch off` as a matched control. It rejects verification commands and upstream options. If you omit `--workspace`, it uses the host process's working directory. Prefer a specific project root. A model can still receive the contents of files explicitly read through the tools. Keep private material outside the selected project when appropriate.
+The direct profile always uses these three read-only tools and compact text. It defaults to `--prefetch balanced`. Select `--prefetch smart` for task-aware ranking, or `--prefetch off` as a matched control. It rejects verification commands and upstream options. If you omit `--workspace`, it uses the host process's working directory. Prefer a specific project root. A model can still receive the contents of files explicitly read through the tools. Keep private material outside the selected project when appropriate.
 
 ## Where the next read comes from
 
-The first request reads from disk. Then Foreshadow can use the result itself.
+The first request reads from disk. Then Foreshadow can use the result itself. The default balanced profile uses the following rules.
 
 * A returned JavaScript or TypeScript fragment may contain a relative import such as `import { rate } from "./rate.js"`. In a TypeScript source file the predictor can try the local `.ts` source if the `.js` file is absent. It also recognizes simple relative re-exports and assigned CommonJS `require` calls. In Python, `from .rates import price` can identify a sibling `rates.py`.
 * A complete search with one to sixteen matches in the same source file can predict a read of that file. An ambiguous or truncated search produces no prediction. Directory listings do not trigger scans.
 * The predictor reads the first 64 lines within the first 8,192 UTF-16 code units of the returned window. It skips lines longer than 512 code units. It does not parse the whole repository, evaluate imports or follow a second import from a guessed file.
+
+### Optional smart ranking
+
+~~~sh
+node dist/cli.js direct --workspace . --prefetch smart --task-type debug --stats
+node dist/cli.js direct --workspace . --prefetch smart --task-type edit --git-history
+~~~
+
+Smart adds a bounded, session-local graph of observed relative imports and calls. It ranks test/source pairs, sibling dependencies and search matches. Directory listings can confirm candidate names without triggering another scan. Task choices are **auto** (default), **debug**, **test**, **explore** and **edit**. No task prompt or model output is required. The optional Git flag allows one local name-only history query in ordinary repository roots. Both task and history options have no effect outside smart mode. See [ranking signals, limits and replay results](PREDICTION.md).
+
+A smart prediction's first successful reuse adds a path-free *prediction* field to the structured envelope. It includes a heuristic priority score, task, reasons, rank and candidate count. Compact text and the result object stay the same. An MCP host that sends structured metadata to the model may use extra context.
+
+### Shared limits
 
 A prediction checks at most four candidate paths and admits at most one regular source file up to 128 KiB. The session has one active prediction, no queue and a lifetime limit of 64 admitted files, at most 8 MiB of admitted data. It skips hidden paths and common build and dependency directories. These limits apply to background reads. User-requested reads, listings and searches still follow the normal tool semantics. They can be more expensive.
 
@@ -46,7 +59,7 @@ A later request can reuse a fresh cached file or join a read already in flight. 
 
 ```sh
 npm run build:test
-node --test dist-test/tests/direct-mcp.test.js
+node --test dist-test/tests/direct-mcp.test.js dist-test/tests/prediction.test.js
 ```
 
 The [stdio regression](../tests/direct-mcp.test.ts) launches two Node processes with empty environment settings. It replays the same six tool calls through each. The fixture includes a relative TypeScript import, a Python dependency the agent ignores and a search with one target. The test waits for background completion to verify reuse. It does not measure interactive speed.
@@ -61,7 +74,7 @@ The [stdio regression](../tests/direct-mcp.test.ts) launches two Node processes 
 
 All six compact text results and their decoded tool data match the control. The structured MCP envelope still exposes timing and resolution source. A client that also forwards that envelope may consume additional context. Actual results depend on tool selection and task order. These figures establish neither a model speedup nor a subscription savings rate.
 
-For diagnostics, add `--stats` to the server arguments. The default is silent. Opting in writes a JSON line to **stderr** after each attempt and a summary on graceful exit. It does not add an MCP tool or inject diagnostic text into the response. `admittedBytes` totals file sizes at admission, not physical disk traffic. Cache hits include repeated explicit reads as well as successful predictions. Use fresh processes and identical calls to compare against `--prefetch off`. Provider usage and charges remain with your official client and provider.
+For diagnostics, add `--stats` to the server arguments. The default is silent. Opting in writes a JSON line to **stderr** after each attempt and a summary on graceful exit. It does not add an MCP tool or inject diagnostic text into the response. `admittedBytes` totals file sizes at admission, not physical disk traffic. Cache hits include repeated explicit reads as well as successful predictions. In smart mode, `predictionHits` separately counts the first successful reuse of an admitted file. An attempted smart prefetch includes its path-free ranking metadata in diagnostics. Use fresh processes and identical calls to compare against `--prefetch off`. Provider usage and charges remain with your official client and provider.
 
 
 ## Official Codex App Server check

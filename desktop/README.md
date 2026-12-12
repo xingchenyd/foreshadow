@@ -1,63 +1,176 @@
-# Foreshadow Agent
+# Foreshadow Agent 0.3.0
 
-[下载 Windows x64 预览版 0.2.0](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.2.0/Foreshadow-Agent-0.2.0-win32-x64.zip) · [版本与 SHA-256 校验文件](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.2.0) · [独立 MCP 接入](../README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md) · [Windows x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.0/Foreshadow-Agent-0.3.0-win32-x64.zip) · [Release and checksum](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.3.0) · [Standalone MCP](../README.md)
 
-在桌面上选一个项目，向 Codex 提问，观察它读了哪些文件，再决定是否允许它修改项目。预读工具随应用一起启动。已有其他编程客户端的用户，也可以只接入命令行版 MCP。
+Open a local project, ask a coding agent to trace a call, and inspect the files and tools it used. With Codex you can also allow edits, review the resulting changes and save an encrypted checkpoint. The included Foreshadow tools anticipate one small file at a time. You can try them without signing in.
 
-![两个临时文件上的本地预读验证](../assets/agent-demo.png)
+![File tree, two tool reads and a preview of the cart calculation](../site/screenshots/workbench.png)
 
-## 第一次使用
+[Install](#install) · [First task](#first-task) · [Workspace](#workspace) · [Review and checkpoints](#review-and-checkpoints) · [Prefetch](#prefetch) · [Model APIs](#model-apis) · [MCP servers](#mcp-servers) · [Usage](#usage) · [Troubleshooting](#troubleshooting) · [Build](#build)
 
-1. 完整解压 ZIP，打开目录里的 `Foreshadow Agent.exe`。预览包尚未签名。可在 PowerShell 用 `Get-FileHash .\Foreshadow-Agent-0.2.0-win32-x64.zip` 对照发布页的 SHA-256。请保留同目录的 DLL、`resources` 和 `locales`。
-2. 点右上角「本地验证」。应用会新建一个临时项目，读取引用了 `price.ts` 的 `cart.ts`，等预读完成后再读 `price.ts`。展开工具行可查看来源和等待时间。演示结束会清理两个临时文件，不发起模型推理。
-3. 使用官方 Codex 时，先在本机官方客户端登录。左下角显示连接结果和 CLI 版本。检测失败可点击重新检测，或者将环境变量 `FORESHADOW_CODEX_PATH` 指向官方 `codex.exe` 的绝对路径后重启。桌面包自带运行工具所需的 Node 环境，不含 Codex 本体。
-4. 按 `Ctrl+O` 选择项目，保留「只读」。可以先问「请用 foreshadow 的 list_dir 和 read_file 找到项目入口，说明怎么启动，并列出引用的文件」。按 Enter 发送，Shift+Enter 换行，Esc 停止。右上角的统计显示本轮模型用量和当前记录中带来源的工具调用。
-5. 若要让 Codex 编辑文件，用 `Ctrl+N` 新建任务，确认项目目录后切换到「允许写入项目」。这会允许 Codex 在沙箱内直接修改文件和运行命令。停止任务不会撤销已完成的修改。建议在 Git 项目中检查 diff 后再保留。
+## Install
 
-## 审查和撤销本轮改动
+1. Download the Windows x64 ZIP. This preview is unsigned. In PowerShell, run the following command from your downloads directory and compare the full hash with the release checksum. If they differ, discard the archive and download it again.
+2. Extract the **whole** archive to a new folder. Keep the DLLs, `resources` and `locales` beside `Foreshadow Agent.exe`. Launch the EXE from the extracted folder. No separate Node installation is needed for the packaged app.
+3. The interface starts in Simplified Chinese. Select **EN** next to **检查点** in the lower left. Select **中文** to switch back. The app remembers the setting locally. Some backend messages may stay in Chinese. Your prompts, project files and model responses keep their original language.
+4. Try **Local demo** in the upper right. In a narrow layout, look for the circular play icon.
 
-选择「允许写入项目」后，Codex 的修改会直接写入项目。任务结束、出错或中止后，点击「审查改动」展开每个文件的红绿行差异。选择「保留改动」会结束该文件的审查。选择「撤销改动」并确认后，应用尝试恢复本轮开始前的文件内容。新增文件会移除，已删除文件会尝试恢复。原有未提交的修改会保留，Git 暂存区不会被重置。
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.3.0-win32-x64.zip
+```
 
-![使用购物车示例项目审查工作区文件](../site/review.png)
+The demo creates a temporary `cart.ts` that imports `price.ts`. It reads the cart, waits for local prefetch to finish, then requests the price. Expand each tool row to see the source and wait time. The fixture cleans up its two files and makes no model inference request. Waiting deliberately demonstrates reuse and cannot measure interactive speed.
 
-- 比较的是这段时间内的工作区内容，也可能包含其他编辑器同时写入的内容。请先看差异，再决定是否撤销。如果任务结束后文件已变化，应用会停止该文件的撤销，避免覆盖后续修改。
-- 比较范围为 Git 跟踪文件和未忽略的新文件，或非 Git 项目下的小型 UTF-8 文本。会跳过依赖目录、链接、二进制、疑似凭据和大文件。这些过滤条件无法识别所有敏感内容。
-- 单个文件最多 256 KiB，每次扫描最多 1,500 个候选文件、16,000 个目录条目和 12 MiB 内容，最多显示 128 个变化。超大差异可能合并显示，行数与 Git 统计可能不同。请另用 Git 检查遗漏项、目录重命名和权限变化。
-- 文件快照和差异不写入会话历史。启动下一轮任务或本地验证、删除该任务、退出应用都会清空审查快照。撤销使用同目录临时文件进行恢复，如果文件系统不支持安全恢复，界面会提示手动检查。
-
-## 三种路径
-
-| 选择 | 模型与数据 | 能力 |
+| Route | What you need | What it can do |
 | --- | --- | --- |
-| 官方 Codex | 由本机 [Codex App Server](https://developers.openai.com/codex/app-server/) 维护登录和请求，应用使用标准速度档 | 选择账号可用模型、流式回复、连续追问、只读或项目写入 |
-| 其他模型 API | 自行提供完整的 Chat Completions 地址、模型名和密钥。请求直接发给所选服务商 | 支持工具调用的模型可以查阅项目，每轮至多 6 次只读调用。完成后显示回答 |
-| 本地验证 | 仅临时示例和本机 MCP 处理程序 | 不需要账号或模型，验证缓存能否复用 |
+| Official Codex | Local official Codex installation and a working sign-in | Stream replies, follow up, inspect files, optionally edit the project |
+| Model API | A compatible model, complete endpoint and provider credentials when required | Read files with three built-in tools, then return a non-streamed response |
+| Local demo | Only the extracted application | Check prefetch on a controlled pair of temporary files |
 
-在新任务中点击左下角连接设置，或打开模型选择器，配置其他模型。地址示例为 `https://example.com/v1/chat/completions`。远程服务需要 HTTPS 和 Bearer Key。本机 `localhost` 或 `127.0.0.1` 可用 HTTP，允许空密钥。密钥只保存在本次进程内。提示词、对话上下文和模型实际请求的工具结果可能发送给对应服务商，请选择允许交给该服务商处理的项目。兼容 API 每条提问最多 12,000 字符，每条工具结果最多 12,000 字符，超出时提示截断。追问保留最近至多 6 组已完成问答，序列化长度上限 24,000 字符。
+If another client already handles your model sessions, [register the direct stdio MCP server](../docs/DIRECT_MCP.md) there. The desktop app is a separate client. Neither setup requires a model reverse proxy.
 
-## 预读和用量
+## First task
 
-应用把三个只读操作 `read_file`、`list_dir`、`grep_search` 注册到当前会话。预读在本机根据已读文件的依赖关系进行，不增加预测模型请求。只有下一次请求命中时才可能省去等待。Codex 自带工具、Shell 命令和其他 MCP 不经过这套缓存。打开「预读」不会改变模型解码速度。
+1. Sign in with your official Codex installation. The bottom-left connection button shows the detected account type and version. Use **Models → Check again** after signing in. The package includes the local tool runtime but does not bundle Codex.
+2. Press **Ctrl+O** and select the project root. Use a small, trusted project first. Select **Codex default** or an available model, keep **Read only** and leave **Smart prefetch** on.
+3. Try this prompt. The quick suggestions fill the input for editing. They do not submit a request.
 
-一组 Windows x64 开发验证使用官方 Codex CLI 0.177.1、相同模型、两个新会话和同一句问题，明确要求按顺序各读取一次 `cart.ts` 和 `price.ts`。两次都回答 126。下表为该轮所有模型请求累计的 Token，缓存输入已经包含在输入总量中。
+> Use Foreshadow's list_dir to find the entry point. Read just its first 60 lines with read_file. Follow one relative import and explain the data flow with paths and line numbers. Leave the files untouched.
 
-| 本地预读 | 第一次读取 | 第二次读取 | 总输入 | 其中缓存输入 | 输出 |
-| --- | --- | --- | ---: | ---: | ---: |
-| 开 | 普通 | 命中 | 62,713 | 46,720 | 143 |
-| 关 | 普通 | 普通 | 62,893 | 46,848 | 210 |
+4. Expand a tool row for details. Open **Files** and select a path to inspect the source yourself. Where a prediction is available, the row includes its score, rank and supporting clues. The usage button appears when the app has measurements.
+5. Ask a follow-up in the same conversation. Start a **New task** to change the model, permissions or prefetch strategy.
 
-本次输入加输出分别为 62,856 和 63,103。这里包括宿主上下文、工具定义及多次推理请求，不能把这些数字都归到两个文件上。两次回答措辞和缓存状态不同。每种设置只有一次观测，无法据此推断稳定的速度、费用或订阅额度倍数。模型输入缓存和本地文件缓存是两套独立机制。
+The app communicates with the local Codex App Server over stdio. Official Codex handles authentication and model traffic. Foreshadow requests the default service tier, uses per-thread settings and does not rewrite your global Codex configuration. Your existing Codex settings and tools can still matter. New tasks default to read-only access.
 
-## 权限和历史
+### Keyboard controls
 
-- 只读是默认值。仅对随包提供的三个只读工具设置当前线程的调用许可。文件写入由官方 Codex 沙箱执行，额外权限申请会被拒绝。官方 CLI 仍可使用自己的配置和工具。Foreshadow 的目录约束仅适用于自己的工具。
-- 应用通过标准输入输出连接官方进程和本地 MCP，不读取登录令牌，不修改全局 Codex 配置，不启动模型反向代理。Windows 上先在空目录检查官方 [MXC 沙箱](https://developers.openai.com/codex/windows/) 是否可用。通过时仅在本次进程选择 MXC，否则使用官方默认沙箱。写入前还会核实就绪状态。
-- 本地记录位于 `%APPDATA%\Foreshadow Agent\history.json`，以明文保存所选路径、任务消息、工具摘要和用量，最多 40 项，每项最近 240 条消息。不要在提示中粘贴密钥。侧栏可删除本机记录，删除操作不影响服务商的记录或项目文件。
-- 同一时间运行一个任务。当前模型会话可继续追问，启动另一个任务或重启应用后，原记录可回看。新建任务时重新选择权限。左侧栏可用 `Ctrl+B` 收起。
+| Key | Action |
+| --- | --- |
+| Ctrl+O / Ctrl+N | Choose a project / start a new task |
+| Ctrl+B | Show or hide the sidebar |
+| Ctrl + backtick | Open or close the terminal panel |
+| Enter / Shift+Enter | Submit the task / insert a line break. In the terminal, Enter opens the command confirmation. |
+| Esc | Dismiss the open dialog or side panel first. With neither open, stop the current model task. |
+| Stop button | Interrupt the selected task. The terminal has a separate Stop button. |
 
-## 从源码构建
+## Workspace
 
-在仓库根目录使用 Node.js 22.12+。开发和打包需要下载 Electron，首次下载可能较慢。
+**Parallel tasks.** Start a task in project A. While it runs, choose a different project with Ctrl+O, verify the folder name and send a task in B. The sidebar displays the number of active tasks. Switch between them in **Tasks** to inspect progress or stop one. Switching views leaves the other task running. Up to two model tasks can run at once. A project, a nested directory and another folder under the same repository cannot occupy independent running slots. A terminal command also blocks model work in that project. Exit stops outstanding work.
+
+**History.** A live conversation supports follow-ups. For an archived model conversation, choose **Restore task** to create a separate read-only draft. It retains the original provider and model and copies up to 12 recent user/assistant messages. Restore itself sends nothing. The first follow-up includes an excerpt of up to about 5,000 characters, with role labels, plus your new question. For API history, reconnect the original model and service origin first. The combined API prompt must fit 12,000 characters. If the old model is unavailable, start a fresh task and choose a supported one.
+
+**Files.** Expand folders on demand. The tree shows up to 1,000 eligible entries per directory. Preview displays numbered UTF-8 text up to 256 KiB, with an indication when shortened. Copy the relative path or refresh after edits. The preview skips links, binary data, non-UTF-8 files and selected dependency and sensitive paths. These filters apply to the explorer. Opening a preview does not attach its contents to your next message.
+
+**Git.** Open the branch control in the header to refresh status, view up to 500 changed paths, switch to a local branch or create and switch to a new one. Choose the repository root, finish active work and resolve pending reviews. The working tree and index must be clean. Commit or stash outstanding changes yourself. Check the branch and target before confirming. Switching invalidates the existing model conversation for that project.
+
+![The Git panel showing the current branch and a clean workspace](../site/screenshots/git.png)
+
+**Terminal.** Select a project, open **Terminal**, type a command such as `Get-Location`, and check the directory and command in the confirmation dialog. Only confirming starts it. On Windows, each command starts a new non-interactive Windows PowerShell process with no profile. **This runs under your OS permissions outside the agent sandbox**, including when the model is read-only. Each invocation starts in the selected directory. Variables and directory changes do not carry over. One command can run across the app at a time. Input is limited to 4,096 characters, output to the most recent 65,536 characters and execution to ten minutes. Use **Stop** in the originating project's Terminal to interrupt it. A stopped command can leave modifications behind. Terminal edits are outside the agent's automatic review workflow.
+
+## Review and checkpoints
+
+Choose **New task → Allow edits** for a Codex task only after confirming the project. This grants sandboxed project writes and command execution. **Edits reach disk immediately.** Stopping the task does not reverse them. On Windows, the app probes the official MXC sandbox in a temporary directory and otherwise uses the official default. It checks readiness before a write session. Additional permission requests are declined.
+
+1. After completion, interruption or failure, select **Review**. Expand each file to inspect old and new line numbers, removals and additions. The comparison covers the working directory during this turn, including edits by other programs.
+2. **Keep** leaves the file in place and ends its undo option. **Undo** asks for confirmation, then attempts to restore the pre-turn content. An eligible new file is removed, a changed file reverts to its earlier contents and a deleted file can be restored. Pre-existing uncommitted contents form the baseline. The Git index is left alone.
+3. If you need more time, use **Save checkpoint** while at least one item is pending. The app saves an encrypted local snapshot, including encrypted metadata. It requires the operating system's encryption service. There is a limit of **20 checkpoints across all projects**.
+4. Return to the same project, open **Checkpoints** and select the record. Loading a checkpoint displays its diff without touching project files. Resolve each item there. Decisions update the saved checkpoint. Delete old checkpoints separately when no longer needed.
+
+![Reviewing a newly created total.txt with the value 126](../site/screenshots/review.png)
+
+An unsaved snapshot is temporary. Running the next turn or demo in that slot, replacing the review with a checkpoint, deleting the originating record or exiting can discard it. Opening another history item by itself leaves the review available. Save any pending review before moving on.
+
+Review covers eligible tracked and non-ignored new files in a Git project, or eligible UTF-8 text in a local folder. Each scan is bounded by 256 KiB per file, 1,500 candidate files, 16,000 directory entries and 12 MiB of content. Up to 128 changes are listed. Previews may be shortened or represented as larger replacements. Dependencies, suspected credentials, links, binary files and files with an uncertain baseline may be skipped. Review the actual Git diff as well, especially for renames, permissions and omitted files.
+
+Later file edits, replacement, a changed directory identity or unsupported filesystem operations can block undo. Keep the newer file, compare it manually and recover from your own version history as needed. A checkpoint is scoped to its project and device. Keep independent backups of important work.
+
+## Prefetch
+
+Open the arrow next to the prefetch switch **before sending the first message**. The switch quickly turns prediction off and back on. The three built-in operations are `read_file`, `list_dir` and `grep_search`. Only calls through Foreshadow supply clues. Codex's own tools, terminal commands and unrelated MCP servers bypass this cache.
+
+| Setting | When to choose it |
+| --- | --- |
+| Smart prefetch | Desktop default. Rank dependencies, callers, definitions and source/test pairs. |
+| Balanced | Prefer simple relative imports and searches pointing to one source file. |
+| Off | Disable speculation while retaining ordinary on-demand caching. Useful as a control. |
+
+Smart mode uses **Automatic** by default. It infers the task from returned paths and search clues. Choose **Explore project** to follow dependencies, **Debug** to favor call sites, **Write tests** for source/test pairs, or **Edit code** for related implementation files. Choosing a prediction task never grants write permission.
+
+Optional **local Git history** is off by default. When enabled for a root with a regular `.git` directory, one bounded local query examines filenames in up to 64 recent non-merge commits. Files must appear together at least twice. No author, commit message or diff is requested. If Git is unavailable or the repository uses a `.git` file, other clues still work.
+
+A score of 88/100 indicates relative rank, not an 88% probability. Up to four candidate paths can be checked. Only one background read can be active, with no queue or recursive predictions. Each tool session admits at most 64 source files, each up to 128 KiB and at most 8 MiB altogether. The predictor adds local CPU and disk work but issues **zero model requests for prediction**. A wrong guess can still waste work.
+
+In the [controlled prediction replay](../docs/PREDICTION.md), nine routes through this repository produced 15 follow-up reads. Off, balanced, smart automatic and smart with an explicit task reused 0, 5, 7 and 8 files respectively. When all 75 static import edges were weighted equally, balanced and smart automatic both hit 19. The replay waits for prefetch completion. These counts cannot predict end-to-end speed.
+
+## Model APIs
+
+Choose **New task**, open the connection button at bottom left, then **Models → Other model APIs**. Select the protocol, request limit and a tool-capable model. Enter the entire endpoint and the provider's own key, then select **Use this API**. API tasks are read-only. The app sends non-streaming requests directly to that endpoint. It neither appends a path nor follows redirects.
+
+| Protocol | Complete example endpoint |
+| --- | --- |
+| OpenAI-compatible | `https://api.openai.com/v1/chat/completions` |
+| Anthropic | `https://api.anthropic.com/v1/messages` |
+| Gemini | `https://generativelanguage.googleapis.com/v1beta/models/MODEL_ID:generateContent` |
+
+Replace `MODEL_ID` with the exact Gemini model name you enter. HTTPS and a key are required except on `localhost` and `127.0.0.1`, where HTTP and an empty key are allowed. Never put a key in the URL. API credentials stay in application memory. Your prompt, retained history and requested tool results can reach the selected provider. Use a project you are allowed to share.
+
+### Request budget
+
+- Choose **16,000**, **32,000** (default) or **64,000** UTF-16 code units per serialized JSON request, including tool schemas, escaping and protocol fields. This limit applies to API mode. It is independent of the Codex context window and of subscription quotas.
+- A question can contain up to 12,000 units. A turn can involve multiple model requests and at most six read-only tool calls. A result is capped at 12,000 units and file excerpts at 160 lines. Ask for a specific path and inclusive, one-based line range if a result is truncated.
+- Identical calls in one batch share an execution. Later repetitions can restart the tool process to verify fresh contents, losing its warm cache. Duplicate or superseded bodies are replaced with short notices while retaining call/response pairing.
+- Follow-ups keep up to six completed exchanges within 24,000 serialized units. When the request is too large, the oldest complete exchanges are removed before older tool results are shortened. If the required fields and prompt still do not fit, the request fails locally.
+
+In a [fixed API replay](../docs/CONTEXT.md) with prediction disabled, six reads including two repeats produced 60,959 cumulative request bytes at the default budget versus 204,730 under the previous rules. That 70.22% reduction is specific to serialized bodies for a fixed tool plan. A real model may ask for additional ranges. It does not establish token, fee or time savings.
+
+## MCP servers
+
+The built-in Foreshadow server is configured for the three local read-only operations. To add a separate stdio server, open **Connections and tools → MCP tools**. Supply its name, absolute Windows executable path and one argument per line. Save disabled if you only want to prepare a configuration. Enable explicitly and confirm the executable and arguments before starting a **new Codex session**. Existing sessions and API mode do not acquire new plugins.
+
+Up to 12 custom servers can be stored. Names start with an ASCII letter and allow letters, digits, `_` and `-`, up to 48 characters. The names `foreshadow`, `constructor` and `prototype` are reserved. Use a local drive path ending in `.exe` and at most 32 arguments of up to 2,048 characters each. Click a saved row to edit or its trash icon to remove it. These programs can run local code under your account. Only enable trusted programs. **Never store credentials in arguments.**
+
+## Usage
+
+Select the usage or cache button in the header. Tool counters cover calls with a reported source in the visible record. **Completed cache hits** include repeated explicit reads and prefetched files. **In-flight reads reused** joined work already running. **Direct execution** ran on demand. The model's cached input is a separate measurement.
+
+![One measured turn with one completed hit across two tool calls](../site/screenshots/metrics.png)
+
+The screenshot shows a single 18.9-second turn with 80,741 input tokens, including 73,856 cached tokens, and 341 output tokens. The reported input plus output is **81,082**. Do not add cached input again. One tool hit out of two does not imply 50% lower model cost. Missing counters appear as unavailable. API statistics also report request attempts, cumulative UTF-8 bytes, peak request length, discarded exchanges, trimmed characters and duplicate results. These use different units.
+
+**Historical observation from the earlier desktop preview.** A Windows x64 test with Codex CLI 0.177.1 used the same model and question in two fresh sessions. Both read `cart.ts` and `price.ts` in sequence and answered 126. There was one observation per setting.
+
+| Prefetch | Second read | Input | Cached subset | Output | Input + output |
+| --- | --- | ---: | ---: | ---: | ---: |
+| On | Hit | 62,713 | 46,720 | 143 | 62,856 |
+| Off | Direct | 62,893 | 46,848 | 210 | 63,103 |
+
+Those counts include host context, tools and the turn's multiple model requests. Response lengths and cache states differed. This historical pair is separate from the 0.3.0 screenshot. Neither establishes a stable speed, cost or quota multiplier. Consult your provider's actual usage for billing.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Codex disconnected | Install and sign in with official Codex. The app checks `FORESHADOW_CODEX_PATH` first, then PATH and the Windows Store installation. Correct an invalid override and relaunch. |
+| Write session refused | Check official Codex sandbox readiness, workplace policy and folder permissions. Use read-only until available. |
+| No prefetch hits | Expand tool rows. Built-in shell reads do not trigger Foreshadow. Try Local demo or explicitly request `foreshadow.read_file` for two related files. |
+| Branch switch blocked | Select the Git root, check for staged, modified or untracked files, and finish pending reviews, tasks and terminal commands. Saving a checkpoint does not resolve a pending review. |
+| API error or rejected history | Check the full path, model ID, key, service origin and tool support. Shorten the prompt or change the request budget in a new task. |
+| Checkpoint missing | Select the original project directory under the same local account. Check that OS encryption is available and the 20-record limit has not been reached. |
+
+For a process-local Codex override, close the running app, substitute the actual CLI location and run from the extracted folder.
+
+```powershell
+$env:FORESHADOW_CODEX_PATH = 'C:\path\to\codex.exe'
+& '.\Foreshadow Agent.exe'
+```
+
+### Local data
+
+Under `%APPDATA%\Foreshadow Agent\` on Windows, `history.json` stores project paths, messages, tool summaries and usage **in plaintext**. It retains up to 40 tasks and the latest 240 messages per task. `servers.json` contains plaintext plugin configuration. `checkpoints\*.point` holds separate encrypted snapshots. Deleting a task removes the local record and can invalidate its unsaved review. It does not delete project files, saved checkpoints or provider-side records. Keep secrets out of prompts and arguments.
+
+## Build
+
+From the repository root, use Node.js **22.12 or later** and npm. The first desktop installation needs the Electron runtime download. The source build uses the versions pinned in the lockfiles.
 
 ```powershell
 npm ci
@@ -66,15 +179,14 @@ npm --prefix desktop ci
 node desktop/node_modules/electron/install.js
 npm --prefix desktop test
 npm --prefix desktop start
+```
+
+After closing the application, run the optional evaluations and Windows packaging command from the same root.
+
+```powershell
+node scripts/eval-prediction.mjs
+node scripts/eval-context.cjs
 npm --prefix desktop run package:win
 ```
 
-输出目录为 `desktop/dist/Foreshadow Agent-win32-x64`。打包脚本只复制运行时代码、界面、许可证和编译产物。独立 CLI 的安装方式保持不变。
-
-## English quick start
-
-After a write turn, choose 审查改动 to review file changes. Edits have already reached disk. Keep or undo each eligible change before starting the next turn or exiting. The in-memory snapshots include concurrent changes made by other programs. A later edit blocks automatic undo. Review coverage is limited to small UTF-8 text files, with a 256 KiB per-file cap and a 12 MiB scan budget.
-
-Extract the entire unsigned Windows x64 preview and launch `Foreshadow Agent.exe`. The Chinese UI offers a local demo (本地验证), a project picker (Ctrl+O), and a new task button (Ctrl+N). The installed official Codex client manages authentication. Read-only mode is the default. Switching to 允许写入项目 authorizes sandboxed project edits. Esc stops a running task without rolling back changes.
-
-Alternatively, configure a Chat Completions endpoint in the lower left. The API mode is read-only. Prompts and requested tool results can go to the configured provider. The key stays in memory. Task history is plaintext on disk. File prefetch avoids some local waits and adds no prediction request. Model token totals and subscriptions depend on the provider and task.
+The packaging command creates `desktop/dist/Foreshadow Agent-win32-x64`. The release ZIP is distributed separately. The desktop version and the [standalone CLI version](../package.json) are independent.

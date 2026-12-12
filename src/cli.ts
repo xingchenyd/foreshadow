@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import * as path from 'node:path';
-import { createDirectMcp } from './mcp/direct.js';
+import { createDirectMcp, type TaskType } from './mcp/direct.js';
+import { taskTypes } from './mcp/prediction.js';
 import { VERSION } from './version.js';
 import {
   formatBenchmarkReport,
@@ -30,7 +31,8 @@ function printHelp(): void {
   console.log(`foreshadow v${VERSION} — Local MCP read-ahead and shadow workspaces
 
 Usage:
-  foreshadow direct --workspace . [--prefetch balanced|off] [--stats]
+  foreshadow direct --workspace . [--prefetch balanced|smart|off] [--stats]
+                    [--task-type auto|debug|test|explore|edit] [--git-history]
   foreshadow serve [--port 8787] [--upstream URL] [--workspace .] [--output compact]
   foreshadow proxy [--port 8787] [--upstream https://api.deepseek.com] [--workspace .]
   foreshadow mcp   [--workspace .] [--verify-cmd "npm test"]
@@ -40,6 +42,9 @@ Usage:
 
 direct uses stdio only. It always exposes three read-only tools with compact
 text and requires no proxy, model endpoint or credentials. --stats uses stderr.
+  --prefetch smart              Rank local call, import, search and test hints
+  --task-type <type>            Smart ranking task (default auto)
+  --git-history                 Opt into one local, name-only Git log in smart mode
 serve shares one cache between the SSE proxy and the stdio MCP server.
   --prefetch balanced|off|full   serve defaults to balanced, proxy and mcp to full
   --output compact|full         MCP text only, defaults to full
@@ -83,9 +88,9 @@ async function main(): Promise<void> {
   if (subcommand === 'direct') {
     for (let i = 1; i < args.length; i++) {
       const flag = args[i].split('=', 1)[0];
-      if (args[i] === '--stats') continue;
-      if (!['--workspace', '--prefetch', '--output', '--tools'].includes(flag)) {
-        throw new Error('direct accepts only --workspace, --prefetch, --stats, --tools read-only and --output compact');
+      if (args[i] === '--stats' || args[i] === '--git-history') continue;
+      if (!['--workspace', '--prefetch', '--output', '--tools', '--task-type'].includes(flag)) {
+        throw new Error('direct accepts only --workspace, --prefetch, --task-type, --git-history, --stats, --tools read-only and --output compact');
       }
       if (!args[i].includes('=')) i++;
     }
@@ -94,12 +99,16 @@ async function main(): Promise<void> {
       throw new Error('direct requires read-only tools and compact output');
     }
     const prefetch = parseFlag(args, '--prefetch', 'balanced');
-    if (prefetch !== 'balanced' && prefetch !== 'off') {
-      throw new Error('direct requires --prefetch balanced or off');
+    if (prefetch !== 'balanced' && prefetch !== 'off' && prefetch !== 'smart') {
+      throw new Error('direct requires --prefetch balanced, smart or off');
     }
+    const taskType = parseFlag(args, '--task-type', 'auto') as TaskType;
+    if (!taskTypes.includes(taskType)) throw new Error('--task-type must be auto, debug, test, explore or edit');
     const session = createDirectMcp({
       workspaceRoot,
       prefetch,
+      taskType,
+      gitHistory: args.includes('--git-history'),
       onStats: args.includes('--stats') ? stats => console.error(JSON.stringify(stats)) : undefined,
     });
     const stdio = session.server.startStdio();

@@ -1,0 +1,203 @@
+'use strict';
+const {test} = require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const {execFileSync}=require('node:child_process');
+const {createCipheriv,createDecipheriv,randomBytes}=require('node:crypto');
+const {Workbench}=require('../workbench.cjs');
+const {validateServer}=require('../storage.cjs');
+
+const ask={text:'first',provider:'codex',mode:'read-only',model:'',prefetch:'smart',taskType:'debug',gitHistory:true};
+const write={...ask,mode:'workspace-write'};
+function fakeVault() {
+  const key=randomBytes(32);
+  return {
+    isEncryptionAvailable:()=>true,
+    encryptString(s) {
+      const iv=randomBytes(12),c=createCipheriv('aes-256-gcm',key,iv);
+      const data=Buffer.concat([c.update(s,'utf8'),c.final()]);
+      return Buffer.concat([iv,c.getAuthTag(),data]);
+    },
+    decryptString(b) {
+      const d=createDecipheriv('aes-256-gcm',key,b.subarray(0,12));
+      d.setAuthTag(b.subarray(12,28));
+      return Buffer.concat([d.update(b.subarray(28)),d.final()]).toString();
+    }
+  };
+}
+async function fixture(t,answer=()=> 'ok') {
+  const tmp=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'fs-wb-')));
+  const a=path.join(tmp,'alpha'),b=path.join(tmp,'beta');
+  fs.mkdirSync(a);fs.mkdirSync(b);
+  const file=path.join(a,'cart.ts');
+  fs.writeFileSync(file,'existing edits\n');
+  const all=[],submitted=[],starts=[],vault=fakeVault();
+  const historyFile=path.join(tmp,'state','history.json');
+  async function boot() {
+    const wb=new Workbench({historyFile,vault,update(){},createCodex(emit) {
+      let settings;
+      return {
+        connect:async()=>({ready:true,auth:'chatgpt',models:[]}),
+        async start(o) { starts.push(o);settings=o;return {model:'sample'}; },
+        async send(prompt) {
+          submitted.push(prompt);
+          const text=await answer(prompt,settings,emit);
+          return {text,status:'completed'};
+        },
+        stop(){},close(){}
+      };
+    }});
+    all.push(wb);
+    await wb.reconnect();
+    return wb;
+  }
+  t.after(async()=>{for(const s of all) await s.close();fs.rmSync(tmp,{recursive:true,force:true,maxRetries:5});});
+  const wb=await boot();
+  await wb.selectProject(a);
+  return {wb,boot,a,b,file,historyFile,submitted,starts,tmp,vault};
+}
+async function run(wb,options=ask) {
+  wb.run(options);
+  await wb.active.pending.done;
+  return wb.getState();
+}
+
+test('encrypted review survives a restart, restores pre-existing edits, stores decisions, and protects newer edits',async t=>{
+  const {wb,boot,a,file,historyFile}=await fixture(t,()=>{
+    fs.writeFileSync(file,'model changed this file\n');
+    fs.writeFileSync(path.join(a,'new.ts'),'code sample\n');
+    return 'success';
+  });
+  const s=await run(wb,write);
+  assert.equal(s.review.files.length,2);
+  wb.saveCheckpoint();
+  const id=wb.getState().checkpointActive;
+  const checkpoint=path.join(path.dirname(historyFile),'checkpoints',id+'.point');
+  const bytes=fs.readFileSync(checkpoint);
+  assert(!bytes.includes('model changed'));
+  assert(!bytes.includes('cart.ts'));
+  assert(!fs.readFileSync(historyFile,'utf8').includes('existing edits'));
+  await wb.close();
+  const second=await boot();
+  assert.equal(second.getState().checkpoints[0].count,2);
+  fs.writeFileSync(path.join(a,'new.ts'),'external edits');
+  await second.openCheckpoint(id);
+  const [edit,created]=second.getState().review.files;
+  assert.equal(created.canUndo,false);
+  assert.equal(edit.canUndo,true);
+  await second.resolveChange({id:edit.id,action:'undo'});
+  assert.equal(fs.readFileSync(file,'utf8'),'existing edits\n');
+  assert.equal(fs.readFileSync(path.join(a,'new.ts'),'utf8'),'external edits');
+  await second.openCheckpoint(id);
+  assert.equal(second.getState().review.files[0].status,'undone');
+  second.deleteCheckpoint(id);
+  assert(!fs.existsSync(checkpoint));
+});
+test('checkpoints are project-specific and fail closed when encryption is unavailable',async t=>{
+  const {wb,file,vault,b}=await fixture(t,()=>{fs.writeFileSync(file,'changed');return 'ok';});
+  await run(wb,write);
+  vault.isEncryptionAvailable=()=>false;
+  assert.throws(()=>wb.saveCheckpoint(),/加密/);
+  vault.isEncryptionAvailable=()=>true;
+  wb.saveCheckpoint();
+  const id=wb.getState().checkpointActive;
+  await wb.selectProject(b);
+  assert.deepEqual(wb.getState().checkpoints,[]);
+  await assert.rejects(wb.openCheckpoint(id),/检查点/);
+  assert.throws(()=>wb.deleteCheckpoint(id));
+});
+test('history resumes into a read-only draft, includes a bounded excerpt only on explicit send',async t=>{
+  const {wb,boot,starts,submitted}=await fixture(t,()=> 'reply'.repeat(2400));
+  const s=await run(wb,write);
+  assert.equal(starts[0].taskType,'debug');
+  assert.equal(starts[0].gitHistory,true);
+  await wb.close();
+  const other=await boot();
+  other.openTask(s.activeId);
+  other.resumeTask();
+  assert.equal(submitted.length,1);
+  assert.equal(other.getState().sessions[0].mode,'read-only');
+  assert.equal(other.getState().sessions[0].status,'draft');
+  assert.equal(other.getState().canContinue,true);
+  const second=await run(other,{text:'again'});
+  assert.notEqual(second.activeId,s.activeId);
+  assert.equal(starts[1].gitHistory,false);
+  assert.match(submitted[1],/reply/);
+  assert.ok(submitted[1].length<5300);
+  assert.ok(submitted[1].endsWith('again'));
+  assert.ok(second.elapsedMs>=0);
+});
+test('separate projects run concurrently, reject nested roots and preserve ownership of replies',async t=>{
+  const waiting=new Map();
+  const {wb,a,b}=await fixture(t,(_,settings)=>new Promise(resolve=>waiting.set(settings.cwd,resolve)));
+  const sub=path.join(a,'nested');fs.mkdirSync(sub);
+  wb.run(ask);
+  const first=wb.active.pending;
+  await wb.selectProject(sub);
+  await wb.reconnect();
+  assert.throws(()=>wb.run(ask),/已有任务/);
+  await wb.selectProject(b);
+  wb.run({...ask,text:'second'});
+  const second=wb.active.pending;
+  await new Promise(r=>setImmediate(r));
+  assert.equal(wb.getState().activeCount,2);
+  assert.throws(()=>wb.newTask());
+  wb.openTask(first.task.id);
+  assert.equal(wb.getState().cwd,a);
+  waiting.get(b)('only beta');
+  await second.done;
+  assert(!wb.getState().messages.some(m=>m.text==='only beta'));
+  waiting.get(a)('only alpha');
+  await first.done;
+  assert.equal(wb.getState().messages.at(-1).text,'only alpha');
+  wb.openTask(second.task.id);
+  assert.equal(wb.getState().messages.at(-1).text,'only beta');
+});
+test('file tree, capped UTF-8 preview and protected paths',async t=>{
+  const {wb,a}=await fixture(t);
+  fs.writeFileSync(path.join(a,'.env'),'hidden');
+  fs.mkdirSync(path.join(a,'src'));
+  fs.writeFileSync(path.join(a,'src','data.ts'),'文'.repeat(90100));
+  assert.deepEqual((await wb.listFiles('')).map(f=>f.name),['src','cart.ts']);
+  const data=await wb.previewFile('src/data.ts');
+  assert.equal(data.truncated,true);
+  assert(!data.content.includes('\uFFFD'));
+  for(const name of ['.env','../other','/etc/test','C:/invalid']) await assert.rejects(wb.previewFile(name));
+  assert.equal(await wb.gitInfo(),null);
+});
+test('branch listing and switching preserve dirty changes and never auto-stash',async t=>{
+  const {wb,a,file}=await fixture(t);
+  const git=(...args)=>execFileSync('git',args,{cwd:a,windowsHide:true,stdio:'pipe'});
+  git('init','-b','main'); git('add','cart.ts');
+  git('-c','user.name=Fixture','-c','user.email=test@example.invalid','commit','-m','fixture');
+  assert.equal((await wb.gitInfo()).branch,'main');
+  assert.equal((await wb.switchBranch({name:'codex/check',create:true})).branch,'codex/check');
+  assert.equal((await wb.switchBranch({name:'main'})).branch,'main');
+  fs.writeFileSync(file,'uncommitted');
+  assert.equal((await wb.gitInfo()).changes[0].path,'cart.ts');
+  await assert.rejects(wb.switchBranch({name:'codex/check'}),/改动/);
+  assert.equal(fs.readFileSync(file,'utf8'),'uncommitted');
+});
+test('manual shell runs in the chosen project and can stop a long command',async t=>{
+  const {wb}=await fixture(t);
+  wb.runCommand('echo FORESHADOW_TEST');
+  await wb.terminal.done;
+  assert.match(wb.getState().terminal.output,/FORESHADOW_TEST/);
+  wb.runCommand(process.platform==='win32'?'Start-Sleep -Seconds 20':'sleep 20');
+  assert.throws(()=>wb.run(ask));
+  await wb.stopCommand();
+  assert.equal(wb.getState().terminal.running,false);
+});
+test('MCP registration persists outside the project and is applied to new sessions only',async t=>{
+  const {wb,boot,starts}=await fixture(t);
+  const server={name:'sample',command:process.execPath,args:['example.js'],enabled:true};
+  for(const bad of [{name:'foreshadow'},{command:'node'},{args:['--api-key']}]) assert.throws(()=>validateServer({...server,...bad}));
+  wb.saveServer(server);
+  const other=await boot();
+  await run(other);
+  assert.deepEqual(starts[0].servers,[server]);
+  other.removeServer('sample');
+  assert.deepEqual(other.getState().servers,[]);
+});

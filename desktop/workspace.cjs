@@ -30,7 +30,7 @@ function shortError(error, secret) {
 }
 
 class Workspace {
-  constructor({ historyFile, runtimeDir, update, createCodex, createApi, validateApi, demo=runDemo }) {
+  constructor({ historyFile, runtimeDir, update, createCodex, createApi, validateApi, demo=runDemo, history, storage }) {
     this.file = historyFile;
     this.runtimeDir = runtimeDir;
     this.update = update;
@@ -38,7 +38,8 @@ class Workspace {
     this.createApi = createApi;
     this.validateApi = validateApi;
     this.runDemo = demo;
-    this.history = loadHistory(historyFile);
+    this.history = history || loadHistory(historyFile);
+    this.storage = storage;
     this.connection = {...disconnected(),checking:true};
     this.api = null;
     this.codex = null;
@@ -59,18 +60,22 @@ class Workspace {
   getState() {
     const t = this.current;
     return {
-      cwd: t?.provider === 'local' ? this.history.cwd : t?.cwd || this.history.cwd,
+      cwd: t?.cwd || this.history.cwd,
       busy: Boolean(this.pending),
       resolving: Boolean(this.resolving),
       reviewPending: this.reviewPending,
       review: t && this.review?.taskId === t.id ? this.review.snapshot.state() : null,
       connection: this.connection,
-      api: {ready:Boolean(this.api), endpoint:this.api?.endpoint || '', model:this.api?.model || ''},
+      api: {ready:Boolean(this.api), endpoint:this.api?.endpoint || '', model:this.api?.model || '',
+        protocol:this.api?.protocol || 'openai',contextBudget:this.api?.contextBudget || 32000},
+      context:t?.context || null,
+      elapsedMs:t?.elapsedMs ?? null,
+      checkpointActive:t && this.review?.taskId === t.id ? this.review.checkpointId || null : null,
       sessions: this.history.tasks.map(({messages,usage,...info}) => info),
       activeId: t?.id || null,
       messages:t?.messages || [],
       usage:t?.usage || null,
-      canContinue:Boolean(t && this.liveId === t.id && t.provider !== 'local')
+      canContinue:Boolean(t && (this.liveId === t.id || t.status === 'draft') && t.provider !== 'local')
     };
   }
 
@@ -133,6 +138,7 @@ class Workspace {
 
   newTask() {
     this.idle();
+    if (this.current?.cwd) this.history.cwd = this.current.cwd;
     this.activeId = null;
     this.notify();
   }
@@ -165,10 +171,31 @@ class Workspace {
     this.notify();
     try {
       await this.resolving;
+      if (review.checkpointId) this.storage.refresh(review.checkpointId,this.current.cwd,review.snapshot);
     } finally {
       this.resolving = null;
       this.notify();
     }
+  }
+
+  resumeTask() {
+    this.idle();
+    const old = this.current;
+    if (!old || old.provider === 'local' || !old.cwd || old.status === 'draft') throw new Error('该记录不能恢复为新任务。');
+    if (old.provider === 'api' && (!this.api || old.model !== this.api.model ||
+        (old.apiOrigin && old.apiOrigin !== new URL(this.api.endpoint).origin))) {
+      throw new Error('请先连接原来的 API 服务和模型。');
+    }
+    const options = { provider:old.provider, cwd:old.cwd, mode:'read-only', prefetch:old.prefetch,
+      model:old.model,taskType:old.taskType||'auto',gitHistory:false,resumedFrom:old.id,apiOrigin:old.apiOrigin };
+    const turns=old.messages.filter(m=>['user','assistant'].includes(m.role)).slice(-12);
+    if (!turns.length) throw new Error('没有可恢复的对话。');
+    const draft=this.makeTask(options,old.title);
+    draft.status='draft';
+    draft.messages=turns.map(({role,text})=>({role,text}));
+    draft.messages.push({role:'notice',text:'从本机记录恢复。下一次发送会附带最近对话节选（最多 6 组、约 5,000 字符），只读执行。'});
+    this.save();
+    this.notify();
   }
 
   async configureApi(config) {
@@ -208,8 +235,11 @@ class Workspace {
       const existing = task.messages.find(m => m.role === 'tool' && m.id === id);
       const info = {role:'tool',id,name:hide(e.name).slice(0,128), detail:hide(e.detail || '').slice(0,350),
         status:e.status,source:e.source,waitMs:e.waitMs};
+      if (e.prediction && Number.isFinite(e.prediction.score)) info.prediction = e.prediction;
       if (existing) Object.assign(existing,info);
       else task.messages.push(info);
+    } else if (e.type === 'context') {
+      task.context = Object.fromEntries(Object.entries(e).filter(([,v])=>Number.isFinite(v)));
     } else if (e.type === 'usage') {
       task.usage ??= {};
       for (const field of ['input','output','cached']) {
@@ -225,7 +255,10 @@ class Workspace {
     const task = { ...options, id:randomUUID(), title:title.replace(/\s+/g,' ').slice(0,62),
       messages:[], updatedAt:Date.now(), status:'running', usage:null };
     this.history.tasks.unshift(task);
-    this.history.tasks.length = Math.min(MAX_TASKS,this.history.tasks.length);
+    if (this.history.tasks.length>MAX_TASKS) {
+      const last=this.history.tasks.findLastIndex(t=>t.status!=='running');
+      if (last>=0) this.history.tasks.splice(last,1);
+    }
     this.activeId = task.id;
     return task;
   }
@@ -233,15 +266,18 @@ class Workspace {
   run(request) {
     this.idle();
     const resume = this.current;
-    if (resume && resume.id !== this.liveId) throw new Error('这是历史记录。请新建任务。');
+    const draft = resume?.status === 'draft';
+    if (resume && !draft && resume.id !== this.liveId) throw new Error('这是历史记录。请新建任务。');
     const { provider, mode, model, prefetch } = resume || request;
+    const {taskType='auto',gitHistory=false}=resume || request;
     const text = typeof request.text === 'string' ? request.text.trim() : '';
     if (!text || text.length > 64000) throw new Error('请输入 1 至 64,000 个字符。');
     if (provider === 'api' && text.length > 12000) throw new Error('兼容 API 每条消息最多 12,000 个字符。');
     if (this.api?.apiKey && text.includes(this.api.apiKey)) throw new Error('消息中包含已配置的 API 密钥，请删除后再发送。');
     const cwd = resume?.cwd || this.history.cwd;
     if (!cwd || !fs.existsSync(cwd) || !fs.statSync(cwd).isDirectory()) throw new Error('请先选择本地项目。');
-    if (!['codex','api'].includes(provider) || !['balanced','off'].includes(prefetch) ||
+    if (!['codex','api'].includes(provider) || !['balanced','off','smart'].includes(prefetch) ||
+        !['auto','test','debug','explore','edit'].includes(taskType) || typeof gitHistory!=='boolean' ||
         !['read-only','workspace-write'].includes(mode)) throw new Error('任务配置不受支持。');
     if (provider === 'codex') {
       if (!this.connection.ready || !this.codex) throw new Error('请先连接官方 Codex。');
@@ -249,10 +285,21 @@ class Workspace {
     } else if (!this.api || mode !== 'read-only') {
       throw new Error('其他模型 API 需要先完成配置，且只支持只读任务。');
     }
-    const options = {cwd,provider,mode,prefetch,model:provider === 'api' ? this.api.model : model || ''};
+    if (draft && provider==='api' && (model!==this.api.model || resume.apiOrigin && resume.apiOrigin!==new URL(this.api.endpoint).origin)) {
+      throw new Error('请重新连接原来的 API 服务和模型。');
+    }
+    const options = {cwd,provider,mode,prefetch,taskType,gitHistory:prefetch==='smart' && gitHistory,
+      apiOrigin:provider==='api'? new URL(this.api.endpoint).origin : undefined,model:provider === 'api' ? this.api.model : model || ''};
     const task = resume || this.makeTask(options, text);
+    let prompt=text;
+    if (draft) {
+      const excerpt=task.messages.filter(m=>['user','assistant'].includes(m.role))
+        .map(m=>m.role+': '+m.text).join('\n').slice(-5000);
+      prompt='Prior conversation excerpt for reference only. Follow the new request.\n'+excerpt+'\n\nNew request:\n'+text;
+      if (provider==='api' && prompt.length>12000) throw new Error('恢复的上下文与本次提问合计超过 12,000 字符。');
+    }
     task.messages.push({role:'user',text});
-    this.begin(task, !resume, text);
+    this.begin(task, !resume || draft, prompt);
   }
 
   demo() {
@@ -268,6 +315,8 @@ class Workspace {
     task.updatedAt = Date.now();
     task.status = 'running';
     task.usage = null;
+    task.elapsedMs = null;
+    task.context = null;
     const job = {key:randomUUID(),task,cancelled:false,streamed:false,signal:new AbortController()};
     this.pending = job;
     this.notify();
@@ -297,7 +346,9 @@ class Workspace {
         const engine = job.engine = task.provider === 'api' ? this.remote : this.codex;
         if (fresh) {
           const {cwd,model,mode,prefetch} = task;
-          const started = await engine.start({cwd,model,mode,prefetch});
+          const extra=prefetch==='smart' ? {taskType:task.taskType || 'auto',gitHistory:!!task.gitHistory} : {};
+          if (task.provider==='codex' && this.storage) extra.servers=this.storage.servers;
+          const started = await engine.start({cwd,model,mode,prefetch,...extra});
           job.signal.signal.throwIfAborted();
           if (started?.model) task.model = started.model;
           this.liveId = task.id;
@@ -334,6 +385,7 @@ class Workspace {
       }
       for (const m of task.messages) if (m.status === 'running') m.status = 'error';
       if (task.messages.length > MAX_MESSAGES) task.messages = task.messages.slice(-MAX_MESSAGES);
+      task.elapsedMs = Math.max(0,Date.now()-task.updatedAt);
       task.updatedAt = Date.now();
       this.pending = null;
       try { this.save(); }

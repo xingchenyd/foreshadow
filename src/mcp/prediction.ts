@@ -1,0 +1,243 @@
+import { posix as path } from 'node:path';
+import type { GrepSearchResult, ListDirResult, ReadFileResult } from '../types.js';
+import { localCoChanges, type CoChanges } from './history.js';
+
+export const taskTypes = ['auto', 'debug', 'test', 'explore', 'edit'] as const;
+export type TaskType = typeof taskTypes[number];
+type Task = Exclude<TaskType, 'auto'>;
+type Reason = 'import' | 'call' | 'test-pair' | 'graph-peer' | 'grep' | 'definition'
+  | 'git-cochange' | 'listed' | 'caller' | 'test-file';
+
+export interface PredictionInfo {
+  taskType: Task;
+  /** Heuristic priority out of 100, not a calibrated probability. */
+  score: number;
+  reasons: Reason[];
+  rank: number;
+  candidates: number;
+}
+
+export interface RankedCandidate extends PredictionInfo {
+  path: string;
+}
+
+export const SOURCE = /\.(?:[cm]?[jt]sx?|py|rs|go|java|cs|c|cc|cpp|h|hpp)$/i;
+export const SKIP_DIR = /^(?:\.|node_modules$|vendor$|dist$|dist-test$|coverage$|build$|__pycache__$|venv$)/i;
+const TEST_NAME = /(?:^|\/)(?:tests?|__tests__|spec)\/|(?:^|\/)test_|(?:[._-](?:test|spec)|Tests?)\.[^.]+$/;
+
+function eligible(file: string): boolean {
+  return file.length <= 512 && SOURCE.test(file) && !/[\\:\x00-\x1f\uFFFD]/.test(file)
+    && file.trim() === file && !file.split('/').some(part => !part || SKIP_DIR.test(part));
+}
+
+interface Edge {
+  targets: string[];
+  callOrder: number;
+  typeOnly: boolean;
+}
+
+function targets(file: string, specifier: string): string[] {
+  const base = path.join(path.dirname(file), specifier);
+  const ts = /\.[cm]?tsx?$/.test(file);
+  const ext = path.extname(base);
+  if (ts && /^\.[cm]?jsx?$/.test(ext)) {
+    const stem = base.slice(0, -ext.length);
+    return [stem + ext.replace('j', 't'), base, stem + '.tsx'];
+  }
+  if (ext) return [base];
+  const suffixes = ts ? ['.ts', '.tsx', '.js', '/index.ts'] : ['.js', '.jsx', '.ts', '/index.js'];
+  return suffixes.map(s => base + s);
+}
+
+/** Shallow lexical edges from the *returned window*. No module evaluation or repository crawl. */
+function edges(result: ReadFileResult): Edge[] {
+  const lines = result.content.slice(0, 8192).split('\n', 64).map(s => s.length <= 512 ? s : '');
+  const js = /\.[cm]?[jt]sx?$/.test(result.path);
+  const calls = new Map<string, number>();
+  for (const line of lines) {
+    if (/^\s*(?:\/\/|#|\/\*|\*)/.test(line)) continue;
+    for (const m of line.matchAll(/\b([A-Za-z_$][\w$]*)(?:\s*\.\s*[\w$]+)?\s*\(/g)) {
+      if (!calls.has(m[1])) calls.set(m[1], calls.size);
+    }
+  }
+  const output: Edge[] = [];
+  const add = (ref: string, binding = '') => {
+    let callOrder = Infinity;
+    for (const part of binding.replace(/[{}]/g, '').split(',')) {
+      const name = part.trim().split(/\s+as\s+|\s*:\s*/).at(-1);
+      if (name) callOrder = Math.min(callOrder, calls.get(name) ?? Infinity);
+    }
+    const files = [...new Set(targets(result.path, ref).filter(eligible))];
+    if (files.length) output.push({ targets: files, callOrder, typeOnly: /^\s*type\s+/.test(binding) });
+  };
+  for (let i = 0; i < lines.length && output.length < 16; i++) {
+    let line = lines[i];
+    if (js) {
+      // Also support the common multiline named-import form, within the same window.
+      if (/^\s*(?:import|export)\s+(?:type\s+)?\{[^}]*$/.test(line)) {
+        for (let j = i + 1; j < Math.min(lines.length, i + 12); j++) {
+          if (/^\s*\}\s+from\s+['"]/.test(lines[j])) {
+            line += ' ' + lines[j];
+            break;
+          }
+          if (!/^[\w\s$,]+$/.test(lines[j])) break;
+          line += ' ' + lines[j];
+        }
+      }
+      line = line.replace(/\s+/g, ' ');
+      const esm = /^\s*(?:import|export)\s+(?:([^'"]*?)\s+from\s+)?['"](\.{1,2}\/[\w./-]{1,240})['"]/.exec(line);
+      const cjs = /^\s*(?:const|let|var)\s+([^=]+?)\s*=\s*require\(\s*['"](\.{1,2}\/[\w./-]{1,240})['"]/.exec(line);
+      const match = esm || cjs;
+      if (match) add(match[2], match[1]);
+    } else if (result.path.endsWith('.py')) {
+      const mod = /^\s*from\s+(\.+)([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s+import\s+(.+)/.exec(line);
+      if (mod) add('../'.repeat(mod[1].length - 1) + mod[2].replaceAll('.', '/') + '.py', mod[3]);
+    } else if (/\.(?:h|c|cc|cpp|hpp)$/.test(result.path)) {
+      const include = /^\s*#\s*include\s+"([\w./-]{1,240})"/.exec(line);
+      if (include) add(include[1]);
+    } else if (result.path.endsWith('.rs')) {
+      const mod = /^\s*(?:pub\s+)?mod\s+(\w+)\s*;/.exec(line);
+      if (mod) add(mod[1] + '.rs');
+    }
+  }
+  // When several functions are invoked, prefer execution order over declaration order.
+  return output.sort((a, b) => a.callOrder === b.callOrder ? 0 : a.callOrder - b.callOrder);
+}
+
+function counterparts(file: string): string[] {
+  const ext = path.extname(file);
+  const stem = path.basename(file, ext);
+  const dir = path.dirname(file);
+  const test = TEST_NAME.test(file);
+  const base = test ? stem.replace(/^test_/, '').replace(/(?:[._-](?:test|spec)|Tests?)$/, '') : stem;
+  const parallel = test
+    ? dir.replace(/^(?:tests?|spec|__tests__)(?=\/|$)/, 'src').replace(/\/__tests__$/, '')
+    : dir.replace(/^src(?=\/|$)/, 'tests');
+  const names = test ? [base] : ext === '.py' ? ['test_' + base, base + '_test']
+    : ext === '.go' ? [base + '_test'] : ['.java', '.cs'].includes(ext) ? [base + 'Test', base + 'Tests']
+    : [base + '.test', base + '.spec'];
+  const folders = test ? [parallel, dir, 'src', '.'] : [parallel, dir, 'tests', path.join(dir, '__tests__'), 'test'];
+  const files = names.flatMap(name => folders.map(folder => path.join(folder, name + ext)));
+  if (names.length > 1) files.splice(3, 0, path.join(dir, names[1] + ext));
+  return [...new Set(files)].filter(f => f !== file && eligible(f));
+}
+
+// Task weights affect ordering only. Independent evidence breaks ties; no likelihood model.
+const WEIGHTS = {
+  explore: { dependency: 62, call: 18, pair: 35, sibling: 47, history: 40, definition: 24, caller: 4 },
+  debug:   { dependency: 53, call: 35, pair: 49, sibling: 46, history: 47, definition: 8, caller: 29 },
+  test:    { dependency: 46, call: 14, pair: 89, sibling: 38, history: 45, definition: 8, caller: 6 },
+  edit:    { dependency: 54, call: 16, pair: 48, sibling: 45, history: 71, definition: 20, caller: 6 },
+};
+
+class Ranking {
+  private readonly rows = new Map<string, { score: number; reasons: Set<Reason> }>();
+  constructor(private readonly task: Task, private readonly known: Set<string>) {}
+
+  public add(file: string, score: number, ...signals: Reason[]): void {
+    if (!eligible(file)) return;
+    const row = this.rows.get(file) ?? { score: 0, reasons: new Set<Reason>() };
+    row.score = Math.max(row.score, score);
+    for (const signal of signals) row.reasons.add(signal);
+    this.rows.set(file, row);
+  }
+
+  public ranked(): RankedCandidate[] {
+    const result = [...this.rows].map(([file, row]) => {
+      // A corroborated edge beats a single noisy signal. Count independent families only.
+      const families = ['import', 'test-pair', 'graph-peer', 'git-cochange', 'grep']
+        .filter(reason => row.reasons.has(reason as Reason)).length;
+      const listed = this.known.has(file);
+      if (listed) row.reasons.add('listed');
+      const score = Math.min(100, row.score + (listed ? 9 : 0) + Math.max(0, families - 1) * 6);
+      return { path: file, taskType: this.task, score, reasons: [...row.reasons] };
+    }).sort((a, b) => b.score - a.score);
+    return result.map((row, i) => ({ ...row, rank: i + 1, candidates: result.length }));
+  }
+}
+
+/** Bounded session graph. Only observed tools add edges. Predictions never feed themselves. */
+export class SmartPredictor {
+  private readonly graph = new Map<string, Edge[]>();
+  private readonly known = new Set<string>();
+  private history?: Promise<CoChanges | undefined>;
+  private inferred?: Task;
+  public historyState?: 'ready' | 'unavailable';
+
+  constructor(private readonly root: string, private readonly task: TaskType, private readonly git: boolean) {}
+
+  public list(result: ListDirResult): void {
+    for (const entry of result.entries.slice(0, 256)) {
+      if (entry.type !== 'file') continue;
+      const file = path.join(result.path, entry.relativePath);
+      if (eligible(file)) this.known.add(file);
+      if (this.known.size > 512) this.known.delete(this.known.values().next().value!);
+    }
+  }
+
+  public async read(result: ReadFileResult): Promise<RankedCandidate[]> {
+    const file = result.path;
+    if (!eligible(file)) return [];
+    const test = TEST_NAME.test(file);
+    const task = this.task === 'auto' ? (test ? 'test' : this.inferred ?? 'explore') : this.task;
+    this.inferred = undefined;
+    const weights = WEIGHTS[task];
+    const ranking = new Ranking(task, this.known);
+    const outgoing = edges(result);
+    this.graph.delete(file);
+    this.graph.set(file, outgoing);
+    if (this.graph.size > 64) this.graph.delete(this.graph.keys().next().value!);
+    for (const edge of outgoing) {
+      const called = Number.isFinite(edge.callOrder);
+      const score = weights.dependency + (called ? weights.call : 0) - (edge.typeOnly ? 16 : 0);
+      edge.targets.forEach((target, i) => ranking.add(target, score - 5 * i,
+        'import', ...(called ? ['call' as const] : [])));
+    }
+    // A -> B and A -> C. Reading B after A can make C useful even when B has no imports.
+    let parents = 0;
+    for (const deps of [...this.graph.values()].reverse()) {
+      if (!deps.some(edge => edge.targets.includes(file))) continue;
+      if (++parents > 4) break;
+      for (const edge of deps) {
+        if (edge.targets.includes(file)) continue;
+        edge.targets.forEach((target, i) => ranking.add(target, weights.sibling - 5 * i, 'graph-peer'));
+      }
+    }
+    const pairs = counterparts(file);
+    pairs.forEach((peer, i) => ranking.add(peer, weights.pair - i, 'test-pair'));
+    if (this.git) {
+      this.history ??= localCoChanges(this.root);
+      const history = await this.history;
+      this.historyState = history ? 'ready' : 'unavailable';
+      for (const [peer, count] of history?.get(file) ?? []) {
+        if (count >= 2) ranking.add(peer, weights.history + Math.min(15, count * 3), 'git-cochange');
+      }
+    }
+    return ranking.ranked();
+  }
+
+  public search(result: GrepSearchResult): RankedCandidate[] {
+    this.inferred = undefined;
+    if (result.isTruncated || !result.matches.length || result.matches.length > 16) return [];
+    const task = this.task !== 'auto' ? this.task : /error|exception|fail|panic|traceback/i.test(result.pattern.slice(0, 128))
+      ? 'debug' : /test|spec|assert/i.test(result.pattern.slice(0, 128)) ? 'test' : 'explore';
+    this.inferred = task;
+    const weights = WEIGHTS[task];
+    const ranking = new Ranking(task, this.known);
+    for (const { file, lineText } of result.matches) {
+      const line = lineText.slice(0, 512);
+      const definition = /^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function|class|def|fn|interface|const|let|type|func)\s+/.test(line);
+      const caller = !definition && /\b\w+\s*\(/.test(line);
+      const isTest = TEST_NAME.test(file);
+      const reasons: Reason[] = ['grep'];
+      if (definition) reasons.push('definition');
+      if (caller) reasons.push('caller');
+      if (isTest) reasons.push('test-file');
+      ranking.add(file, 50 + (definition ? weights.definition : caller ? weights.caller : 0)
+        + (isTest && task === 'test' ? 38 : 0), ...reasons);
+    }
+    const ranked = ranking.ranked();
+    // Avoid choosing a random hit when there is no ranking evidence.
+    return ranked.length > 1 && ranked[0].score === ranked[1].score ? [] : ranked;
+  }
+}

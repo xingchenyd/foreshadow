@@ -1,32 +1,64 @@
-<p align="center">
-  <img src="./assets/hero-banner.svg" width="100%" alt="foreshadow · Local tool prefetch and shadow workspaces"/>
-</p>
+[English](README.md) · [简体中文](README.zh-CN.md) · [官网](https://xingchenyd.github.io/foreshadow/?lang=zh-CN) · [桌面指南](desktop/README.zh-CN.md) · [CI](https://github.com/xingchenyd/foreshadow/actions/workflows/ci.yml) · [MIT](LICENSE)
 
-[Website](https://xingchenyd.github.io/foreshadow/) · [v1.2.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.2.0) · [English](README.md) · [简体中文](README.zh-CN.md) · [CI](https://github.com/xingchenyd/foreshadow/actions/workflows/ci.yml) · [MIT](LICENSE)
+# Foreshadow
 
-# Foreshadow · 为编程助手提前读取下一个文件
+**在编程助手思考时，提前读好下一份代码。**
 
-**独立桌面版 [Foreshadow Agent 0.2.0（Windows x64 预览版）](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.2.0/Foreshadow-Agent-0.2.0-win32-x64.zip)**
+例如，Agent 读到 `cart.ts` 引用了 `price.ts`。Foreshadow 在本机预读单价文件，等 Agent 真的请求它时，检查文件是否仍然有效，再返回需要的行。猜错了就正常读取。预测无需再调用一个模型，未被请求的文件内容留在本机。
 
-完整解压，打开 `Foreshadow Agent.exe`，在右上角点击「本地验证」。默认沿用本机官方 Codex 登录，也可以配置兼容 Chat Completions 的只读模型 API。写入任务结束后可查看本轮差异，逐文件保留或撤销符合条件的文本改动。桌面版内置 MCP，预览包未签名。[使用指南和实测](desktop/README.md) · [发布与校验](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.2.0)
+**[下载 Windows x64 桌面版 0.3.0](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.0/Foreshadow-Agent-0.3.0-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.3.0/Foreshadow-Agent-0.3.0-win32-x64.zip.sha256) · [独立 MCP v1.3.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.3.0)
 
-当助手通过 Foreshadow 阅读 `orders.ts`，文件中引用了 `./prices`，本地工具就可以提前读取 `prices.ts`。如果助手随后需要第 10 到 20 行，就从预读结果取出这几行。猜错时照常读取，猜中的内容也要等助手明确请求后才返回。
+[![Foreshadow 实际任务，左侧文件树，中间显示两次读取与写入结果，右侧是 cart.ts 源码](site/screenshots/workbench.png)](site/screenshots/workbench.png)
 
-**v1.2.0 首选 `direct`。** 已登录的官方 Agent 继续处理模型请求。Foreshadow 只接收宿主发给它的工具调用，通过本机标准输入和输出工作，无需模型密钥、HTTP 监听或改动模型地址。没有额外的预测模型。宿主自带的文件读取和 Shell 命令不经过这个工具。
+*实拍 · 在示例仓库中，第一次读 cart.ts，第二次读 price.ts 命中预读，随后将 42 × 3 的结果写入 total.txt。*
 
-## 接入方法
+## 先选使用方式
 
-使用 Node.js 22 或更高版本。
+| 场景 | 入口 | 适用范围 |
+| --- | --- | --- |
+| 先看一次预读 | 桌面版 → 本地验证 | 两个临时文件，不调用模型，主动等待预读完成。 |
+| 在独立应用中工作 | 桌面版 → 选择项目 → Codex | 查看代码、只读问答或授权项目写入，按文件审查，手动保存加密检查点。 |
+| 使用自己的 API | 桌面版 → 连接设置 | OpenAI 兼容、Anthropic、Gemini 三种协议，工具只读，可控制上下文。 |
+| 保留现有 Agent | 由宿主启动本地 stdio MCP | 仅处理发给 Foreshadow 的三个只读工具，不接管宿主的文件工具、终端或网络请求。 |
 
-```bash
-git clone https://github.com/xingchenyd/foreshadow.git
+## 安装桌面版，复现上面的任务
+
+1. 下载 ZIP 和旁边的校验文件。Windows PowerShell 中运行下方命令，核对哈希值后完整解压。预览版尚未签名。
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\Foreshadow-Agent-0.3.0-win32-x64.zip
+Get-Content .\Foreshadow-Agent-0.3.0-win32-x64.zip.sha256
+Expand-Archive .\Foreshadow-Agent-0.3.0-win32-x64.zip -DestinationPath .\Foreshadow
+& ".\Foreshadow\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
+```
+
+2. 左下角可切换界面语言。先点右上角的本地验证。只体验预读无需登录，也无需另装 Node.js。
+3. 复现真实任务时，将 [购物车示例](examples/northwind-cart) 复制到单独目录，在应用里选择这个目录。先让本机 Codex 完成登录，选「智能预读」和「允许写入项目」，发送下面的内容。真实模型会消耗你的账号用量。
+
+> 请用 foreshadow 的 read_file 依次读取 src/cart.ts 和 src/price.ts，分别调用。将计算结果写入新文件 total.txt，只写数值。用一句中文说明依据。
+
+4. 打开「审查改动」，检查新增文件 (126)。保存检查点，重启后在相同项目打开检查点，确认撤销。新建的文件应消失。若文件已被别人修改，应用会阻止覆盖。
+5. 查看本轮统计，分清本地缓存命中与模型的缓存输入。模型可能选用自己的工具，也可能在预读尚未完成时就发起第二次请求。
+
+| [逐文件审查](site/screenshots/review.png) | [本轮用量](site/screenshots/metrics.png) |
+| --- | --- |
+| ![新增文件的实际差异](site/screenshots/review.png) | ![真实任务的用量](site/screenshots/metrics.png) |
+
+[英文界面实拍（离线验证）](site/screenshots/workbench-en.png) · [分支操作实拍](site/screenshots/git.png) · [官网截图](site/screenshots/website.png) · [完整安装、配置、快捷键与故障排查](desktop/README.zh-CN.md)
+
+## 把独立 MCP 接入已有编程助手
+
+准备 Git 和 Node.js 22 或更新版本。从固定版本构建服务，项目根目录执行下列命令。
+
+```sh
+git clone --branch v1.3.0 https://github.com/xingchenyd/foreshadow.git
 cd foreshadow
 npm ci
 npm run build
 node dist/cli.js --help
 ```
 
-在 [T3 Code 的 Settings → Tools](https://github.com/pingdotgg/t3code/blob/main/docs/user/tools.md) 中为单个项目添加本地 MCP，或在 [Codex](https://developers.openai.com/codex/mcp/) 注册同一个命令。把下方两个路径替换为实际绝对路径，然后新开会话。每个进程只为一个项目提供服务。
+将以下配置加入宿主的 MCP 设置。替换两个绝对路径，Windows 可用 `C:/projects/cart` 这类写法。一个服务进程对应一个项目，宿主负责启动进程。手动运行 `direct` 时停在空白行代表它在等待标准输入。
 
 ```json
 {
@@ -35,14 +67,76 @@ node dist/cli.js --help
       "command": "node",
       "args": [
         "/absolute/path/to/foreshadow/dist/cli.js", "direct",
-        "--workspace", "/absolute/path/to/project"
+        "--workspace", "/absolute/path/to/project",
+        "--prefetch", "smart", "--task-type", "auto"
       ]
     }
   }
 }
 ```
 
-只提供 `read_file`、`list_dir` 和 `grep_search`。默认紧凑输出、均衡预读，单次最多一个 128 KiB 的源码文件。附加 `--prefetch off` 可关闭预读进行对照。[六次工具调用的回放](docs/DIRECT_MCP.md)预读了三个文件，共 101 字节，其中两个被复用，一个未使用。两组工具文本完全相同。工具注册与实际返回仍可能占用模型上下文。这项对照没有测量账户额度或整段任务耗时。
+也可在 [Codex CLI](https://developers.openai.com/codex/mcp/) 注册同一命令。使用 [T3 Code](https://github.com/pingdotgg/t3code/blob/main/docs/user/tools.md) 时可在项目工具设置中填入上方命令和参数。两种配置任选其一，重开会话后让助手明确使用 Foreshadow。
+
+```sh
+codex mcp add foreshadow -- node "/absolute/path/to/foreshadow/dist/cli.js" direct --workspace "/absolute/path/to/project" --prefetch smart --task-type auto
+```
+
+可用工具为 `list_dir`、`grep_search`、`read_file`。用 `startLine` 和 `endLine` 请求指定范围。CLI 省略预读选项时使用 `balanced`，用 `--prefetch off` 做对照。调试时追加 `--stats`。独立 MCP 无需模型密钥，也无需修改请求地址。 [Direct MCP](docs/DIRECT_MCP.md)
+
+## 智能预读如何选文件
+
+1. **收集线索。** 从已经读过的代码中找相对导入、调用、别名、测试文件名和搜索命中。会话内记录依赖关系，不先扫描整个项目。
+2. **按任务排序。** `auto` 根据文件路径和搜索线索选择策略。排错用 `debug`，追踪测试用 `test`，熟悉仓库用 `explore`，改代码用 `edit`。可选 `--git-history` 会在本地查询最近至多 64 个非合并提交，至少共同变化两次才加分。默认关闭。
+3. **限制后台工作。** 每次最多检查 4 条路径，预读 1 个不超过 128 KiB 的源文件。会话总预算为 64 个文件和 8 MiB。首次命中可查看候选数量、排名、依据和分数。分数代表优先顺序，不能解读成成功概率。
+4. **按需交付。** 工具请求到来时检查缓存有效性，支持从完整读取结果中截取行区间。重复读取已缓存的文件不会重复算作一次成功预测。
+
+详见 [预测算法与评测](docs/PREDICTION.md) 和 [排序实现](src/mcp/prediction.ts)。动态引用、同名函数和不常见的目录布局会影响判断。
+
+## 桌面工作台的技术特点
+
+- **项目操作。** 在文件树中预览带行号的源码。Git 工作区干净时可创建或切换本地分支。最多两个不同项目并行，同一仓库或相互嵌套的项目不能同时运行。终端每次需手动确认，命令使用本机权限执行。
+- **任务恢复。** 恢复历史时先创建只读草稿，发送追问才会携带有限的对话记录启动新任务。历史为本机明文。改动审查只覆盖限定范围内的文本文件。需要跨重启撤销时手动保存加密检查点，仍建议用 Git 保留重要版本。
+- **接口与插件。** 可管理可信的本机 stdio MCP 服务，启用后应用到新的 Codex 任务。自配 API 使用服务商自己的密钥，仅保留在当前应用进程中。问题、保留的对话和实际请求的工具内容会发给所选服务。
+- **上下文控制。** 自配 API 每次请求可选 16,000、32,000 或 64,000 个 UTF-16 代码单元。限制按序列化后的请求计算。长文件按行截取，可续读。重复结果复核后只保留一份正文。官方 Codex 自行管理上下文。
+
+## 实测结果和适用范围
+
+### 预读能命中多少次？
+
+在本仓库固定 9 条代码导航路线，共 24 次读取，其中首读后的访问有 15 次。每一步都等待预读完成。四种设置返回的 24 份工具文本及实际数据逐项一致。
+
+| 策略 | 预读文件次数 | 后续命中 | 前台执行次数 |
+| --- | ---: | ---: | ---: |
+| 关闭 | 0 | 0 / 15 | 24 |
+| 均衡 | 17 | 5 / 15 | 19 |
+| 智能自动 | 21 | 7 / 15 | 17 |
+| 智能指定任务 | 20 | 8 / 15 | 16 |
+
+换成遍历 `src` 下全部 75 条相对导入和导出关系，均衡与智能自动均命中 **19 / 75**，分别做了 116 和 140 次预读。智能模式在此场景多读了 24 次。回放只反映给定路线上的复用机会，无法推算真实任务提速。
+
+### 会多用多少 token？
+
+本地预测本身不额外请求模型。宿主注册工具、传递结构化信息和实际返回结果仍可能消耗上下文。[自配 API 对照实验](docs/CONTEXT.md)使用真实本地只读工具与模拟模型响应，关闭预读，在相同的工具序列下比较累计请求正文大小。默认预算为 32,000 个 UTF-16 代码单元。
+
+| 场景 | 旧版字节 | 新版字节 | 减少 |
+| --- | ---: | ---: | ---: |
+| 短文件 | 4,274 | 4,224 | 1.17% |
+| 四个长文件 | 132,807 | 61,264 | 53.87% |
+| 包含两次重复读取 | 204,730 | 60,959 | 70.22% |
+
+实际模型可能要求补读省略的行。上方截图里的 Codex 单轮报告输入 80,741 个 token，其中缓存输入 73,856 个，输出 341 个，耗时约 18.9 秒。单次观测缺少对照，无法据此承诺订阅额度低于某个倍率。三种 API 协议通过本地模拟服务验证，尚未逐一使用付费账号测试。
+
+在源码根目录完成构建后，以下测试和回放均可离线执行。
+
+```sh
+npm test
+node --test "desktop/test/*.test.cjs"
+node scripts/eval-prediction.mjs --details
+node scripts/eval-context.cjs
+```
+
+<details>
+<summary>历史流式实验、SDK 与临时工作区</summary>
 
 ## 可选的历史流式模式
 
@@ -100,3 +194,5 @@ try {
 对可信项目运行 `node dist/cli.js exec "npm test" --workspace . --json` 可查看变化。全部工具模式还提供 `shadow_exec`、`preview_blast_radius`、`commit_shadow`、`rollback_shadow` 和 `foreshadow_metrics`。`write_file` 直接写入当前项目。应用副本的变更之前请核对差异和并发修改。
 
 [影子工作区](src/shadow/)会尝试文件系统克隆，也可能实际复制文件或链接依赖。耗时受仓库大小和磁盘影响。副本无法隔离网络访问和任意宿主机副作用，仅应执行可信命令。早期的[架构说明](docs/ARCHITECTURE.md)与[测试报告](docs/TEST_REPORT.md)保留供历史比较，当前版本行为以源码和 CI 为准。
+
+</details>
