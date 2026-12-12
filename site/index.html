@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>foreshadow v1.2.0 · Local read-only MCP tools for coding agents</title>
+  <title data-i18n="page_title">Foreshadow Agent for Windows · Local MCP tools for coding agents</title>
   <meta
     name="description"
-    content="Read, list and search local files through stdio MCP. Keep your official client connection and prefetch one small file at a time without a proxy."
+    content="Download Foreshadow Agent for Windows x64 or add local read-only MCP tools to your own coding agent. Try file prefetch offline and see tool calls and cache hits."
   />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,7 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=1.2.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.2.0-agent.1" />
 </head>
 <body>
   <!-- Sticky Research Navigation -->
@@ -64,7 +64,7 @@
       <div class="container hero">
         <div class="research-eyebrow">
           <span class="status-dot"></span>
-          <span data-i18n="hero_eyebrow">DIRECT · STDIO MCP · NODE 22</span>
+          <span data-i18n="hero_eyebrow">FORESHADOW AGENT · 0.1.0 PREVIEW</span>
         </div>
 
         <h1>
@@ -75,10 +75,20 @@
           <span class="cobalt-accent" data-i18n="hero_h1_d">locally.</span>
         </h1>
 
-        <p class="hero-lead" data-i18n="hero_lead">Your client connects to the model as usual. Foreshadow runs as a local stdio MCP server. It uses its own file reads and search results to anticipate one small file at a time. Direct mode needs no proxy, HTTP listener, upstream address or API key.</p>
+        <p class="hero-lead" data-i18n="hero_lead">Foreshadow Agent uses your local Codex CLI sign-in by default. Watch tool calls and cache hits as you work, or try the built-in offline demo. Read-ahead can shorten file waits. Model generation speed stays the same.</p>
+
+        <div class="agent-actions">
+          <a class="btn-cobalt" href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.1.0/Foreshadow-Agent-0.1.0-win32-x64.zip" data-i18n="agent_download" aria-describedby="agent-launch">Download for Windows x64 ↓</a>
+          <a class="btn-ctrl" href="https://github.com/xingchenyd/foreshadow/tree/main/desktop" data-i18n="agent_guide">Desktop guide ↗</a>
+          <a class="btn-ctrl" href="#configs" data-i18n="hero_cta_sim">Set up MCP v1.2.0 ↓</a>
+        </div>
+        <div class="agent-notes">
+          <p id="agent-launch" data-i18n="agent_launch">Unsigned preview. Extract the entire ZIP and open Foreshadow Agent.exe. The desktop app includes the read-ahead tools.</p>
+          <p data-i18n="agent_api">You can also connect a Chat Completions API for read-only tasks. Your prompt and requested file contents may be sent to the provider you choose.</p>
+        </div>
 
         <div class="hero-tags">
-          <span class="tag-chip">stdio MCP</span>
+          <span class="tag-chip" data-i18n="cli_standalone">Standalone MCP · Node 22+</span>
           <span class="tag-chip">direct</span>
           <span class="tag-chip">read_file</span>
           <span class="tag-chip">list_dir</span>
@@ -87,7 +97,6 @@
         </div>
 
         <div class="hero-cta-row">
-          <a href="#configs" class="btn-cobalt" data-i18n="hero_cta_sim">Set up local MCP ↓</a>
           <div class="cli-box">
             <span class="cli-prompt">$</span>
             <code id="heroCliCmd">node /absolute/path/to/foreshadow/dist/cli.js direct --workspace /absolute/path/to/project</code>
@@ -127,7 +136,7 @@
     <!-- =================================================================== -->
     <section id="configs" class="section-block">
       <div class="container">
-        <div class="section-kicker" data-i18n="cfg_kicker">LOCAL SETUP · DIRECT · STDIO</div>
+        <div class="section-kicker" data-i18n="cfg_kicker">LOCAL SETUP · DIRECT · STDIO MCP · NODE 22</div>
         <h2 class="section-heading" data-i18n="cfg_heading">Let your client start Foreshadow</h2>
         <p class="section-lead" data-i18n="cfg_lead">Build the CLI first and replace both paths below with absolute paths. In T3 Code, add a command under Settings → Tools and limit it to this project. For Codex, use the MCP CLI. Register once, then check that your chosen agent lists all three tools in a new session. Keep your current account and model endpoint.</p>
 
@@ -698,10 +707,11 @@
 
       <div class="footer-bottom">
         <div>
-          <strong class="mono" style="color: var(--text-primary);">foreshadow</strong> · MIT License · Zero Runtime Dependencies · Node.js ≥ 22.0.0
+          <strong class="mono" style="color: var(--text-primary);">foreshadow</strong> · MIT License · MCP CLI · Node.js ≥ 22.0.0
         </div>
         <div class="mono" style="display: flex; flex-wrap: wrap; gap: 18px;">
-          <a href="https://github.com/xingchenyd/foreshadow/releases/tag/v1.2.0" data-i18n="download">Download v1.2.0 ↗</a>
+          <a href="https://github.com/xingchenyd/foreshadow/tree/main/desktop" data-i18n="agent_guide">Desktop guide ↗</a>
+          <a href="https://github.com/xingchenyd/foreshadow/releases/tag/v1.2.0" data-i18n="download">Download MCP v1.2.0 ↗</a>
           <a href="https://github.com/xingchenyd/foreshadow" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
           <a href="https://github.com/xingchenyd/foreshadow/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener noreferrer">Architecture ↗</a>
           <a href="https://github.com/xingchenyd/foreshadow/actions/workflows/ci.yml" target="_blank" rel="noopener noreferrer">GitHub Actions ↗</a>
@@ -710,6 +720,6 @@
     </div>
   </footer>
 
-  <script src="./app.js?v=1.2.0"></script>
+  <script src="./app.js?v=1.2.0-agent.1"></script>
 </body>
 </html>

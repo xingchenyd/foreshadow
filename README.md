@@ -6,6 +6,10 @@
 
 # Foreshadow · read ahead for coding agents
 
+**[Download Foreshadow Agent 0.1.0 for Windows x64](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.1.0/Foreshadow-Agent-0.1.0-win32-x64.zip)**
+
+Extract the entire unsigned preview and run `Foreshadow Agent.exe`. Use the built-in local demo, your installed Codex CLI session, or a read-only Chat Completions API. The desktop client bundles the MCP tools. [Desktop guide and measurements](desktop/README.md) · [Release and checksum](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.1.0)
+
 When the agent reads `orders.ts` through Foreshadow and the file imports `./prices`, a local task can start reading `prices.ts`. If the next call needs lines 10–20, reuse that slice. A wrong guess falls back to an ordinary read. No predicted content is sent to the agent until requested.
 
 **Start with `direct` in v1.2.0.** Keep your existing agent login and model provider. Foreshadow receives only the tool calls routed to this local stdio server. It needs no model key, HTTP listener, endpoint change or prediction model. The host’s native file and shell tools do not pass through it.

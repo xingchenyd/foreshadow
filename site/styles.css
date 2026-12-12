@@ -261,6 +261,28 @@ pre,
   line-height: 1.68;
 }
 
+.agent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.agent-actions .btn-ctrl {
+  font-family: inherit;
+  font-size: 0.88rem;
+  padding: 10px 16px;
+}
+
+.agent-notes {
+  max-width: 850px;
+  margin: 14px 0 26px;
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+}
+
+.agent-notes p { margin: 3px 0; }
+
 .hero-tags {
   display: flex;
   flex-wrap: wrap;
@@ -1326,6 +1348,9 @@ tr.row-featured {
 }
 
 @media (max-width: 600px) {
+  .agent-actions .btn-cobalt { flex-basis: 100%; justify-content: center; }
+  .agent-actions .btn-ctrl { flex: 1 1 auto; justify-content: center; padding-inline: 9px; font-size: 0.81rem; }
+  .research-eyebrow { font-size: 0.68rem; }
   .container { padding-inline: 16px; }
   .hero { padding-block: 48px 42px; }
   .hero h1 { font-size: clamp(1.8rem, 8.3vw, 2.35rem); text-wrap: balance; }

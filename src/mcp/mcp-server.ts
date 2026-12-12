@@ -171,7 +171,10 @@ const MCP_TOOLS_MANIFEST = [
 
 const READ_ONLY_TOOLS = MCP_TOOLS_MANIFEST.filter(tool =>
   tool.name === 'read_file' || tool.name === 'list_dir' || tool.name === 'grep_search'
-);
+).map(tool => ({
+  ...tool,
+  annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+}));
 
 /** JSON-RPC 2.0 MCP server with a shared manifest for discovery and dispatch. */
 export class ForeshadowMcpServer {

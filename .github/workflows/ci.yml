@@ -34,6 +34,9 @@ jobs:
       - name: Run full unit, integration & adversarial regression suites
         run: npm test
 
+      - name: Test agent backends, local demo and task history
+        run: node --test "desktop/test/*.test.cjs"
+
       - name: Check request counts and equivalent MCP results over loopback
         run: node scripts/replay-context.mjs > replay.json
 

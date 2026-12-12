@@ -58,6 +58,9 @@ async function replay(ws: string, off: boolean, t: TestContext) {
   };
   await rpc('initialize', { protocolVersion: '2024-11-05' });
   const tools = (await rpc('tools/list')).result.tools;
+  for (const tool of tools) {
+    assert.deepEqual(tool.annotations, { readOnlyHint: true, destructiveHint: false, openWorldHint: false });
+  }
   assert.deepEqual(tools.map((tool: { name: string }) => tool.name), ['read_file', 'list_dir', 'grep_search']);
   assert.equal((await rpc('tools/call', { name: 'write_file', arguments: {} })).error.code, -32602);
   await call('read_file', { path: 'src/main.ts' });
