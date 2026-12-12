@@ -98,7 +98,7 @@ class CodexSession {
       });
       this.lines.on('close', () => this._fatal('Codex 服务已断开，请重新连接。'));
       const init = await this._rpc('initialize', {
-        clientInfo: { name: 'foreshadow_agent', title: 'Foreshadow Agent', version: '0.1.0' },
+        clientInfo: { name: 'foreshadow_agent', title: 'Foreshadow Agent', version: require('./package.json').version },
         capabilities: { experimentalApi: true },
       });
       this._write({ method: 'initialized', params: {} });

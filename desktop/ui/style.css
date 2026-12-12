@@ -314,3 +314,89 @@ dialog .problem, .danger, .danger:hover:enabled { color: var(--red); }
   #apiForm input { padding-block: 6px; margin-top: 2px; }
   #apiForm .actions { margin: 10px 0 0; }
 }
+
+/* In-memory workspace review */
+#scope.write { color: #82510a; white-space: normal; }
+#reviewBar, #reviewSummary, #reviewOverview, .change-counts, .file-actions, .change summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#reviewBar {
+  padding: 6px 10px 6px 15px;
+  border-radius: 12px;
+  margin-bottom: 9px;
+  background: #f5f7fa;
+  color: #434957;
+  font-size: 13px;
+}
+#reviewBar.unresolved { background: #f1f4ff; border: 1px solid #dce4ff; }
+#reviewBar.unresolved .icon, #openReview { color: var(--blue); }
+#openReview { margin-left: auto; font-weight: 570; gap: 4px; }
+#openReview:hover:enabled { background: #e1e8ff; }
+#reviewOverview { flex-wrap: wrap; font-size: 13.5px; }
+#review strong, #reviewSummary strong { font-weight: 590; }
+.review-status { color: var(--muted); }
+.unresolved .review-status { color: var(--blue); }
+.change-counts { font: 12.5px var(--mono); gap: 7px; font-variant-numeric: tabular-nums; }
+.plus { color: #147356; }
+.minus { color: #b2383d; }
+#review {
+  width: min(960px, 100vw - 64px);
+  max-height: calc(100dvh - 52px);
+  padding: 22px 26px;
+}
+#review[open] { display: flex; flex-direction: column; }
+#review > :not(#fileChanges) { flex: none; }
+#review header { margin-bottom: 8px; }
+#reviewNote, #reviewError { max-height: 4lh; overflow-y: auto; white-space: pre-wrap; }
+#reviewExpiry { font-size: 12.5px; }
+#undoPath, #replaceTask { font-weight: 570; color: inherit; max-height: 26vh; overflow-y: auto; }
+#undoPath { font: 13px/1.6 var(--mono); white-space: pre-wrap; }
+#fileChanges { flex: 1 1 auto; min-height: 0; overflow: auto; margin: 16px -3px 8px; padding: 2px 3px; outline: none; }
+.change { border: 1px solid #e1e4ea; border-radius: 11px; }
+.change + .change { margin-top: 9px; }
+.change summary { padding: 11px 14px; font-size: 13px; border-radius: 10px; cursor: pointer; }
+.change summary:hover { background: var(--soft); }
+.change summary .icon { width: 14px; color: #69727f; }
+.change[open] summary .icon { transform: rotate(90deg); }
+.change-kind, .resolution { flex: none; font-size: 12px; color: var(--muted); }
+.resolution { border-radius: 5px; background: #f2f4f7; padding: 2px 7px; }
+.file-path { flex: 1; min-width: 0; font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.file-body { border-top: 1px solid var(--line); }
+.file-actions { justify-content: flex-end; padding: 8px 13px; }
+.file-actions .secondary { color: #2245cc; background: #edf1ff; }
+.file-actions .secondary:hover:enabled { background: #dae3ff; }
+.file-actions .danger:hover:enabled { background: #fff0ef; }
+.reason { padding: 8px 14px; color: #805416; margin-top: 0; background: #fff9ef; }
+.diff { overflow: auto; max-height: min(42vh, 460px); border-bottom: 1px solid var(--line); user-select: text; }
+.diff:focus-visible, #fileChanges:focus-visible { outline: 2px solid #9baefb; outline-offset: -2px; }
+.diff pre { min-width: max-content; tab-size: 4; font: 12.5px/1.78 var(--mono); }
+.diff span { display: block; padding-right: 18px; }
+.diff span::before {
+  content: attr(data-numbers);
+  display: inline-block;
+  position: sticky;
+  left: 0;
+  padding: 0 10px 0 4px;
+  margin-right: 12px;
+  color: #7a8395;
+  background: #f5f7fa;
+  border-right: 1px solid #dce2eb;
+  user-select: none;
+}
+.diff .meta { color: #747986; }
+.diff .hunk, .diff .hunk::before { color: #425b95; background: #edf2fe; }
+.diff .addition { color: #174f3b; background: #e6f7ee; }
+.diff .addition::before { color: #346a55; background: #d6f1e2; }
+.diff .removal { color: #7c292f; background: #ffedeb; }
+.diff .removal::before { color: #9b4d4d; background: #ffdedb; }
+@media (max-height: 600px) {
+  #review { max-height: calc(100dvh - 28px); padding-block: 14px; }
+  #fileChanges { margin-block: 7px 2px; }
+  .diff { max-height: 32vh; }
+}
+@media (max-width: 880px) {
+  #reviewBar { gap: 7px; padding-inline: 10px; }
+  #reviewSummary { gap: 7px; flex-wrap: wrap; }
+}

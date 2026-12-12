@@ -15,7 +15,7 @@ async function build() {
     const source = path.join(stage,'app');
     const dist = path.join(stage,'dist');
     fs.mkdirSync(source);
-    for (const file of ['api.cjs','codex.cjs','demo.cjs','main.cjs','preload.cjs','workspace.cjs','ui']) {
+    for (const file of ['api.cjs','codex.cjs','demo.cjs','main.cjs','preload.cjs','review.cjs','workspace.cjs','ui']) {
       fs.cpSync(path.join(__dirname,file),path.join(source,file),{recursive:true});
     }
     fs.cpSync(runtime,dist,{recursive:true,filter:file => fs.statSync(file).isDirectory() || file.endsWith('.js')});

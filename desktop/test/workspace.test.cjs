@@ -287,3 +287,130 @@ test('invalid requests never create records, and repeated close releases each en
   assert.deepEqual([codex[0].closes, remote[0].closes], [1, 1]);
   assert.throws(() => workspace.run(ask));
 });
+
+const edit = { ...ask, mode: 'workspace-write', text: '调整购物车计价' };
+
+test('failed write turns retain an undoable in-memory review without saving file contents or diffs', async t => {
+  const { workspace, project, history, open } = await fixture(t, {
+    async send() {
+      await fs.writeFile(file, 'export const afterReviewOnly = 42;\n');
+      throw new Error('模拟写入后任务失败');
+    },
+  });
+  const file = path.join(project, 'cart.ts');
+  const original = 'export const beforeReviewOnly = 35;\r\n';
+  await fs.writeFile(file, original);
+  await workspace.selectProject(project);
+  await workspace.reconnect();
+  const state = await run(workspace, edit);
+  assert.equal(state.sessions[0].status, 'error');
+  assert.equal(state.reviewPending, state.activeId);
+  assert.equal(state.review.files.length, 1);
+  const [change] = state.review.files;
+  assert.equal(change.kind, 'modified');
+  assert.equal(change.status, 'pending');
+  assert(change.canUndo);
+  assert.match(change.diff, /beforeReviewOnly/);
+  assert.match(change.diff, /afterReviewOnly/);
+  const disk = JSON.stringify(await history());
+  assert.doesNotMatch(disk, /beforeReviewOnly|afterReviewOnly|"(?:review|diff|snapshot)"\s*:/);
+  assert(!disk.includes(change.id));
+  const reopened = open();
+  reopened.openTask(state.activeId);
+  assert.equal(reopened.getState().review, null);
+  await assert.rejects(reopened.resolveChange({ id: change.id, action: 'undo' }));
+  await workspace.resolveChange({ id: change.id, action: 'undo' });
+  assert.equal(await fs.readFile(file, 'utf8'), original);
+  assert.equal(workspace.getState().review.files[0].status, 'undone');
+  assert.equal(workspace.getState().reviewPending, null);
+  assert.doesNotMatch(JSON.stringify(await history()), /beforeReviewOnly|afterReviewOnly/);
+});
+
+test('an interrupted write is reviewed after the engine stops and a new file can be undone',
+  { timeout: 8000 }, async t => {
+    const wrote = Promise.withResolvers(), held = Promise.withResolvers();
+    const { workspace, project } = await fixture(t, {
+      async send() {
+        await fs.writeFile(file, 'export const count = 2;\n');
+        wrote.resolve();
+        return held.promise;
+      },
+      stop() { held.resolve({ status: 'interrupted', text: '' }); },
+    });
+    const file = path.join(project, 'new.ts');
+    await workspace.selectProject(project);
+    await workspace.reconnect();
+    workspace.run(edit);
+    const done = workspace.pending.done;
+    await wrote.promise;
+    assert.equal(workspace.getState().review, null);
+    await workspace.stop();
+    await done;
+    const state = workspace.getState();
+    assert.equal(state.sessions[0].status, 'interrupted');
+    assert.equal(state.reviewPending, state.activeId);
+    const [change] = state.review.files;
+    assert.equal(change.kind, 'added');
+    await workspace.resolveChange({ id: change.id, action: 'undo' });
+    await assert.rejects(fs.stat(file), { code: 'ENOENT' });
+    assert.equal(workspace.getState().reviewPending, null);
+  });
+
+test('review actions belong to the selected task and a pending file can only be resolved once', async t => {
+  const { workspace, project } = await fixture(t, {
+    async send(_, text) {
+      if (text === edit.text) await fs.writeFile(file, 'keep me\n');
+      return finish('已完成');
+    },
+  });
+  const file = path.join(project, 'keep.ts');
+  await workspace.selectProject(project);
+  await workspace.reconnect();
+  const prior = await run(workspace);
+  workspace.newTask();
+  const current = await run(workspace, edit);
+  const { id } = current.review.files[0];
+  workspace.openTask(prior.activeId);
+  assert.equal(workspace.getState().review, null);
+  assert.equal(workspace.getState().reviewPending, current.activeId);
+  await assert.rejects(workspace.resolveChange({ id, action: 'undo' }));
+  workspace.openTask(current.activeId);
+  await assert.rejects(workspace.resolveChange({ id: prior.activeId, action: 'undo' }));
+  await assert.rejects(workspace.resolveChange({ id, action: 'ignore' }));
+  const keeping = workspace.resolveChange({ id, action: 'keep' });
+  assert(workspace.getState().resolving);
+  await assert.rejects(workspace.resolveChange({ id, action: 'undo' }));
+  await keeping;
+  assert.equal(workspace.getState().review.files[0].status, 'kept');
+  assert.equal(workspace.getState().reviewPending, null);
+  await assert.rejects(workspace.resolveChange({ id, action: 'undo' }));
+  assert.equal(await fs.readFile(file, 'utf8'), 'keep me\n');
+});
+
+test('each new turn clears the previous snapshot and read-only tasks never offer a review', async t => {
+  const { workspace, project } = await fixture(t, {
+    async send(_, text) {
+      if (text === edit.text) await fs.writeFile(file, 'first turn\n');
+      return finish('完成');
+    },
+  });
+  const file = path.join(project, 'first.ts');
+  await workspace.selectProject(project);
+  await workspace.reconnect();
+  const first = await run(workspace, edit);
+  const { id } = first.review.files[0];
+  workspace.run({ text: '继续' });
+  assert.equal(workspace.getState().review, null);
+  assert.equal(workspace.getState().reviewPending, null);
+  await workspace.pending.done;
+  assert.deepEqual(workspace.getState().review.files, []);
+  await assert.rejects(workspace.resolveChange({ id, action: 'undo' }));
+  assert.equal(await fs.readFile(file, 'utf8'), 'first turn\n');
+  workspace.newTask();
+  const read = await run(workspace);
+  assert.equal(read.review, null);
+  assert.equal(read.reviewPending, null);
+  workspace.openTask(first.activeId);
+  assert.equal(workspace.getState().review, null);
+  await assert.rejects(workspace.resolveChange({ id, action: 'undo' }));
+});

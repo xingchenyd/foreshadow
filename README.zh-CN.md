@@ -6,9 +6,9 @@
 
 # Foreshadow · 为编程助手提前读取下一个文件
 
-**独立桌面版 [Foreshadow Agent 0.1.0（Windows x64 预览版）](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.1.0/Foreshadow-Agent-0.1.0-win32-x64.zip)**
+**独立桌面版 [Foreshadow Agent 0.2.0（Windows x64 预览版）](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.2.0/Foreshadow-Agent-0.2.0-win32-x64.zip)**
 
-完整解压，打开 `Foreshadow Agent.exe`，在右上角点击「本地验证」。默认沿用本机官方 Codex 登录，也可以配置兼容 Chat Completions 的只读模型 API。桌面版内置 MCP，预览包未签名。[使用指南和实测](desktop/README.md) · [发布与校验](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.1.0)
+完整解压，打开 `Foreshadow Agent.exe`，在右上角点击「本地验证」。默认沿用本机官方 Codex 登录，也可以配置兼容 Chat Completions 的只读模型 API。写入任务结束后可查看本轮差异，逐文件保留或撤销符合条件的文本改动。桌面版内置 MCP，预览包未签名。[使用指南和实测](desktop/README.md) · [发布与校验](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.2.0)
 
 当助手通过 Foreshadow 阅读 `orders.ts`，文件中引用了 `./prices`，本地工具就可以提前读取 `prices.ts`。如果助手随后需要第 10 到 20 行，就从预读结果取出这几行。猜错时照常读取，猜中的内容也要等助手明确请求后才返回。
 

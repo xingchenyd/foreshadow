@@ -50,6 +50,7 @@ function wire() {
     newTask: () => workspace.newTask(),
     openTask: id => workspace.openTask(id),
     deleteTask: id => workspace.deleteTask(id),
+    resolveChange: input => workspace.resolveChange(input),
     run: input => workspace.run(input),
     stop: () => workspace.stop(),
     demo: () => workspace.demo(),
@@ -107,6 +108,19 @@ function boot() {
   windowRef.webContents.setWindowOpenHandler(() => ({action:'deny'}));
   windowRef.webContents.on('will-navigate', event => event.preventDefault());
   windowRef.once('ready-to-show', () => { windowRef?.show(); });
+  windowRef.on('close', event => {
+    if (closing) return;
+    if (workspace.resolving) { event.preventDefault(); return; }
+    if (workspace.reviewPending || workspace.pending?.task.mode === 'workspace-write') {
+      const choice = dialog.showMessageBoxSync(windowRef,{
+        type:'question',title:'关闭 Foreshadow Agent',
+        message:'关闭后将无法撤销本轮改动',
+        detail:'已经写入的文件会保留，当前任务会停止，内存中的文件快照会清空。',
+        buttons:['返回','保留文件并退出'], defaultId:0, cancelId:0
+      });
+      if (choice !== 1) event.preventDefault();
+    }
+  });
   windowRef.once('closed', () => { windowRef = null; });
   windowRef.loadFile(entry).then(() => workspace.reconnect()).catch(() => {});
 }

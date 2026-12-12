@@ -3,6 +3,7 @@
 (() => {
   const bridge = window.foreshadow;
   const $ = id => document.getElementById(id);
+  const review = createReviewPanel({ $, el, icon, bridge, invoke, warn });
   const prompt = $('prompt');
   const model = $('model');
   const mode = $('mode');
@@ -69,7 +70,7 @@
   }
 
   function locked() {
-    return !state || state.busy || pending;
+    return !state || state.busy || state.resolving || pending;
   }
 
   // Most operations acknowledge through onState. Guard rapid clicks until
@@ -84,7 +85,8 @@
       await action();
       after?.();
     } catch (err) {
-      if ($('settings').open) showSettingsError(errorText(err));
+      if ($('review').open) review.error(errorText(err));
+      else if ($('settings').open) showSettingsError(errorText(err));
       else warn(errorText(err));
     } finally {
       pending = false;
@@ -148,6 +150,7 @@
       remove.addEventListener('click', () => {
         deleteId = item.id;
         $('deleteName').textContent = item.title;
+        $('deleteReview').hidden = item.id !== review.pendingTask();
         $('remove').showModal();
       });
       row.append(open, remove);
@@ -355,8 +358,10 @@
       : active ? '继续当前任务…' : '描述你的任务，或粘贴一段代码…';
     $('scope').textContent = local ? '本地验证 · 不调用模型'
       : choice.provider === 'api' ? '模型 API · 项目内容可能发送到所选地址'
-      : choice.mode === 'workspace-write' ? 'Codex · 允许修改项目文件'
+      : choice.mode === 'workspace-write' ? '改动直接写入项目。仅部分小文本改动可在本轮审查或撤销。'
       : 'Codex · 只读访问';
+    $('scope').classList.toggle('write', choice.mode === 'workspace-write');
+    review.sync(state, disabled);
     $('progressText').textContent = stopping ? '正在停止…' : '正在处理…';
     const send = $('send');
     send.disabled = state.busy ? stopping : disabled || archived || (!local && !missingProject && !prompt.value.trim());
@@ -434,33 +439,39 @@
     }
   }
 
+  function demo() {
+    review.beforeRun(() => invoke(() => bridge.demo()));
+  }
+
   function send() {
     if (state?.busy) return stop();
     if (locked() || (active && !state.canContinue)) return;
     const { provider, model, mode, prefetch } = active || settings;
-    if (provider === 'local') return invoke(() => bridge.demo());
+    if (provider === 'local') return demo();
     if (!state.cwd) return chooseProject();
     const text = prompt.value.trim();
     if (!text) return focusPrompt();
     if (provider === 'codex' && state.connection.checking) return warn('正在检测 Codex 登录状态，请稍后发送。');
     if (provider === 'codex' && !state.connection.ready) return openSettings();
     if (provider === 'api' && !state.api.ready) return openSettings(true);
-    const original = prompt.value;
-    prompt.value = '';
-    invoke(async () => {
-      try {
-        await bridge.run({ text, provider, model, mode, prefetch });
-      } catch (error) {
-        if (!prompt.value) prompt.value = original;
-        throw error;
-      }
-    }).finally(focusPrompt);
+    review.beforeRun(() => {
+      const original = prompt.value;
+      prompt.value = '';
+      invoke(async () => {
+        try {
+          await bridge.run({ text, provider, model, mode, prefetch });
+        } catch (error) {
+          if (!prompt.value) prompt.value = original;
+          throw error;
+        }
+      }).finally(focusPrompt);
+    });
   }
 
   $('newTask').onclick = $('resumeNew').onclick = newTask;
   $('chooseProject').onclick = $('project').onclick = chooseProject;
   $('send').onclick = send;
-  $('demo').onclick = () => invoke(() => bridge.demo());
+  $('demo').onclick = demo;
   $('dismiss').onclick = () => warn();
   $('stats').onclick = () => $('metrics').showModal();
   $('confirmDelete').onclick = () => {

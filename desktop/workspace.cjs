@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { runDemo } = require('./demo.cjs');
+const { beginReview } = require('./review.cjs');
 
 const MAX_TASKS = 40;
 const MAX_MESSAGES = 240;
@@ -45,16 +46,24 @@ class Workspace {
     this.activeId = null;
     this.liveId = null;
     this.pending = null;
+    this.review = null;
+    this.resolving = null;
     this.connecting = null;
     this.closed = false;
   }
 
   get current() { return this.history.tasks.find(t => t.id === this.activeId); }
+  get reviewPending() {
+    return this.review?.snapshot.state().files.some(f => f.status === 'pending') ? this.review.taskId : null;
+  }
   getState() {
     const t = this.current;
     return {
       cwd: t?.provider === 'local' ? this.history.cwd : t?.cwd || this.history.cwd,
       busy: Boolean(this.pending),
+      resolving: Boolean(this.resolving),
+      reviewPending: this.reviewPending,
+      review: t && this.review?.taskId === t.id ? this.review.snapshot.state() : null,
       connection: this.connection,
       api: {ready:Boolean(this.api), endpoint:this.api?.endpoint || '', model:this.api?.model || ''},
       sessions: this.history.tasks.map(({messages,usage,...info}) => info),
@@ -77,6 +86,7 @@ class Workspace {
   }
 
   idle() {
+    if (this.resolving) throw new Error('正在处理文件，请稍候。');
     if (this.closed || this.pending) throw new Error('请先停止当前任务。');
   }
 
@@ -139,8 +149,26 @@ class Workspace {
     this.history.tasks = this.history.tasks.filter(t => t.id !== id);
     if (this.activeId === id) this.activeId = null;
     if (this.liveId === id) this.liveId = null;
+    if (this.review?.taskId === id) this.review = null;
     this.save();
     this.notify();
+  }
+
+  async resolveChange({id,action} = {}) {
+    this.idle();
+    const review = this.review;
+    if (!review || review.taskId !== this.current?.id || typeof id !== 'string' ||
+        !['keep','undo'].includes(action)) throw new Error('本轮审查已结束，或操作无效。');
+    const file = review.snapshot.state().files.find(f => f.id === id && f.status === 'pending');
+    if (!file || (action === 'undo' && !file.canUndo)) throw new Error('无法对当前文件执行此操作。');
+    this.resolving = Promise.resolve().then(() => review.snapshot.resolve(id,action));
+    this.notify();
+    try {
+      await this.resolving;
+    } finally {
+      this.resolving = null;
+      this.notify();
+    }
   }
 
   async configureApi(config) {
@@ -235,6 +263,7 @@ class Workspace {
   }
 
   begin(task, fresh, text) {
+    this.review = null;
     if (fresh) this.liveId = null;
     task.updatedAt = Date.now();
     task.status = 'running';
@@ -274,6 +303,14 @@ class Workspace {
           this.liveId = task.id;
           this.notify();
         }
+        if (task.mode === 'workspace-write' && task.provider === 'codex') {
+          try {
+            job.snapshot = await beginReview(task.cwd);
+          } catch {
+            throw new Error('无法建立本轮文件快照，尚未发送写入任务。请检查项目目录或切换为只读。');
+          }
+          job.signal.signal.throwIfAborted();
+        }
         result = await engine.send(text);
       }
       task.status = job.cancelled || result.status === 'interrupted' ? 'interrupted' : 'completed';
@@ -284,6 +321,17 @@ class Workspace {
       if (!job.cancelled && task.messages.at(-1)?.text !== message) task.messages.push({role:'error',text:message});
     } finally {
       if (task.status === 'interrupted') task.messages.push({role:'notice',text:'任务已停止。'});
+      // A failed or interrupted turn may still have changed the working tree.
+      // Neither the diff nor the file backups belong in the persistent history.
+      if (job.snapshot && !this.closed) {
+        try {
+          const {files} = await job.snapshot.finish();
+          this.review = {taskId:task.id,snapshot:job.snapshot};
+          if (files.length) task.messages.push({role:'notice',text:'本轮期间检测到 ' + files.length + ' 个文件有改动。'});
+        } catch {
+          task.messages.push({role:'error',text:'未能比较本轮前后的文件。请手动检查项目改动。'});
+        }
+      }
       for (const m of task.messages) if (m.status === 'running') m.status = 'error';
       if (task.messages.length > MAX_MESSAGES) task.messages = task.messages.slice(-MAX_MESSAGES);
       task.updatedAt = Date.now();
@@ -307,7 +355,8 @@ class Workspace {
     this.closed = true;
     const job = this.pending;
     const stop = this.stop();
-    await Promise.allSettled([stop, this.remote?.close(), this.codex?.close(), job?.done]);
+    await Promise.allSettled([stop, this.remote?.close(), this.codex?.close(), job?.done, this.resolving]);
+    this.review = null;
     this.api = this.remote = this.codex = null;
   }
 }

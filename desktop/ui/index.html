@@ -6,6 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>Foreshadow Agent</title>
   <link rel="stylesheet" href="./style.css">
+  <script src="./review.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
@@ -37,6 +38,7 @@
       <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
       <symbol id="i-reload" viewBox="0 0 24 24"><path d="M20 4v6h-6m6 0a8.2 8.2 0 1 0-.6 6"/></symbol>
       <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 8v5m0 3v.1M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></symbol>
+      <symbol id="i-files" viewBox="0 0 24 24"><path d="M5 4h9l5 5v12H5V4Zm9 0v5h5M8 12h8m-8 4h5"/></symbol>
     </defs>
   </svg>
 
@@ -99,6 +101,11 @@
       <div id="warning" class="warning" role="alert" hidden>
         <svg class="icon" aria-hidden="true"><use href="#i-warning"/></svg><span id="warningText"></span>
         <button class="icon-button" id="dismiss" aria-label="关闭提示"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div id="reviewBar" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-files"/></svg>
+        <div id="reviewSummary" role="status"></div>
+        <button id="openReview" class="text-button" aria-haspopup="dialog">审查改动</button>
       </div>
       <div id="archived" hidden>
         <span id="archiveText">此任务仅供查看。</span>
@@ -163,9 +170,37 @@
     <dl id="counts"></dl>
     <p>工具统计仅包含当前记录中有来源标记的调用。复用包括预读和先前显式读取的缓存。Token 仅统计本轮模型报告的用量。</p>
   </dialog>
+  <dialog id="review" aria-labelledby="reviewTitle">
+    <header><h2 id="reviewTitle">文件改动</h2><button class="icon-button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div id="reviewOverview"></div>
+    <p id="reviewNote"></p>
+    <p id="reviewError" role="alert" class="problem" hidden></p>
+    <div id="fileChanges" tabindex="0" aria-label="本轮文件差异"></div>
+    <p id="reviewExpiry">选择保留后，无法再从此处撤销该文件的改动。开始下一轮任务或退出应用会清除本轮快照。</p>
+  </dialog>
+  <dialog id="undoConfirm" aria-labelledby="undoTitle">
+    <header><h2 id="undoTitle">撤销文件改动？</h2><button class="icon-button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <p id="undoPath"></p>
+    <p id="undoEffect"></p>
+    <div class="actions">
+      <button class="secondary" data-close autofocus>取消</button>
+      <button class="primary destructive" id="confirmUndo">确认撤销</button>
+    </div>
+  </dialog>
+  <dialog id="replaceReview" aria-labelledby="replaceTitle">
+    <header><h2 id="replaceTitle">还有文件改动待审查</h2><button class="icon-button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <p id="replaceTask"></p>
+    <p>继续运行会清除上一轮快照。已写入的改动将保留在磁盘上，之后无法在此撤销。</p>
+    <div class="actions">
+      <button class="secondary" data-close autofocus>取消</button>
+      <button id="runAnyway" class="secondary">保留并继续</button>
+      <button id="reviewFirst" class="primary">先审查</button>
+    </div>
+  </dialog>
   <dialog id="remove" aria-labelledby="deleteTitle">
     <header><h2 id="deleteTitle">删除任务记录？</h2><button class="icon-button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
     <p id="deleteName"></p>
+    <p id="deleteReview" class="problem" hidden>本任务有尚未审查的改动。删除记录也会清除撤销快照。</p>
     <p>删除后无法恢复这条本地记录，项目文件不会受到影响。</p>
     <div class="actions"><button class="secondary" data-close autofocus>取消</button><button id="confirmDelete" class="primary destructive">删除记录</button></div>
   </dialog>
