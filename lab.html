@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="./mark.svg"/>
+  <title data-i18n="page_title">Foreshadow Lab</title>
+  <meta name="description" content="Foreshadow MCP setup, replay tools and research notes." />
+  <script>
+    try {
+      if (localStorage.getItem('foreshadow.theme') === 'light') document.documentElement.dataset.theme = 'light';
+    } catch { /* Optional preference. */ }
+  </script>
+  <link rel="stylesheet" href="./lab.css?v=3" />
+</head>
+<body>
+  <svg style="position:absolute;width:0;height:0" aria-hidden="true">
+    <defs>
+      <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A9 9 0 0 1 9.5 3.5a9 9 0 1 0 11 11Z"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+      <symbol id="i-out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 7h18M3 17h18"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+      <symbol id="i-braces" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-14-2 16"/></symbol>
+      <symbol id="i-timer" viewBox="0 0 24 24"><path d="M12 7a7 7 0 1 0 7 7 7 7 0 0 0-7-7Zm-3-4h6m-3 0v4m0 7 3-3m2-2 2-2"/></symbol>
+      <symbol id="i-hits" viewBox="0 0 24 24"><path d="M3 20V9m6 11V4m6 16v-6m6 6V7"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+      <symbol id="i-repo" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0 0 4h14M4 5v15m4-13h8M8 11h5"/></symbol>
+    </defs>
+  </svg>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="./" class="brand"><img src="./mark.svg" alt="" width="31" height="31"/>Foreshadow</a>
+      <nav class="nav-links" id="labNav">
+        <a href="#measure" data-i18n="nav_measure">Benchmarks</a>
+        <a href="#configs" data-i18n="nav_configs">Local setup</a>
+        <a href="#bento" data-i18n="nav_bento">Research</a>
+        <a href="#simulator" data-i18n="nav_sim">Replay</a>
+        <a href="#visualizations" data-i18n="nav_viz">Stream results</a>
+        <a href="#algebra" data-i18n="nav_algebra">SWAN &amp; tests</a>
+      </nav>
+      <div class="nav-actions">
+        <button id="langToggleBtn" class="btn-ctrl" type="button" aria-label="Language">EN</button>
+        <button id="themeToggleBtn" class="btn-ctrl" type="button" aria-label="Theme"><svg class="ico sun" aria-hidden="true"><use href="#i-sun"/></svg><svg class="ico moon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+        <a href="https://github.com/xingchenyd/foreshadow" target="_blank" rel="noopener noreferrer" class="repo-link">GitHub<svg class="ico out" aria-hidden="true"><use href="#i-out"/></svg></a>
+        <button id="menuLab" class="btn-ctrl" type="button" aria-label="Menu" aria-controls="labNav" aria-expanded="false"><svg class="ico menu" aria-hidden="true"><use href="#i-menu"/></svg><svg class="ico close" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="measure">
+      <div class="container lab-intro">
+        <div class="lab-title">
+          <div class="section-kicker">DIRECT MCP <span> / </span> v1.4.0</div>
+          <h1>Foreshadow<br><em data-i18n="lab_suffix">Lab</em></h1>
+          <p data-i18n="lab_intro">Explore how read-ahead changes tool wait across four open-source projects.</p>
+          <div class="intro-actions">
+            <a class="btn-cobalt" href="#configs"><svg class="ico braces" aria-hidden="true"><use href="#i-braces"/></svg><span data-i18n="nav_configs">Local setup</span></a>
+            <a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/REPOSITORIES.md"><span data-i18n="report">Full report</span><svg class="ico out" aria-hidden="true"><use href="#i-out"/></svg></a>
+          </div>
+        </div>
+        <figure id="comparison" aria-labelledby="metricTitle">
+          <figcaption>
+            <h2 id="metricTitle"></h2>
+            <div class="metric-switch">
+              <button type="button" data-metric="time" aria-pressed="true"><svg class="ico timer" aria-hidden="true"><use href="#i-timer"/></svg><span data-i18n="metric_time">Time</span></button>
+              <button type="button" data-metric="hits" aria-pressed="false"><svg class="ico hits" aria-hidden="true"><use href="#i-hits"/></svg><span data-i18n="metric_hits">Hits</span></button>
+            </div>
+          </figcaption>
+          <div class="graph">
+            <div class="graph-grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="columns">
+              <button class="column" type="button" data-mode="0" aria-pressed="false">
+                <span class="bar"><span class="reading"></span></span><span class="mode">Off</span>
+              </button>
+              <button class="column" type="button" data-mode="1" aria-pressed="false">
+                <span class="bar"><span class="reading"></span></span><span class="mode">Balanced</span>
+              </button>
+              <button class="column" type="button" data-mode="2" aria-pressed="true">
+                <span class="bar"><span class="reading"></span></span><span class="mode">Smart</span>
+              </button>
+              <button class="column" type="button" data-mode="3" aria-pressed="false">
+                <span class="bar"><span class="reading"></span></span><span class="mode">Adaptive</span>
+              </button>
+            </div>
+          </div>
+          <div class="interval-switch">
+            <span data-i18n="gap_label">Request gap</span>
+            <button type="button" data-gap="burst" aria-pressed="false" data-i18n="no_gap">None</button>
+            <button type="button" data-gap="gap10" aria-pressed="true">10 ms</button>
+          </div>
+          <output id="comparisonNote"></output>
+        </figure>
+      </div>
+    </section>
+    <section id="configs" class="section-block">
+      <div class="container">
+        <div class="section-kicker" data-i18n="cfg_kicker">LOCAL SETUP · DIRECT · STDIO MCP · NODE 22</div>
+        <h2 class="section-heading" data-i18n="cfg_heading">Let your client start Foreshadow</h2>
+        <p class="section-lead" data-i18n="cfg_lead">Build the CLI first and replace both paths below with absolute paths. In T3 Code, add a command under Settings → Tools and limit it to this project. For Codex, use the MCP CLI. Register once, then check that your chosen agent lists all three tools in a new session. Keep your current account and model endpoint.</p>
+
+        <div class="config-box">
+          <div class="config-tabs">
+            <button class="tab-pill" type="button" aria-pressed="false" data-cfg-key="build" data-i18n="cfg_build">Build</button>
+            <button class="tab-pill active" type="button" aria-pressed="true" data-cfg-key="direct" data-i18n="cfg_direct">Local command</button>
+            <button class="tab-pill" type="button" aria-pressed="false" data-cfg-key="adaptive">Adaptive</button>
+            <button class="tab-pill" type="button" aria-pressed="false" data-cfg-key="smart">Smart</button>
+            <button class="tab-pill" type="button" aria-pressed="false" data-cfg-key="json" data-i18n="cfg_json">MCP JSON</button>
+            <button class="tab-pill" type="button" aria-pressed="false" data-cfg-key="codex" data-i18n="cfg_codex">Codex CLI</button>
+            <button class="tab-pill" type="button" aria-pressed="false" data-cfg-key="off" data-i18n="cfg_off">Disable prefetch</button>
+          </div>
+          <div class="code-stage">
+            <button id="copyCfgBtn" aria-live="polite" data-copy-id="cfgCodeBlock" class="btn-mini-copy floating-copy" type="button" data-i18n="btn_copy">
+              Copy
+            </button>
+            <pre><code id="cfgCodeBlock">node /absolute/path/to/foreshadow/dist/cli.js direct --workspace /absolute/path/to/project</code></pre>
+          </div>
+        </div>
+
+        <details class="setup-notes">
+          <summary><span data-i18n="cfg_more">How direct mode works</span><svg class="ico chevron" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+          <p class="section-lead" data-i18n="cfg_mode">The host chooses which tools to use. Foreshadow only sees calls to its own read_file, list_dir and grep_search. It returns compact results and cannot take over built-in tools or run commands in direct mode. Append --prefetch off to keep the tools without predictions.</p>
+        <p class="section-lead" data-i18n="cfg_example">For example, reading a TypeScript file that imports ./utils may warm utils.ts. A complete search with 1–16 matches in a single source file may also trigger a read. Without a clear candidate, the tool waits for the next request.</p>
+        <p class="section-lead" data-i18n="cfg_replay">Direct mode in a local replay · With prefetch off and on, the same six tool calls returned identical compact text. Of three files prefetched (101 bytes), two were reused and one (27 bytes) was unused. The test waited for prefetching to finish. It does not measure task speed or account usage.</p>
+        </details>
+        <div class="direct-links">
+          <a class="cobalt-accent" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/DIRECT_MCP.md" data-i18n="cfg_guide">Direct setup and verification ↗</a>
+          <a class="cobalt-accent" href="https://t3.codes/docs/tools" data-i18n="cfg_t3">T3 Code tools ↗</a>
+          <a class="cobalt-accent" href="https://developers.openai.com/codex/mcp/" data-i18n="cfg_codex_help">Codex MCP ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Earlier stream work -->
+    <section id="bento" class="section-block">
+      <div class="container">
+        <div class="section-kicker" data-i18n="bento_kicker">EARLIER RESEARCH · STREAMING RUNTIME</div>
+        <h2 class="section-heading" data-i18n="bento_heading">How the earlier stream experiments work</h2>
+        <p class="section-lead" data-i18n="bento_lead">The following examples illustrate the separate stream and shadow workspace runtime. The direct command uses local tool results only. It does not inspect model streams, build a startup symbol index or run shadow commands.</p>
+
+        <div class="study">
+          <div class="study-nav">
+            <button data-study="0" type="button" aria-pressed="true"><span class="mono">01</span><span data-i18n="topic_overlap">overlap</span><svg class="ico arrow" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button data-study="1" type="button" aria-pressed="false"><span class="mono">02</span><span data-i18n="topic_lookup">lookup</span><svg class="ico arrow" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button data-study="2" type="button" aria-pressed="false"><span class="mono">03</span><span data-i18n="topic_projection">projection</span><svg class="ico arrow" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button data-study="3" type="button" aria-pressed="false"><span class="mono">04</span><span data-i18n="topic_coalesce">coalesce</span><svg class="ico arrow" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button data-study="4" type="button" aria-pressed="false"><span class="mono">05</span><span data-i18n="topic_merge">merge</span><svg class="ico arrow" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button data-study="5" type="button" aria-pressed="false"><span class="mono">06</span><span data-i18n="topic_matrix">matrix</span><svg class="ico arrow" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </div>
+          <div class="bento-grid">
+          <!-- Card 1 (span 7): DualPipe Thinking-Stream Overlap -->
+          <div class="bento-card">
+            <div>
+              <h3 data-i18n="b1_title">Historical demo · Streaming and local work</h3>
+              <p data-i18n="b1_desc">The earlier stream experiment read fragments of a scripted response and started selected work before the tool call arrived. The timeline below illustrates that experiment.</p>
+            </div>
+            <div class="mini-visual">
+              <div class="dp-lane">
+                <span class="dp-name" data-i18n="lane_serial">Serial Agent</span>
+                <div class="dp-bars">
+                  <div class="dp-seg think" style="width: 44%;" data-i18n="lane_reason">&lt;think&gt;</div>
+                  <div class="dp-seg rose" style="width: 28%;" data-i18n="lane_wait">Wait 148ms</div>
+                  <div class="dp-seg rose" style="width: 28%;" data-i18n="lane_test">Test 171ms</div>
+                </div>
+              </div>
+              <div class="dp-lane">
+                <span class="dp-name" data-i18n="lane_stream">SSE Wire-Tap</span>
+                <div class="dp-bars">
+                  <div class="dp-seg think" style="width: 44%;" data-i18n="lane_receive">&lt;think&gt; → stream</div>
+                  <div class="dp-seg emerald" style="width: 11%;">3.5ms</div>
+                  <div class="dp-seg think" style="width: 30%;" data-i18n="lane_continue">reasoning_content</div>
+                  <div class="dp-seg emerald" style="width: 15%;">50ms</div>
+                </div>
+              </div>
+              <div class="dp-lane">
+                <span class="dp-name">SWAN + CoW</span>
+                <div class="dp-bars">
+                  <div class="dp-seg cobalt" style="width: 42%;" data-i18n="lane_read">Trie → Wide Read / List / Grep</div>
+                  <div class="dp-seg cobalt" style="width: 43%; margin-left: 13%;" data-i18n="lane_copy">Copy → Pre-Run Test</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2 (span 5): Interactive Live Workspace Path & Symbol Trie -->
+          <div class="bento-card">
+            <div>
+              <h3 data-i18n="b2_title">Resolve paths and symbols</h3>
+              <p data-i18n="b2_desc">Try a filename, an exported function or a typo in this sample index. The browser only searches the examples below.</p>
+            </div>
+            <div class="mini-visual">
+              <div class="trie-input-row">
+                <input
+                  id="liveTrieInput"
+                  class="trie-input"
+                  type="text"
+                  value="verifySignature"
+                  placeholder="Try jwt.ts, verifySignature, invoic.ts..."
+                  aria-label="Workspace Trie query"
+                />
+              </div>
+              <div class="trie-quick-chips">
+                <button class="chip-btn" type="button" data-trie-sample="verifySignature">verifySignature</button>
+                <button class="chip-btn" type="button" data-trie-sample="jwt.ts:90">jwt.ts:90</button>
+                <button class="chip-btn" type="button" data-trie-sample="invoic.ts">invoic.ts</button>
+                <button class="chip-btn" type="button" data-trie-sample="fake_util.ts">fake_util.ts</button>
+                <button class="chip-btn" type="button" data-trie-sample="../../etc/passwd">../../etc/passwd</button>
+              </div>
+              <div class="trie-live-out" id="liveTrieResult">
+
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3 (span 4): SWAN W >= N Lossless Projection -->
+          <div class="bento-card">
+            <div>
+              <h3 data-i18n="b3_title">SWAN · Narrow a wider result</h3>
+              <p data-i18n="b3_desc">Reuse a file for a line range, a directory tree for a subfolder, or a complete search for a narrower query. Truncated searches cannot establish coverage.</p>
+            </div>
+            <div class="mini-visual mono" style="font-size: 0.73rem;">
+              <div style="padding: 8px; border: 1px dashed var(--cobalt-border); border-radius: 7px; background: var(--cobalt-soft);">
+                <div style="color: var(--cobalt-bright); font-weight: 700; margin-bottom: 5px;">W: Read("src/auth/jwt.ts", 1..∞)</div>
+                <div style="padding: 6px 8px; border: 1px solid var(--emerald-border); border-radius: 5px; background: var(--emerald-soft); color: var(--emerald);">
+                  Π(W, N) → Slice [36..68]
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 4 (span 4): In-Flight Promise Coalescing -->
+          <div class="bento-card">
+            <div>
+              <h3 data-i18n="b4_title">Share work already in progress</h3>
+              <p data-i18n="b4_desc">If a matching request arrives 110 ms into a 180 ms task, it can wait for the remaining 70 ms. A narrow subdirectory search can also race a broad scan.</p>
+            </div>
+            <div class="mini-visual mono" style="font-size: 0.71rem;">
+              <div style="margin-bottom: 6px; display: flex; justify-content: space-between;">
+                <span>W (0→180ms)</span>
+                <span class="badge badge-cobalt">executions === 1</span>
+              </div>
+              <div style="height: 8px; background: var(--cobalt); border-radius: 4px; margin-bottom: 8px;"></div>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="width: 58%; border-bottom: 1px dashed var(--text-muted);"></span>
+                <span class="badge badge-emerald">N attaches @110ms → 70ms wait</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 5 (span 4): Hybrid CoW & Two-Phase OCC -->
+          <div class="bento-card">
+            <div>
+              <h3 data-i18n="b5_title">Preview changes and check conflicts</h3>
+              <p data-i18n="b5_desc">The runtime tries to clone files and can fall back to copying them. It checks file hashes before applying changes. A workspace copy is not an operating system sandbox.</p>
+            </div>
+            <div class="mini-visual mono" style="font-size: 0.72rem; display: flex; flex-direction: column; gap: 6px;">
+              <div style="display: flex; justify-content: space-between;">
+                <span>VERIFY_SAFE</span>
+                <span class="badge badge-cobalt">Dependency link</span>
+              </div>
+              <div style="display: flex; justify-content: space-between;">
+                <span>rm -rf / rmSync</span>
+                <span class="badge badge-rose">Links omitted</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 6 (span 12): Interactive Online Markov Action-Transition Predictor -->
+          <div class="bento-card">
+            <div class="markov-wrap">
+              <div>
+                <h3 data-i18n="b6_title">Next tool probabilities from local history</h3>
+                <p style="margin-bottom: 10px;" data-i18n="b6_desc">Select a tool to see an example transition distribution. In full mode, search results can trigger prefetches of the top matches. The numbers below are illustrative.</p>
+                <div class="markov-states" id="markovStateButtons">
+                  <button class="tab-pill active" type="button" data-markov-state="grep_search">grep_search</button>
+                  <button class="tab-pill" type="button" data-markov-state="list_dir">list_dir</button>
+                  <button class="tab-pill" type="button" data-markov-state="read_file">read_file</button>
+                  <button class="tab-pill" type="button" data-markov-state="write_file">write_file</button>
+                  <button class="tab-pill" type="button" data-markov-state="verify_cmd">verify_cmd</button>
+                </div>
+              </div>
+              <div class="markov-prob-bars" id="markovProbGrid">
+
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 3: INTERACTIVE CHRONOMETER & 5D BLAST-RADIUS TERMINAL       -->
+    <!-- =================================================================== -->
+    <section id="simulator" class="section-block">
+      <div class="container">
+        <div class="section-kicker" data-i18n="sim_kicker">EARLIER STREAM MODE · BROWSER SIMULATION</div>
+        <h2 class="section-heading" data-i18n="sim_heading">Replay the earlier stream experiment</h2>
+        <p class="section-lead" data-i18n="sim_lead">These scripted presets demonstrate the stream runtime and shadow copies. They do not run direct mode or contact any model. Changes are simulated in the browser.</p>
+
+        <div class="sim-card">
+          <div class="sim-header">
+            <div class="sim-left-controls">
+              <select id="simPresetSelect" class="preset-select" aria-label="Simulation Preset">
+                <option value="full" data-i18n="preset_full">Preset A · Full 4-Turn Auth Bugfix &amp; rm -rf Interception</option>
+                <option value="coalesce" data-i18n="preset_coalesce">Preset B · Mid-Flight CoW Test Promise Coalescing (171ms → 50ms)</option>
+                <option value="conflict" data-i18n="preset_conflict">Preset C · Concurrent Human Edit MVCC Conflict Protection</option>
+              </select>
+              <button id="playTraceBtn" class="btn-cobalt" type="button" data-i18n="btn_play">
+                ▶ Play Trace
+              </button>
+              <button id="resetTraceBtn" class="btn-ctrl" type="button" data-i18n="btn_reset">
+                ↺ Reset
+              </button>
+            </div>
+
+            <div class="sim-telemetry">
+              <span class="tele-pill"><span data-i18n="tele_gen">Gen</span> <strong class="cobalt-accent" id="simGenVal">1</strong></span>
+              <span class="tele-pill"><span data-i18n="tele_serial">Serial</span> <strong id="simSerialVal">0.00 ms</strong></span>
+              <span class="tele-pill">Foreshadow <strong style="color: var(--emerald);" id="simFsVal">0.00 ms</strong></span>
+              <span class="tele-pill"><span data-i18n="tele_swan">SWAN Hits</span> <strong class="cobalt-accent" id="simHitVal">0 / 0</strong></span>
+            </div>
+          </div>
+
+          <div class="sim-split">
+            <!-- Left: SSE Stream Wire-Tap + Trie -->
+            <div class="sim-col">
+              <div class="sub-header">
+                <span data-i18n="sim_stream_hdr">1. Sample SSE stream</span>
+                <span class="badge badge-cobalt" id="simFormatPill" aria-live="polite">READY</span>
+              </div>
+              <div class="wire-stream-box" id="simStreamBox">
+                <span style="color: var(--text-muted);" data-i18n="sim_placeholder">
+                  Select a trace preset above and click "▶ Play Trace" to stream fragmented SSE &lt;think&gt; and reasoning_content tokens...
+                </span>
+              </div>
+
+              <div class="sub-header">
+                <span data-i18n="sim_trie_hdr">Workspace Trie Entity Resolution</span>
+                <span class="badge badge-emerald">0 BOGUS ENOENT</span>
+              </div>
+              <div class="list-stack" id="simTrieStack">
+                <div class="stack-row">
+                  <span><code>verifySignature</code> → <code>src/auth/jwt.mjs</code></span>
+                  <span class="badge badge-emerald">SYMBOL · 0.88</span>
+                </div>
+                <div class="stack-row">
+                  <span><code>jwt.mjs</code> → <code>src/auth/jwt.mjs</code></span>
+                  <span class="badge badge-cobalt">SUFFIX · 0.95</span>
+                </div>
+                <div class="stack-row">
+                  <span><code>hallucinated_helper.ts</code> → <em>filtered</em></span>
+                  <span class="badge badge-rose">BLOCKED</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Dual Gantt Chronometer -->
+            <div class="sim-col">
+              <div class="sub-header">
+                <span data-i18n="sim_gantt_hdr">2. Blocking tool wait</span>
+                <span class="badge badge-emerald" id="simGainBadge">—</span>
+              </div>
+
+              <div class="gantt-block">
+                <div class="gantt-caption">
+                  <span data-i18n="gantt_serial">Serial execution</span>
+                  <span style="color: var(--rose);" id="ganttSerialSummary">0.00 ms</span>
+                </div>
+                <div class="gantt-rail" aria-hidden="true"><i></i></div>
+              </div>
+
+              <div class="gantt-block">
+                <div class="gantt-caption">
+                  <span data-i18n="gantt_fs">foreshadow · Overlapped work</span>
+                  <span style="color: var(--emerald);" id="ganttFsSummary">0.00 ms</span>
+                </div>
+                <div class="gantt-rail" aria-hidden="true"><i></i></div>
+              </div>
+
+              <div class="sub-header" style="margin-top: 14px;">
+                <span data-i18n="sim_log_hdr">SWAN Lattice &amp; Coalescer Event Log</span>
+              </div>
+              <div class="list-stack" id="simEventLog">
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom: Interactive 5-Dimension Blast-Radius Receipt Terminal -->
+          <div class="blast-pane">
+            <div class="blast-top">
+              <div class="sub-header" style="margin-bottom: 0;">
+                <span data-i18n="blast_hdr">3. Workspace change preview</span>
+              </div>
+              <div class="tab-group">
+                <button class="tab-pill active" type="button" data-blast-tab="destructive" data-i18n="blast_tab_rm">
+                  Caught: rm -rf src/auth (DESTRUCTIVE_HIGH_RISK)
+                </button>
+                <button class="tab-pill" type="button" data-blast-tab="migration" data-i18n="blast_tab_fix">
+                  Verified: JWT Skew Patch (MUTATING_WRITE)
+                </button>
+              </div>
+            </div>
+
+            <div class="blast-grid">
+              <div class="meta-table-box" id="blastMetaBox"></div>
+
+              <div class="diff-box">
+                <pre class="diff-code" id="blastDiffPre"></pre>
+                <div>
+                  <div class="blast-footer">
+                    <label class="occ-check-label">
+                      <input type="checkbox" id="occConflictCheckbox" />
+                      <span data-i18n="occ_chk_label">Simulate concurrent human edit on host jwt.mjs (MVCC conflict)</span>
+                    </label>
+                    <div style="display: flex; gap: 8px;">
+                      <button id="commitShadowBtn" class="btn-commit" type="button" data-i18n="btn_commit">✓ Apply changes</button>
+                      <button id="rollbackShadowBtn" class="btn-rollback" type="button" data-i18n="btn_rollback">↺ Discard copy</button>
+                    </div>
+                  </div>
+                  <div id="blastToast" role="status" class="receipt-toast"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 4: DEEPSEEK TECHNICAL-REPORT DATA VISUALIZATION CENTER      -->
+    <!-- =================================================================== -->
+    <section id="visualizations" class="section-block">
+      <div class="container">
+        <div class="section-kicker" data-i18n="viz_kicker">HISTORICAL MEASUREMENTS · STREAM MODE</div>
+        <h2 class="section-heading" data-i18n="viz_heading">Tool wait in the stream experiments</h2>
+        <p class="section-lead" data-i18n="viz_lead">These scripted stream replays do not measure direct mode. The 25-file demo adds 18 ms to uncached reads and scans. Blocking tool wait fell from 504.62 to 56.15 ms (−88.87%, 8.99×). This ratio does not describe whole-task speed. In a separate 426-file replay, 36 paired reads matched, but some searches took longer.</p>
+
+        <div class="viz-top-grid">
+          <!-- Chart 1: Interactive Grouped Benchmark & Sandbox Overhead -->
+          <div class="viz-card">
+            <div class="viz-card-header">
+              <div>
+                <h3 data-i18n="c1_title">Figure 1 · Tool wait in the scripted demo</h3>
+                <p class="viz-sub" data-i18n="c1_sub">25 files · hover a bar for the recorded time</p>
+              </div>
+              <div class="chart-tooltip" id="barChartTooltip">504.62 ms → 56.15 ms</div>
+            </div>
+            <div id="barChartMount" class="svg-chart-host"></div>
+          </div>
+
+          <!-- Chart 2: Interactive 6-Axis Latency Radar -->
+          <div class="viz-card">
+            <div class="viz-card-header">
+              <div>
+                <h3 data-i18n="c2_title">Figure 2 · Six tasks on a real repository</h3>
+                <p class="viz-sub" data-i18n="c2_sub">Median wait in ms, 0 at center and 5 at edge. Smaller is faster. Toggle the series below.</p>
+              </div>
+            </div>
+            <div id="radarChartMount" class="svg-chart-host"></div>
+            <div class="radar-legend" id="radarLegendBar"></div>
+          </div>
+        </div>
+
+        <div class="viz-card" id="repo-timings">
+          <div class="viz-card-header">
+            <h3 data-i18n="traceTitle">426 files · tool wait by task (P50, ms)</h3>
+            <a class="cobalt-accent" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/REAL_WORLD_EVAL.md" data-i18n="traceSource">Read the benchmark method ↗</a>
+          </div>
+          <div class="table-card" tabindex="0"><table><thead id="latencyHeaders"></thead><tbody id="latencyRows"></tbody></table></div>
+          <p class="viz-sub" data-i18n="traceNote">Across six read tasks with three runs each, the stream experiment recorded 6/18 short-window hits and 12/18 long-window hits. The long window adds 1.5 seconds before the tool call. That time is excluded from tool wait. In the short window the median snapshot took 429.51 ms on NTFS with regular file copying.</p>
+        </div>
+
+        <!-- Chart 3: Interactive Scaling Curve (1..25 Turns) -->
+        <div class="viz-card">
+          <div class="viz-card-header">
+            <div>
+              <h3 data-i18n="c3_title">Figure 3 · Estimated task time over 25 turns</h3>
+              <p class="viz-sub" data-i18n="c3_sub">What if each turn had the tool wait in Figure 1? Vary other work and the fraction of turns that see the full benefit. This model ignores added local overhead.</p>
+            </div>
+            <div class="chart-tooltip" id="scalingSummaryBadge"></div>
+          </div>
+
+          <div class="sliders-bar">
+            <div class="slider-group">
+              <label for="sliderThinkSec" data-i18n="lbl_think_slider">Other work per turn</label>
+              <input id="sliderThinkSec" type="range" min="0" max="30" step="0.5" value="3.5" />
+              <strong class="cobalt-accent" id="valThinkSec">3.5s</strong>
+            </div>
+            <div class="slider-group">
+              <label for="sliderBenefit" data-i18n="lbl_files_slider">Share of turns benefiting</label>
+              <input id="sliderBenefit" type="range" min="0" max="100" step="4" value="80" />
+              <strong class="cobalt-accent" id="valBenefit">80%</strong>
+            </div>
+          </div>
+
+          <div id="scalingChartMount" class="svg-chart-host"></div>
+        </div>
+
+        <div class="viz-card" id="tokens">
+          <div class="viz-card-header">
+            <div>
+              <h3 data-i18n="token_title">Earlier serve replay · How much context did the tools use?</h3>
+              <p class="viz-sub" data-i18n="token_input">serve mode only · 20 synthetic files · 10 fixed calls · compact text counted with o200k_base</p>
+            </div>
+            <a class="cobalt-accent" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/TOKEN_BUDGET.md" data-i18n="token_method">Measurement notes ↗</a>
+          </div>
+          <div class="table-card" tabindex="0">
+            <table>
+              <thead><tr><th scope="col" data-i18n="token_predict">Prefetch mode</th><th scope="col" data-i18n="token_upstream">Forwarded requests</th><th scope="col" data-i18n="token_extra">Extra model requests</th><th scope="col" data-i18n="token_return">Tool result tokens</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">off</th><td>10</td><td>0</td><td>1,934</td></tr>
+                <tr class="row-featured"><th scope="row">balanced</th><td>10</td><td>0</td><td>1,934</td></tr>
+                <tr><th scope="row">full</th><td>10</td><td>0</td><td>1,934</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="viz-sub" data-i18n="token_defs">With the same calls, the 3 read-only tool definitions take 305 tokens versus 700 for all 9. Across the 10 results, compact MCP text uses 1,934 tokens, compared with 2,327 for plain JSON. The client decides which fields enter the prompt.</p>
+          <p class="viz-sub" data-i18n="token_output">In this run full MCP text used 3,825 tokens. Timing fields vary. The comparison counts only content[0].text.</p>
+          <p class="viz-sub" data-i18n="token_note">This loopback test used the older serve command. It did not measure direct sessions, end-to-end billing or account quotas. Actual context use depends on the host, tools and workload.</p>
+          <p class="viz-sub"><a class="cobalt-accent" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/USAGE.md" data-i18n="usage_link">Historical stream usage counters ↗</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 5: INTERACTIVE SWAN ALGEBRA & 9-CASE REGRESSION AUDIT       -->
+    <!-- =================================================================== -->
+    <section id="algebra" class="section-block">
+      <div class="container">
+        <div class="section-kicker" data-i18n="alg_kicker">STREAM RUNTIME · SELECTED REGRESSION CASES</div>
+        <h2 class="section-heading" data-i18n="alg_heading">When can a result be reused?</h2>
+        <p class="section-lead" data-i18n="alg_lead">Explore four projection rules in pseudocode and nine selected regression cases. Check the linked CI run for current test results.</p>
+
+        <div class="algebra-inspector">
+          <div class="tab-group" id="algebraOpTabs">
+            <button class="tab-pill active" type="button" data-alg-op="read" data-i18n="op_read">Π_read · CRLF/LF Line Slicing</button>
+            <button class="tab-pill" type="button" data-alg-op="grep" data-i18n="op_grep">Π_grep · Untruncated Superset Filter</button>
+            <button class="tab-pill" type="button" data-alg-op="list" data-i18n="op_list">Π_list · Subtree Prefix Rebasing</button>
+            <button class="tab-pill" type="button" data-alg-op="verify" data-i18n="op_verify">Π_verify · Merkle-Pinned Shadow Coalesce</button>
+          </div>
+          <div class="algebra-detail-grid" id="algebraDetailBox">
+
+          </div>
+        </div>
+
+        <div class="audit-grid">
+          <div class="audit-card">
+            <div class="audit-card-top">
+              <span class="mono" style="font-size: 0.72rem; color: var(--cobalt);">REGRESSION #01</span>
+              <span class="badge badge-emerald">PASS</span>
+            </div>
+            <h4 data-i18n="r1_t">1–3 Byte &lt;think&gt; Tag &amp; UTF-8 Splits</h4>
+            <p data-i18n="r1_d">KMP prefix automaton parses ["&lt;th","ink&gt;","...","&lt;/thi","nk&gt;"], interior &lt; operators, and 2-byte slices across 3-byte CJK UTF-8 sequences.</p>
+          </div>
+
+          <div class="audit-card">
+            <div class="audit-card-top">
+              <span class="mono" style="font-size: 0.72rem; color: var(--cobalt);">REGRESSION #02</span>
+              <span class="badge badge-emerald">PASS</span>
+            </div>
+            <h4 data-i18n="r2_t">Write-After-Prefetch &amp; Mid-Flight Invalidation</h4>
+            <p data-i18n="r2_d">write_file bumps workspaceGeneration++ and marks running wide reads invalidated=true so coalesced waiters re-read post-write bytes.</p>
+          </div>
+
+          <div class="audit-card">
+            <div class="audit-card-top">
+              <span class="mono" style="font-size: 0.72rem; color: var(--cobalt);">REGRESSION #03</span>
+              <span class="badge badge-emerald">PASS</span>
+            </div>
+            <h4 data-i18n="r3_t">Multi-Waiter In-Flight Coalescing</h4>
+            <p data-i18n="r3_d">Concurrent narrow slices [1..10] and [21..30] arriving mid-flight attach to one wide read Promise (executions === 1).</p>
+          </div>
+
+          <div class="audit-card">
+            <div class="audit-card-top">
+              <span class="mono" style="font-size: 0.72rem; color: var(--cobalt);">REGRESSION #04</span>
+              <span class="badge badge-emerald">PASS</span>
+            </div>
+            <h4 data-i18n="r4_t">Path Traversal Containment Guard</h4>
+            <p data-i18n="r4_d">Rejects ../../etc/passwd, ..\..\Windows\win.ini, symlink escapes, and null bytes with PathContainmentError across all 5 tools.</p>
+          </div>
+
+          <div class="audit-card">
+            <div class="audit-card-top">
+              <span class="mono" style="font-size: 0.72rem; color: var(--cobalt);">REGRESSION #05</span>
+              <span class="badge badge-emerald">PASS</span>
+            </div>
+            <h4 data-i18n="r5_t">Windows CRLF &amp; Slash Unification</h4>
+            <p data-i18n="r5_d">src\auth\jwt.ts and src/auth/jwt.ts hit the identical canonical cache key while preserving exact \r\n line boundaries.</p>
+          </div>
+
+          <div class="audit-card">
+            <div class="audit-card-top">
+              <span class="mono" style="font-size: 0.72rem; color: var(--cobalt);">REGRESSION #06</span>
+              <span class="badge badge-emerald">PASS</span>
+            </div>
+            <h4 data-i18n="r6_t">Two-Phase MVCC Host Conflict Abort</h4>
+            <p data-i18n="r6_d">Detects concurrent human edits on live host via SHA-256 mismatch (HOST_MODIFIED_SINCE_SNAPSHOT) and refuses to clobber.</p>
+          </div>
+
+          <div class="audit-card">
+            <div class="audit-card-top">
+              <span class="mono" style="font-size: 0.72rem; color: var(--cobalt);">REGRESSION #07</span>
+              <span class="badge badge-emerald">PASS</span>
+            </div>
+            <h4 data-i18n="r7_t">Process cleanup after timeouts</h4>
+            <p data-i18n="r7_d">Kills hung child trees via taskkill /T /F (Win32) / -PGID (POSIX) on timeout and immediately purges shadow temp directories.</p>
+          </div>
+
+          <div class="audit-card">
+            <div class="audit-card-top">
+              <span class="mono" style="font-size: 0.72rem; color: var(--cobalt);">REGRESSION #08</span>
+              <span class="badge badge-emerald">PASS</span>
+            </div>
+            <h4 data-i18n="r8_t">50ms Racy-Git Equal-Size Write Guard</h4>
+            <p data-i18n="r8_d">For recent writes, a hash check can catch a same-size edit with a matching timestamp.</p>
+          </div>
+
+          <div class="audit-card">
+            <div class="audit-card-top">
+              <span class="mono" style="font-size: 0.72rem; color: var(--cobalt);">REGRESSION #09</span>
+              <span class="badge badge-emerald">PASS</span>
+            </div>
+            <h4 data-i18n="r9_t">Dependency links in a shadow workspace</h4>
+            <p data-i18n="r9_d">The regression checks that the runtime skips dependency links for the test command and that the sample dependency survives.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Technical Citation & Research Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="bibtex-card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span class="mono" style="font-size: 0.76rem; font-weight: 700; color: var(--cobalt);">CITATION · BIBTEX</span>
+          <button class="btn-mini-copy" type="button" data-copy-id="bibtexBlock" data-i18n="btn_copy">Copy</button>
+        </div>
+        <pre id="bibtexBlock">@software{foreshadow2026,
+  author = {xingchenyd},
+  title  = {foreshadow: Thinking-Stream Speculative Tool Execution (SWAN) and Copy-on-Write Shadow Dry-Run Runtime},
+  year   = {2026},
+  url    = {https://github.com/xingchenyd/foreshadow}
+}</pre>
+      </div>
+
+      <div class="footer-bottom">
+        <a href="./" class="text-link"><span data-i18n="back">Back to Foreshadow</span></a>
+        <div>
+          <strong class="mono" style="color: var(--text-primary);">foreshadow</strong> · MIT License · MCP CLI · Node.js ≥ 22.0.0
+        </div>
+        <div class="mono" style="display: flex; flex-wrap: wrap; gap: 18px;">
+          <a href="https://github.com/xingchenyd/foreshadow/tree/main/desktop" data-i18n="agent_guide">Desktop guide ↗</a>
+          <a href="https://github.com/xingchenyd/foreshadow/releases/tag/v1.4.0" data-i18n="download">Download MCP v1.4.0 ↗</a>
+          <a href="https://github.com/xingchenyd/foreshadow" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
+          <a href="https://github.com/xingchenyd/foreshadow/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener noreferrer">Architecture ↗</a>
+          <a href="https://github.com/xingchenyd/foreshadow/actions/workflows/ci.yml" target="_blank" rel="noopener noreferrer">GitHub Actions ↗</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./lab.js?v=3"></script>
+</body>
+</html>

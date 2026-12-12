@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foreshadow · 编程 Agent 的本地文件预读引擎</title>
+<meta name="description" content="Foreshadow 顺着代码依赖，在编程助手思考时提前读取它可能需要的本地文件。下载独立 Windows 应用，或通过 MCP 接入现有工具。">
+<link rel="icon" href="./mark.svg">
+<link rel="preload" href="./fonts/foreshadow-sc.woff2?v=4.1" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./styles.css?v=4.1">
+<link rel="stylesheet" href="./optics.css?v=4.1">
+<script src="./app.js?v=4.1" defer></script>
+<script src="./motion.js?v=4.1" defer></script>
+<meta property="og:title" content="Foreshadow · Read ahead for coding agents">
+<meta property="og:image" content="https://xingchenyd.github.io/foreshadow/screenshots/website.png">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" class="symbols"><defs>
+ <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+ <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M7 5h12v12"/></symbol>
+ <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+ <symbol id="night" viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z"/></symbol>
+ <symbol id="menu" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></symbol>
+ <symbol id="copyIcon" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4V3h11v2"/></symbol>
+ <symbol id="branch" viewBox="0 0 24 24"><path d="M6 8v8m0-3c9 0 12 0 12-5"/><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/></symbol>
+</defs></svg>
+<div id="home"></div><header><div class="wrap nav">
+  <a href="./" class="brand"><img src="./mark.svg" width="38" height="38" alt="">Foreshadow</a>
+  <nav id="nav">
+   <a href="#how"><span class="zh">工作原理</span><span class="en">How it works</span></a>
+   <a href="#agent"><span class="zh">桌面应用</span><span class="en">Desktop</span></a>
+   <a href="#results"><span class="zh">实测记录</span><span class="en">Results</span></a>
+   <a href="./lab.html" class="lab"><span class="zh">实验室</span><span class="en">Lab</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a>
+  </nav>
+  <div class="util">
+   <button id="themeToggleBtn" aria-label="切换配色"><svg class="ico" aria-hidden="true"><use href="#sun"/></svg><svg class="ico" aria-hidden="true"><use href="#night"/></svg></button>
+   <button id="langToggleBtn" aria-label="English / 中文"><span class="zh">EN</span><span class="en">中</span></button>
+   <a class="repo" href="https://github.com/xingchenyd/foreshadow"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 1.15a11 11 0 0 0-3.48 21.43c.55.1.75-.24.75-.53v-2.04c-3.06.66-3.7-1.3-3.7-1.3-.5-1.29-1.22-1.63-1.22-1.63-1-.68.08-.67.08-.67 1.1.08 1.68 1.13 1.68 1.13.98 1.68 2.57 1.2 3.2.91.1-.7.38-1.19.7-1.46-2.44-.28-5.02-1.22-5.02-5.45 0-1.2.43-2.18 1.14-2.95-.11-.28-.49-1.4.11-2.9 0 0 .93-.3 3.02 1.13a10.66 10.66 0 0 1 5.5 0c2.1-1.43 3.03-1.13 3.03-1.13.6 1.5.22 2.62.1 2.9.72.77 1.14 1.76 1.14 2.95 0 4.24-2.58 5.17-5.03 5.44.4.35.75 1.01.75 2.04v3.03c0 .3.2.64.76.53A11 11 0 0 0 12 1.15Z"/></svg>GitHub <svg class="ico" aria-hidden="true"><use href="#out"/></svg></a>
+   <button id="navToggle" aria-label="菜单" aria-expanded="false" aria-controls="nav"><svg class="ico" aria-hidden="true"><use href="#menu"/></svg></button>
+  </div>
+</div></header>
+<main>
+<section class="hero" aria-labelledby="title"><canvas class="traces" aria-hidden="true"></canvas><div class="wrap hero-layout">
+  <div class="pitch">
+    <p class="eyebrow"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="zh">编程 Agent 的本地预读引擎</span><span class="en">Local read-ahead for coding agents</span></p>
+    <h1 id="title"><span class="zh">下一份文件，<br><em>提前读好。</em></span><span class="en">The next file,<br><em>ready sooner.</em></span></h1>
+    <p class="intro"><span class="zh">趁 Agent 思考，沿代码引用预读本地文件。<br>下次请求一旦命中，直接从本地缓存返回。</span><span class="en">Foreshadow follows imports and prefetches a likely next file while your agent thinks. A cache hit saves the wait for another disk read.</span></p>
+    <div class="actions"><a class="cta" href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Agent-0.4.1-win32-x64.zip"><svg class="ico" aria-hidden="true"><use href="#down"/></svg><span class="zh">下载 Windows 版</span><span class="en">Download for Windows</span></a><a class="alt" href="#configs"><svg class="ico" aria-hidden="true"><use href="#branch"/></svg><span class="zh">接入 MCP</span><span class="en">Set up MCP</span><svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a></div>
+    <p class="meta"><span class="status-led"></span>Windows x64 <i></i> v0.4.1 <span class="zh">预览版</span><span class="en">preview</span> <i></i> <span class="zh">开源 · MIT</span><span class="en">Open source · MIT</span></p>
+  </div>
+  <div class="visual" data-phase="0">
+   <div class="optic" aria-hidden="true">
+   <svg class="prism" viewBox="0 0 720 570" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+     <linearGradient id="ice" x1="0" y1="0" x2=".94" y2=".78">
+       <stop stop-color="#e8fcff"/><stop offset=".24" stop-color="#bfe8ff"/>
+       <stop offset=".4" stop-color="#71b6ff"/><stop offset=".58" stop-color="#306eff"/>
+       <stop offset=".9" stop-color="#1523ad"/><stop offset="1" stop-color="#340fff"/>
+     </linearGradient>
+     <linearGradient id="cobalt" x1="0" x2="1" y1=".85" y2="0">
+       <stop stop-color="#0a186c"/><stop offset=".35" stop-color="#3154ff"/>
+       <stop offset=".62" stop-color="#7187ff"/><stop offset=".98" stop-color="#baeeff"/>
+     </linearGradient>
+     <linearGradient id="slab" x1="0" y1="0" x2=".82" y2=".98">
+      <stop stop-color="#061445"/><stop offset=".4" stop-color="#243cf7"/><stop offset=".56" stop-color="#a7e4ff"/>
+      <stop offset=".61" stop-color="#1f62f2"/><stop offset=".9" stop-color="#090c4e"/><stop offset="1" stop-color="#4761ff"/>
+     </linearGradient>
+     <linearGradient id="base" x1="0" x2="1" y1=".5" y2=".5">
+      <stop stop-color="#bbf5ff"/><stop offset=".15" stop-color="#2e8dff"/><stop offset=".65" stop-color="#121fb0"/><stop offset="1" stop-color="#06104b"/>
+     </linearGradient>
+     <linearGradient id="lineIce" x1="0" y1=".85" x2=".95" y2=".2">
+       <stop stop-color="#57acff"/><stop offset=".35" stop-color="#d5edff"/>
+       <stop offset=".48" stop-color="#648aff"/><stop offset=".72" stop-color="#faffff"/><stop offset="1" stop-color="#79beff"/>
+     </linearGradient>
+     <linearGradient id="flash"><stop stop-color="#dbffff" stop-opacity="0"/><stop offset=".46" stop-color="white" stop-opacity=".14"/><stop offset=".5" stop-color="white" stop-opacity=".84"/><stop offset=".54" stop-color="#e6feff" stop-opacity=".21"/><stop offset="1" stop-color="#ddfcff" stop-opacity="0"/></linearGradient>
+     <pattern id="hair" patternUnits="userSpaceOnUse" width="4.5" height="10" patternTransform="rotate(29)">
+      <path d="M.8 0V10" stroke="#dbf3ff" stroke-opacity=".84" stroke-width=".8"/>
+     </pattern>
+     <path id="blade" d="M46 348 235 8H509L447 116H289L160 348Z"/>
+     <path id="core" d="M191 348 302 152H444L387 253H349L296 348Z"/>
+     <clipPath id="facets"><use href="#blade"/><use href="#core"/></clipPath>
+     <filter id="bloom" x="-.7" y="-.7" width="2.4" height="2.4"><feGaussianBlur stdDeviation="18"/></filter>
+     <filter id="filament" x="-.7" y="-.7" width="2.4" height="2.4"><feGaussianBlur stdDeviation="3.8"/></filter>
+    </defs>
+    <g class="apparatus">
+     <g transform="translate(360 285)">
+       <circle r="266" stroke="currentColor" stroke-opacity=".16" stroke-dasharray="1 6"/>
+       <circle r="252" stroke="currentColor" stroke-opacity=".11"/>
+       <g class="orbit" stroke="currentColor" stroke-linecap="round">
+         <path d="M-253 0a253 253 0 0 1 113-210 M185 173a253 253 0 0 1-140 76" stroke-opacity=".36"/>
+         <path d="M-253 0a253 253 0 0 1 6-54 M185 173a253 253 0 0 1-35 31" stroke-width="2.4"/>
+         <circle cx="-253" r="4" fill="#9bdcff"/>
+         <circle cx="185" cy="173" r="3" fill="#9bdcff"/>
+       </g>
+     </g>
+     <path d="M355 19h10m-5-5v10M355 551h10m-5-5v10M89 285h10m-5-5v10M621 285h10m-5-5v10" stroke="currentColor" opacity=".55"/>
+    </g>
+    <g class="rig">
+     <g transform="translate(73 102) rotate(-11 270 184)" stroke-linejoin="round">
+      <g filter="url(#bloom)" opacity=".78" fill="#164fff" stroke="#457eff" stroke-width="14"><use href="#blade"/><use href="#core"/></g>
+      <g stroke="#64adff" stroke-width="1.25" fill="#224eff" fill-opacity=".16">
+        <g class="echo echo-c"><use href="#blade"/><use href="#core"/></g>
+        <g class="echo echo-b"><use href="#blade"/><use href="#core"/></g>
+        <g class="echo echo-a"><use href="#blade"/><use href="#core"/></g>
+      </g>
+      <g class="inner-f">
+       <g stroke="#5ca8ff" stroke-width="1.15">
+        <path d="M444 152 470 183 413 284 387 253Z M349 253 375 284 322 379 296 348Z" fill="url(#slab)"/>
+        <path d="M349 253 375 284H413L387 253Z M191 348H296L322 379H217Z" fill="url(#base)"/>
+       </g>
+       <use href="#core" fill="url(#cobalt)" stroke="url(#lineIce)" stroke-width="2.5"/>
+       <path d="M302 152H444L349 253 296 348 278 279Z" fill="#144dff" opacity=".49"/>
+       <path d="M191 348 302 152 278 279Z" fill="#95d9ff" opacity=".56"/>
+       <path d="M266 348 375 152H444L387 253H349L296 348Z" fill="url(#hair)" opacity=".36"/>
+       <path d="M191 348H296L349 253H387" stroke="#b5eaff" stroke-width="1.5"/>
+      </g>
+      <g class="outer-f">
+       <g stroke="#80b8ff" stroke-width="1.2">
+        <path d="M509 8 535 39 473 147 447 116Z M289 116 315 147 186 379 160 348Z" fill="url(#slab)"/>
+        <path d="M447 116 473 147H315L289 116Z M46 348 72 379H186L160 348Z" fill="url(#base)"/>
+        <path d="M517 18 455 126H297L168 358H54M526 28 464 136H306L177 368H63" opacity=".55"/>
+       </g>
+       <use href="#blade" fill="url(#ice)" stroke="url(#lineIce)" stroke-width="2.8"/>
+       <path d="M46 348 235 8H357Z" fill="#daffff" opacity=".34"/>
+       <path d="M46 348 357 8 289 116 160 348Z" fill="url(#cobalt)" opacity=".79"/>
+       <path d="M357 8H509L289 116Z" fill="#c7edff" opacity=".32"/>
+       <path d="M289 116H447L509 8Z" fill="#103ce3" opacity=".48"/>
+       <path d="M46 348 235 8H313L124 348Z" fill="url(#hair)" opacity=".82"/>
+       <path d="M56 342 239 15H495 M46 348H160L289 116H447L509 8" stroke="#d3f9ff" stroke-width="1.9"/>
+       <path d="M46 348 235 8H509" stroke="white" stroke-width="3" filter="url(#filament)"/>
+       <path d="M46 348 235 8H509" stroke="#fff" stroke-width="1.55"/>
+      </g>
+      <g clip-path="url(#facets)"><rect class="shimmer" width="210" height="660" x="-165" y="-90" transform="skewX(-28)" fill="url(#flash)"/></g>
+      <g class="stars" fill="#fff">
+       <path d="M235 -10 236 6 292 8 237 10 235 26 233 10 174 8 234 6Z"/>
+       <circle cx="235" cy="8" r="9" fill="#e5faff" filter="url(#filament)"/>
+       <path d="M160 337 161 347 191 348 161 349 160 360 159 349 128 348 159 347Z"/>
+      </g>
+     </g>
+    </g>
+   </svg>
+   </div>
+   <div class="sequencer" aria-label="预读示意 / Prefetch illustration">
+    <button type="button" class="toggle-motion" aria-label="暂停动效 / Pause motion"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="pause" d="M7 5v10m6-10v10" stroke="currentColor" stroke-width="2.5"/><path class="play" d="M6 4v12l10-6Z" fill="currentColor"/></svg></button>
+    <div class="track">
+     <button data-beat="0" aria-pressed="true"><i>01</i> cart.ts</button>
+     <button data-beat="1" aria-pressed="false"><i>02</i> price.ts</button>
+     <button data-beat="2" aria-pressed="false"><i>03</i> <span class="zh">命中</span><span class="en">Hit</span></button>
+    </div>
+   </div>
+  </div>
+</div></section>
+<section id="how" class="chapter"><div class="wrap">
+  <div class="kicker">01 <b></b> <span class="zh">工作原理</span><span class="en">How it works</span></div>
+  <h2><span class="zh">从一行引用，到一次命中。</span><span class="en">Follow a single read.</span></h2>
+  <div class="two how-grid">
+   <div class="steps">
+    <button data-step="0" aria-pressed="true"><small>01</small><span><strong><span class="zh">从引用找到线索</span><span class="en">Spot a dependency</span></strong><span class="desc"><span class="zh">Agent 打开 cart.ts。Foreshadow 看到了它对 price 模块的引用。</span><span class="en">Your agent opens cart.ts. Foreshadow notices an import from the price module.</span></span></span></button>
+    <button data-step="1" aria-pressed="false"><small>02</small><span><strong><span class="zh">在本地提前读取</span><span class="en">Read ahead locally</span></strong><span class="desc"><span class="zh">模型还在分析 cart.ts，本机已经开始读取 price.ts。没有额外的预测模型请求。</span><span class="en">While the model processes cart.ts, your machine reads price.ts. Prediction needs no extra model call.</span></span></span></button>
+    <button data-step="2" aria-pressed="false"><small>03</small><span><strong><span class="zh">等到请求再返回</span><span class="en">Wait for the request</span></strong><span class="desc"><span class="zh">Agent 请求 price.ts 时才会拿到内容。文件有变化或没猜中，就走普通读取。</span><span class="en">The content only goes to the agent on request. A miss or a changed file falls back to a regular read.</span></span></span></button>
+   </div>
+   <div class="example" id="snippet" data-stage="0">
+     <div class="tabline"><span>cart.ts</span><span>price.ts</span><small><span class="zh">交互示例</span><span class="en">Illustration</span></small></div>
+     <pre class="cart"><code><i>1</i><b>import</b> { price } <b>from</b> <mark>"./price.js"</mark>;
+<i>2</i>
+<i>3</i><b>export const</b> total = price * <u>3</u>;</code></pre>
+     <pre class="price"><code><i>1</i><b>export const</b> price = <u>42</u>;
+<i>2</i>
+<i>3</i><span class="comment">// 42 × 3 = 126</span></code></pre>
+     <div class="pipe"><span class="node">cart.ts</span><span class="line"></span><span class="node cache"><span class="zh">本地缓存</span><span class="en">Cache</span></span><span class="line"></span><span class="node">Agent</span></div>
+     <div class="hint"><span id="stageLabel" aria-live="polite"></span><button id="next"><span class="zh">下一步</span><span class="en">Next</span><svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></button></div>
+   </div>
+  </div>
+</div></section>
+<section id="agent" class="chapter tint"><div class="wrap">
+  <div class="kicker">02 <b></b> Foreshadow Agent · 0.4.1</div>
+  <h2><span class="zh">读代码、看改动，都在一处。</span><span class="en">From the first read to the final diff.</span></h2>
+  <div class="gallery">
+    <div class="choice"><button data-screen="0" aria-pressed="true"><strong><span class="zh">代码与预读</span><span class="en">Read-ahead</span></strong><span class="desc"><span class="zh">在同一个窗口打开目录、查看带行号的源码，追踪 Agent 的每一次读取。展开命中记录，可以看到候选文件的排名与依据。</span><span class="en">Open a file beside the conversation. Expand a prediction hit to inspect its rank and the signals behind it.</span></span></button>
+    <button data-screen="1" aria-pressed="false"><strong><span class="zh">改动与恢复</span><span class="en">Review</span></strong><span class="desc"><span class="zh">审查本轮新增、修改和删除的文本文件。将未处理改动保存为加密检查点，重启后接着审查。文件再次变化时，撤销会停止。</span><span class="en">Inspect text changes, keep or undo individual files, and save an encrypted checkpoint for later. Further edits block undo.</span></span></button>
+    <button data-screen="2" aria-pressed="false"><strong><span class="zh">分支与终端</span><span class="en">Branches</span></strong><span class="desc"><span class="zh">查看未提交的改动，在干净的仓库里切换分支。也可以打开本机命令面板，确认后运行一条命令，或同时处理两个不同的项目。</span><span class="en">Inspect the working tree and switch local branches in a clean repository. Run confirmed shell commands and work in two separate projects at once.</span></span></button>
+    <button data-screen="3" aria-pressed="false"><strong><span class="zh">本轮用量</span><span class="en">Usage</span></strong><span class="desc"><span class="zh">分开查看本地命中、模型输入缓存、输出用量和任务耗时。自配 API 还可设置上下文预算，查看请求大小与重复调用次数。</span><span class="en">Check local hits, cached prompt tokens, output and elapsed time separately. API mode also reports request sizes, clipping and repeated calls.</span></span></button>
+    <button data-screen="4" aria-pressed="false"><strong><span class="zh">自适应</span><span class="en">Adaptive</span></strong><span class="desc"><span class="zh">根据文件大小和最近的命中情况决定是否预读。接连猜错时，减少尝试。再次命中后，逐步恢复。</span><span class="en">Use file size and recent hits to decide whether to read ahead. Back off after misses and recover as predictions improve.</span></span></button>
+    <p id="summary" aria-live="polite"></p>
+    <div class="guide"><a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/desktop/README.zh-CN.md"><span class="zh">中文指南</span><span class="en">中文指南</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a><a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/desktop/README.md"><span class="zh">English guide</span><span class="en">English guide</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a></div></div>
+    <figure><button id="preview" aria-label="放大截图 / Enlarge"><img src="./screenshots/studio.png" alt="Foreshadow workspace" loading="lazy"><svg class="ico" aria-hidden="true"><use href="#out"/></svg></button>
+    <figcaption><span data-image="studio" ><span class="zh">0.4.1 工作台 · 本地验证</span><span class="en">0.4.1 workspace · Local demo</span></span>
+    <span data-image="review" hidden><span class="zh">0.3 版实际写入 · 保存检查点后可跨重启审查</span><span class="en">v0.3 · Real edit · Save a checkpoint across restarts</span></span>
+    <span data-image="branches" hidden><span class="zh">本地 Git 仓库 · 创建和切换分支</span><span class="en">Local Git repository · Branch controls</span></span>
+    <span data-image="metrics" hidden><span class="zh">0.3 版 Codex 实测 · 用量由模型服务报告</span><span class="en">v0.3 · Live Codex task · Provider-reported counts</span></span>
+    <span data-image="policy" hidden><span class="zh">预读策略设置 · 仅在当前会话内调整</span><span class="en">Policy settings · Feedback stays in this session</span></span></figcaption></figure>
+  </div>
+ </div></section>
+ <section id="results" class="chapter"><div class="wrap">
+  <div class="kicker">03 <b></b> <span class="zh">实测记录</span><span class="en">Measurements</span></div>
+  <div class="experiments">
+    <button type="button" data-experiment="0" aria-pressed="true"><span class="zh">全量依赖</span><span class="en">Imports</span></button>
+    <button type="button" data-experiment="1" aria-pressed="false"><span class="zh">代码导航</span><span class="en">Navigation</span></button>
+    <button type="button" data-experiment="2" aria-pressed="false"><span class="zh">跨仓库</span><span class="en">Repositories</span></button>
+    <button type="button" data-experiment="3" aria-pressed="false"><span class="zh">真实任务</span><span class="en">Live tasks</span></button>
+    <button type="button" data-experiment="4" aria-pressed="false"><span class="zh">上下文</span><span class="en">Context</span></button>
+  </div>
+  <div class="two results" data-result="0">
+   <div><h2><span class="zh">同样命中 19 次，少预读 25 次。</span><span class="en">19 hits with 25 fewer reads.</span></h2>
+    <p><span class="zh">逐一跟进项目里的 75 条相对导入和导出关系。自适应模式结合候选分数与文件大小，跳过证据较弱的读取。</span><span class="en">We followed all 75 relative import and export edges in Foreshadow. Adaptive uses ranking evidence and file size to skip weaker predictions.</span></p>
+    <a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/PREDICTION.md"><span class="zh">复现实验</span><span class="en">Reproduce the test</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a></div>
+   <div class="data"><table><thead><tr><th><span class="zh">策略</span><span class="en">Policy</span></th><th><span class="zh">预读次数</span><span class="en">Prefetches</span></th><th><span class="zh">命中</span><span class="en">Hits</span></th></tr></thead><tbody>
+    <tr><th><span class="zh">均衡</span><span class="en">Balanced</span></th><td>116</td><td class="accent">19 / 75</td></tr>
+    <tr><th><span class="zh">智能</span><span class="en">Smart</span></th><td>140</td><td class="accent">19 / 75</td></tr>
+    <tr><th><span class="zh">自适应</span><span class="en">Adaptive</span></th><td>115</td><td class="accent">19 / 75</td></tr>
+   </tbody></table>
+   <p class="note"><span class="zh">每条依赖使用独立会话，第二次读取前等待预读完成。三种模式的 150 次结果都与关闭预读时相同。</span><span class="en">Each edge starts a fresh session and waits for prefetch. All 150 results matched the control for each mode.</span></p></div>
+  </div>
+  <div class="two results" data-result="1" hidden>
+   <div><h2><span class="zh">读过哪些文件，影响下一步。</span><span class="en">Each read informs the next.</span></h2>
+    <p><span class="zh">沿 9 条固定路线访问项目代码。后续读取没有用到预读文件时，自适应模式会提高同类任务的预测门槛。</span><span class="en">Nine scripted paths through this project. When predictions go unused, Adaptive raises the bar for subsequent reads of that task type.</span></p>
+    <a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/PREDICTION.md"><span class="zh">复现实验</span><span class="en">Reproduce the test</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a></div>
+   <div class="data"><table><thead><tr><th><span class="zh">策略</span><span class="en">Policy</span></th><th><span class="zh">预读次数</span><span class="en">Prefetches</span></th><th><span class="zh">命中</span><span class="en">Hits</span></th></tr></thead><tbody>
+    <tr><th><span class="zh">均衡</span><span class="en">Balanced</span></th><td>17</td><td class="accent">5 / 15</td></tr>
+    <tr><th><span class="zh">智能</span><span class="en">Smart</span></th><td>20</td><td class="accent">8 / 15</td></tr>
+    <tr><th><span class="zh">自适应</span><span class="en">Adaptive</span></th><td>14</td><td class="accent">8 / 15</td></tr>
+   </tbody></table>
+   <p class="note"><span class="zh">指定任务类型，等待预读完成。24 次读取的结果均与关闭预读一致。实际节省的时间取决于请求间隔。</span><span class="en">Task types were supplied. The replay waits for prefetch. All 24 reads matched the control. Real latency depends on request spacing.</span></p></div>
+  </div>
+  <div class="two results" data-result="2" hidden>
+   <div><h2><span class="zh">少读无用内容，也可能少命中。</span><span class="en">Less wasted I/O can cost hits.</span></h2>
+    <p><span class="zh">在 Express、Flask、Vue 和 ripgrep 中回放 32 条路线。相比智能模式，自适应少读了 57.72% 的未复用字节，也少了 7 次命中。</span><span class="en">We replayed 32 routes in Express, Flask, Vue and ripgrep. Adaptive cut unused bytes by 57.72% compared with Smart, at a cost of seven hits.</span></p>
+    <a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/REPOSITORIES.md"><span class="zh">复现实验</span><span class="en">Reproduce the test</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a></div>
+   <div class="data"><table><thead><tr><th><span class="zh">策略</span><span class="en">Policy</span></th><th><span class="zh">未复用字节</span><span class="en">Unused bytes</span></th><th><span class="zh">命中</span><span class="en">Hits</span></th></tr></thead><tbody>
+    <tr><th><span class="zh">均衡</span><span class="en">Balanced</span></th><td>400,067</td><td class="accent">23 / 98</td></tr>
+    <tr><th><span class="zh">智能</span><span class="en">Smart</span></th><td>635,627</td><td class="accent">34 / 98</td></tr>
+    <tr><th><span class="zh">自适应</span><span class="en">Adaptive</span></th><td>268,773</td><td class="accent">27 / 98</td></tr>
+   </tbody></table>
+   <p class="note"><span class="zh">表中等待预读完成。另测连续请求时，自适应的前台工具处理总时间中位数约 199 毫秒，关闭时约 147 毫秒。</span><span class="en">The table waits for prefetch. In a separate back-to-back replay, median foreground tool time per run was 199 ms with Adaptive and 147 ms with prefetch off.</span></p></div>
+  </div>
+  <div class="two results" data-result="3" hidden>
+   <div><h2><span class="zh">命中了，任务就更快吗？</span><span class="en">Does a hit mean a faster task?</span></h2>
+    <p><span class="zh">用同一款 Codex 模型各跑一次购物车计算、Python 排错、源码追踪和配置修复。两组都完成了四项任务，本次开启预读后总耗时更长。</span><span class="en">The same Codex model tackled a cart calculation, a Python bug, a source trace and a config repair. Both modes passed all four. Adaptive took longer in this run.</span></p>
+    <a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/LIVE.md"><span class="zh">复现实验</span><span class="en">Reproduce the test</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a></div>
+   <div class="data"><table><thead><tr><th><span class="zh">四轮合计</span><span class="en">Four turns</span></th><th><span class="zh">关闭</span><span class="en">Off</span></th><th><span class="zh">自适应</span><span class="en">Adaptive</span></th></tr></thead><tbody>
+    <tr><th><span class="zh">答对且文件正确</span><span class="en">Correct</span></th><td>4 / 4</td><td class="accent">4 / 4</td></tr>
+    <tr><th><span class="zh">耗时</span><span class="en">Time</span></th><td>65.44 s</td><td class="accent">85.77 s</td></tr>
+    <tr><th><span class="zh">输入 token</span><span class="en">Input tokens</span></th><td>358,056</td><td class="accent">374,881</td></tr>
+    <tr><th><span class="zh">其中已缓存</span><span class="en">Cached input</span></th><td>296,192</td><td class="accent">316,160</td></tr>
+    <tr><th><span class="zh">输出 token</span><span class="en">Output tokens</span></th><td>919</td><td class="accent">1,301</td></tr>
+   </tbody></table>
+   <p class="note"><span class="zh">共 8 轮，不含会话启动时间。模型调用次数、缓存状态和输出长度会波动。不能把 token 数换算成订阅额度。</span><span class="en">Eight turns, excluding startup. Model calls, cache state and output length vary. Token counts do not give a subscription multiplier.</span></p></div>
+  </div>
+  <div class="two results" data-result="4" hidden>
+   <div><h2><span class="zh">减少重复发送的代码。</span><span class="en">Send less repeated code.</span></h2>
+    <p><span class="zh">让本地模拟 API 重放同一批读取，比较请求正文的累计字节数。长文件按行裁剪，重复内容按需引用，超预算时优先移除旧对话。</span><span class="en">A local API fixture replays the same reads. Line limits, repeated-result references and history trimming reduce cumulative request bytes.</span></p>
+    <a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/CONTEXT.md"><span class="zh">复现实验</span><span class="en">Reproduce the test</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a></div>
+   <div class="data"><table><thead><tr><th><span class="zh">场景</span><span class="en">Scenario</span></th><th><span class="zh">旧版字节</span><span class="en">Before (B)</span></th><th><span class="zh">新版字节</span><span class="en">After (B)</span></th></tr></thead><tbody>
+    <tr><th><span class="zh">短文件</span><span class="en">Short file</span></th><td>4,274</td><td class="accent">4,224</td></tr>
+    <tr><th><span class="zh">四个长文件</span><span class="en">Four long files</span></th><td>132,807</td><td class="accent">61,264</td></tr>
+    <tr><th><span class="zh">含两次重复</span><span class="en">Two repeats</span></th><td>204,730</td><td class="accent">60,959</td></tr>
+   </tbody></table>
+   <p class="note"><span class="zh">32,000 字符预算。仅测自配 API 发出的 JSON 正文字节，真实模型可能请求被省略的行。未测订阅额度。</span><span class="en">32,000 character budget. Only outgoing JSON bytes in API mode were measured. A live model may request omitted lines. No quota estimate.</span></p></div>
+  </div>
+ </div></section>
+ <section id="configs" class="chapter tint"><div class="wrap two install">
+ <div>
+   <div class="kicker">04 <b></b> <span class="zh">开始使用</span><span class="en">Get started</span></div>
+   <h2><span class="zh">选择你的工作方式。</span><span class="en">Choose your setup.</span></h2>
+   <p><span class="zh">桌面版已内置预读，也可以把 Foreshadow 接入你现有的编程助手。只有通过它的工具读取，才会用到这份缓存。</span><span class="en">The desktop app bundles read-ahead. You can also use Foreshadow in an existing MCP client. Only reads routed through its tools use the cache.</span></p>
+   <div class="actions"><a class="cta" href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Agent-0.4.1-win32-x64.zip"><svg class="ico" aria-hidden="true"><use href="#down"/></svg><span class="zh">下载桌面版</span><span class="en">Download desktop</span></a><a class="text-link" href="https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.4.1">SHA-256 <svg class="ico" aria-hidden="true"><use href="#out"/></svg></a></div>
+   <p class="note"><span class="zh">预览版暂未签名。完整解压后打开 Foreshadow Agent.exe。</span><span class="en">Unsigned preview. Extract the ZIP and run Foreshadow Agent.exe.</span></p>
+ </div>
+ <div class="setup">
+  <div class="setup-top"><strong><span class="zh">独立 MCP 接入</span><span class="en">Standalone MCP</span></strong><small>Node.js 22+</small></div>
+  <div class="cmds"><button data-cfg-key="build" aria-pressed="true"><span class="zh">构建</span><span class="en">Build</span></button><button data-cfg-key="direct" aria-pressed="false">stdio</button><button data-cfg-key="adaptive" aria-pressed="false">Adaptive</button><button data-cfg-key="smart" aria-pressed="false">Smart</button><button data-cfg-key="json" aria-pressed="false">JSON</button><button data-cfg-key="codex" aria-pressed="false">Codex</button><button data-cfg-key="off" aria-pressed="false"><span class="zh">关闭预读</span><span class="en">Off</span></button></div>
+  <pre><code id="cfgCodeBlock"></code></pre>
+  <div class="setup-bottom"><a href="./lab.html#configs" class="text-link lab"><span class="zh">完整配置说明</span><span class="en">Full instructions</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a><button id="copyCfgBtn"><svg class="ico" aria-hidden="true"><use href="#copyIcon"/></svg><span id="copyLabel"><span class="zh">复制</span><span class="en">Copy</span></span></button></div>
+ </div>
+</div></section>
+</main>
+<footer><div class="wrap"><a class="brand" href="#home"><img src="./mark.svg" width="29" height="29" alt="">Foreshadow</a>
+ <a href="https://github.com/xingchenyd/foreshadow/blob/main/LICENSE">MIT License</a><a href="https://github.com/xingchenyd/foreshadow/issues"><span class="zh">反馈问题</span><span class="en">Issues</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a><a href="https://github.com/xingchenyd/foreshadow"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 1.15a11 11 0 0 0-3.48 21.43c.55.1.75-.24.75-.53v-2.04c-3.06.66-3.7-1.3-3.7-1.3-.5-1.29-1.22-1.63-1.22-1.63-1-.68.08-.67.08-.67 1.1.08 1.68 1.13 1.68 1.13.98 1.68 2.57 1.2 3.2.91.1-.7.38-1.19.7-1.46-2.44-.28-5.02-1.22-5.02-5.45 0-1.2.43-2.18 1.14-2.95-.11-.28-.49-1.4.11-2.9 0 0 .93-.3 3.02 1.13a10.66 10.66 0 0 1 5.5 0c2.1-1.43 3.03-1.13 3.03-1.13.6 1.5.22 2.62.1 2.9.72.77 1.14 1.76 1.14 2.95 0 4.24-2.58 5.17-5.03 5.44.4.35.75 1.01.75 2.04v3.03c0 .3.2.64.76.53A11 11 0 0 0 12 1.15Z"/></svg>GitHub <svg class="ico" aria-hidden="true"><use href="#out"/></svg></a>
+</div></footer>
+<dialog id="zoom"><button aria-label="关闭 / Close">×</button><img alt="Foreshadow Agent" loading="lazy" src="./screenshots/studio.png"></dialog>
+</body></html>
