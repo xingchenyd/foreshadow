@@ -1,12 +1,13 @@
 import { posix as path } from 'node:path';
 import type { GrepSearchResult, ListDirResult, ReadFileResult } from '../types.js';
 import { localCoChanges, type CoChanges } from './history.js';
+import { favor, parseHabits } from './habits.js';
 
 export const taskTypes = ['auto', 'debug', 'test', 'explore', 'edit'] as const;
 export type TaskType = typeof taskTypes[number];
 type Task = Exclude<TaskType, 'auto'>;
 type Reason = 'import' | 'call' | 'test-pair' | 'graph-peer' | 'grep' | 'definition'
-  | 'git-cochange' | 'listed' | 'caller' | 'test-file';
+  | 'git-cochange' | 'listed' | 'caller' | 'test-file' | 'habit';
 
 export interface PredictionInfo {
   taskType: Task;
@@ -158,6 +159,7 @@ class Ranking {
 
 /** Bounded session graph. Only observed tools add edges. Predictions never feed themselves. */
 export class SmartPredictor {
+  private readonly prior = parseHabits(process.env.FORESHADOW_HABITS);
   private readonly graph = new Map<string, Edge[]>();
   private readonly known = new Set<string>();
   private history?: Promise<CoChanges | undefined>;
@@ -213,7 +215,7 @@ export class SmartPredictor {
         if (count >= 2) ranking.add(peer, weights.history + Math.min(15, count * 3), 'git-cochange');
       }
     }
-    return ranking.ranked();
+    return favor(file,ranking.ranked(),this.prior);
   }
 
   public search(result: GrepSearchResult): RankedCandidate[] {

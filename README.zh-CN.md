@@ -1,46 +1,65 @@
-[English](README.md) · [简体中文](README.zh-CN.md) · [官网](https://xingchenyd.github.io/foreshadow/?lang=zh-CN) · [桌面指南](desktop/README.zh-CN.md) · [CI](https://github.com/xingchenyd/foreshadow/actions/workflows/ci.yml) · [MIT](LICENSE)
+[English](README.md) · **简体中文** · [官网](https://xingchenyd.github.io/foreshadow/?lang=zh-CN) · [使用指南](desktop/README.zh-CN.md) · [CI](https://github.com/xingchenyd/foreshadow/actions/workflows/ci.yml) · [MIT](LICENSE)
 
 # Foreshadow
 
-**在编程助手思考时，提前读好下一份代码。**
+**把目标交给 Agent，随时查看它正在读什么、改什么，下一步准备做什么。**
 
-例如，Agent 读到 `cart.ts` 引用了 `price.ts`。Foreshadow 在本机预读单价文件，等 Agent 真的请求它时，检查文件是否仍然有效，再返回需要的行。猜错了就正常读取。预测无需再调用一个模型，未被请求的文件内容留在本机。
+Foreshadow 是一款通用桌面 Agent 运行环境（Agent Harness）。你选择工作区和模型，说明目标及验收条件。模型决定如何拆解任务，Foreshadow 管理工具权限、任务队列和工作记忆，记录执行过程，并在本机提前读取可能用到的文件。
 
-**[下载 Windows x64 桌面版 0.4.1](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Agent-0.4.1-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Agent-0.4.1-win32-x64.zip.sha256) · [独立 MCP v1.4.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.4.0)
+**[下载 Windows x64 版 0.7.0](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.7.0/Foreshadow-Agent-0.7.0-win32-x64.zip)** · [校验文件](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.7.0/Foreshadow-Agent-0.7.0-win32-x64.zip.sha256) · [发布说明](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.7.0) · [实机演示](https://xingchenyd.github.io/foreshadow/#demo) · [录屏 MP4](site/demos/agent-0.7.0.mp4)
 
-[![Foreshadow Agent 0.4.1 新任务页和三个快捷入口](site/screenshots/welcome.png)](site/screenshots/welcome.png)
+[![Foreshadow Agent 0.7.0 的工作区、模型选择和任务输入区](site/screenshots/harness.png)](site/screenshots/harness.png)
 
-0.4.1 实拍。点击「了解项目」「追踪调用」或「检查改动」可预填任务。你可以先修改文字，再决定是否发送。右上角的「本地验证」可以直接体验预读，全程无需调用模型。
+## 从目标到可检查的结果
 
-[桌面操作录屏](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Agent-0.4.1.mp4) · [官网交互录屏](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Web-0.4.1.mp4) · [预读实验室](https://xingchenyd.github.io/foreshadow/lab.html?lang=zh-CN)
+1. **选择工作区。** 按 `Ctrl+O` 打开已有目录，或新建独立工作区。直接描述需求。用 `@` 引用文件，拖入材料，或从独立浏览窗口添加选中文字。发送前可预览附件。
+2. **选择执行权限。** 默认只读。需要创建或修改文件时，切换为「允许写入项目」。模型返回执行计划时，对话会显示步骤和进度。写入直接落盘，停止任务不会自动撤销。
+3. **跟踪执行。** 按 `Ctrl+K` 查找任务、项目和操作。任务队列可暂停调度，重启后由你手动续排。可另行确认使用双 Agent，让两次独立只读分析和一轮汇总共同回答问题。三轮都会产生模型用量。
+4. **检查成果。** 查看工具记录、读取轨迹与文件差异，预览静态页面，或确认启动本地 npm 服务。可导出模型回复，或为支持的文件改动保存加密检查点。审查范围有限，重要工作请保留版本记录。
 
-## 先选使用方式
+[![桌面端任务队列与运行状态](site/screenshots/queue.png)](site/screenshots/queue.png)
 
-| 场景 | 入口 | 适用范围 |
+## 模型与工具权限
+
+| 连接方式 | 工作范围 | 使用前需了解 |
 | --- | --- | --- |
-| 先看一次预读 | 桌面版 → 本地验证 | 两个临时文件，不调用模型，主动等待预读完成。 |
-| 在独立应用中工作 | 桌面版 → 选择项目 → Codex | 查看代码、只读问答或授权项目写入，按文件审查，手动保存加密检查点。 |
-| 使用自己的 API | 桌面版 → 连接设置 | OpenAI 兼容、Anthropic、Gemini 三种协议，工具只读，可控制上下文。 |
-| 保留现有 Agent | 由宿主启动本地 stdio MCP | 仅处理发给 Foreshadow 的三个只读工具，不接管宿主的文件工具、终端或网络请求。 |
+| 本机官方 Codex | 通过 App Server 使用已登录的官方客户端，支持流式对话、项目工具、写入与检查点 | 由本机 Codex 的沙箱和权限约束执行。真实请求使用账号额度。 |
+| 自配模型 API | 支持 OpenAI 兼容、Anthropic、Gemini 三种协议。启用写入后可新建和精确修改文本文件 | 需要模型支持工具调用。命令执行须另外启用并逐次批准，输出可单独决定是否回传。 |
+| 已有 Agent + [独立 MCP v1.4.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.4.0) | 通过 stdio 提供三个只读工具 | 宿主继续管理自己的模型、命令与文件操作。仅经过 Foreshadow 的请求可复用预读。 |
+| 本地验证 | 用两个临时文件观察一次预测命中 | 无需登录或调用模型。演示会等待预读结束，耗时不代表真实任务速度。 |
 
-## 安装桌面版，复现购物车示例
+网页工具需为当前轮显式授权。模型可以读取可见文字、查找内容和列出同源链接，每次跟随链接都需确认。手动终端、自配 API 获批命令和本地服务使用系统用户权限。只运行你信任的脚本。发送任务后，所选模型服务可收到问题、选中的材料、上下文和获准的工具结果。[详细设置和数据范围](desktop/README.zh-CN.md)
 
-1. 下载 ZIP 和旁边的校验文件。Windows PowerShell 中运行下方命令，核对哈希值后完整解压。预览版尚未签名。
+## 安装 Windows 桌面应用
+
+预览包尚未签名。将 ZIP 和同名校验文件放在一起，在该目录打开 PowerShell。以下命令核对 SHA-256 后再解压到新目录。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Foreshadow-Agent-0.4.1-win32-x64.zip
-Get-Content .\Foreshadow-Agent-0.4.1-win32-x64.zip.sha256
-Expand-Archive .\Foreshadow-Agent-0.4.1-win32-x64.zip -DestinationPath .\Foreshadow
-& ".\Foreshadow\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
+$zip = '.\Foreshadow-Agent-0.7.0-win32-x64.zip'
+$expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw).Trim() -split '\s+')[0]
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash -ne $expected) { throw 'SHA-256 mismatch' }
+Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.7.0
+& ".\Foreshadow-0.7.0\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
 ```
 
-2. 左下角可切换界面语言。先点右上角的本地验证。只体验预读无需登录，也无需另装 Node.js。
-3. 复现真实任务时，将 [购物车示例](examples/northwind-cart) 复制到单独目录，在应用里选择这个目录。先让本机 Codex 完成登录，选「智能预读」和「允许写入项目」，发送下面的内容。真实模型会消耗你的账号用量。
+## 提前准备下一次读取
+
+当 Agent 读到 `cart.ts` 中的导入语句时，Foreshadow 会评估是否提前读取 `price.ts`。模型仍需主动请求所需行号，工具会先检查文件是否变化，再返回指定范围。预读无需额外调用模型，未请求的内容留在本机。打开「读取轨迹」可区分预测命中、普通缓存复用和直接读取。
+
+**可选的跨项目学习。** 在「工作记忆」中开启后，应用根据最近任务统计文件类型出现的顺序，例如实现文件之后经常打开测试。重复出现的关系可以影响新任务的候选排序。全局偏好与当前工作区约定在本机加密保存，只有点「本轮带入」才会随本次提问发送。
+
+**连续读取不同区间。** [24 个文件的固定回放](docs/RANGES.md)关闭了跨文件预读，前后均返回 375 次请求的结果。复用小文件分行结果后，全文分行次数从 375 降至 24。这一指标只反映本地处理工作量。[八轮 Codex 对照](docs/LIVE.md)中，四组配对任务中自适应组每次都更慢，尚无证据表明它能稳定加快整轮任务或节省订阅额度。
+
+<details>
+<summary>复现购物车示例，检查预读、文件审查和撤销</summary>
+
+1. 在桌面顶栏点「本地验证」，或打开[交互式预读实验室](https://xingchenyd.github.io/foreshadow/lab.html?lang=zh-CN)。桌面验证使用内置运行环境。
+2. 复现真实任务时，将 [购物车示例](examples/northwind-cart) 复制到独立目录，在应用中打开。用已登录的本机 Codex，选择「智能预读」和「允许写入项目」，发送以下要求。
 
 > 请用 foreshadow 的 read_file 依次读取 src/cart.ts 和 src/price.ts，分别调用。将计算结果写入新文件 total.txt，只写数值。用一句中文说明依据。
 
-4. 打开「审查改动」，检查新增文件 (126)。保存检查点，重启后在相同项目打开检查点，确认撤销。新建的文件应消失。若文件已被别人修改，应用会阻止覆盖。
-5. 查看本轮统计，分清本地缓存命中与模型的缓存输入。模型可能选用自己的工具，也可能在预读尚未完成时就发起第二次请求。
+3. 在「审查改动」中检查新文件的内容是否为 `126`。保存检查点，重启应用并在同一项目打开检查点，确认撤销。若其他程序已修改文件，应用会阻止覆盖。
+4. 检查本轮统计。本地预读命中与模型的缓存输入单独计量。模型可能选用自己的工具，或在预读尚未完成时发起第二次请求。
 
 [![Foreshadow 实际任务，左侧文件树，中间显示两次读取与写入结果，右侧是 cart.ts 源码](site/screenshots/workbench.png)](site/screenshots/workbench.png)
 
@@ -50,7 +69,11 @@ Expand-Archive .\Foreshadow-Agent-0.4.1-win32-x64.zip -DestinationPath .\Foresha
 | --- | --- |
 | ![新增文件的实际差异](site/screenshots/review.png) | ![真实任务的用量](site/screenshots/metrics.png) |
 
-[新版离线验证实拍](site/screenshots/studio.png) · [分支操作实拍](site/screenshots/branches.png) · [官网截图](site/screenshots/website.png) · [完整安装、配置、快捷键与故障排查](desktop/README.zh-CN.md)
+[0.4.1 版离线验证实拍](site/screenshots/studio.png) · [分支操作实拍](site/screenshots/branches.png) · [旧版官网截图](site/screenshots/website.png) · [完整安装、配置、快捷键与故障排查](desktop/README.zh-CN.md)
+
+[0.6.0 历史实拍 · 月报](desktop/pictures/report-060.png) · [预约应用](desktop/pictures/booking-060.png)
+
+</details>
 
 ## 把独立 MCP 接入已有编程助手
 
@@ -171,6 +194,7 @@ codex mcp add foreshadow -- node "/absolute/path/to/foreshadow/dist/cli.js" dire
 
 ```sh
 npm test
+npm --prefix desktop ci --ignore-scripts
 node --test "desktop/test/*.test.cjs"
 node scripts/eval-prediction.mjs --details
 node scripts/eval-context.cjs

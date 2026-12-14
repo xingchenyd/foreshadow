@@ -1,0 +1,34 @@
+#memoryOpen{height:36px;font-size:13px}
+#memoryLed{background:var(--green);box-shadow:0 0 8px var(--green);width:6px;height:6px;border-radius:100%;margin-left:auto}
+.ocr-button,.memory-badge{padding:3px 7px;background:var(--tint);color:var(--blue);font-size:12px;border-radius:6px}
+.memory-badge{margin-bottom:6px}
+.harness-tips{display:flex;justify-content:center;align-items:center;gap:20px;color:var(--muted);margin:22px 0 0;font-size:12px}
+.harness-tips kbd{font-family:inherit;border:1px solid var(--stroke);border-radius:5px;padding:1px 5px;min-width:21px;color:var(--tone)}
+.harness-tips button{padding:4px}
+.harness-tips button:hover{color:var(--blue)}
+main:has(#welcome:not([hidden])) .dock{margin-bottom:clamp(4px,14vh,180px)}
+main:has(#welcome:not([hidden])) #stream{display:flex;align-items:flex-end}
+#welcome{width:100%;min-height:initial;padding:0 0 14px;max-height:100%;overflow:visible}
+#welcome .spectrum{height:clamp(80px,25vh,230px);width:min(1024px,100%);object-fit:contain;min-height:0;flex:0 1 auto}
+#welcome h2{font-size:clamp(27px,2.7vw,37px);letter-spacing:-.03em}
+.working-dir{flex-shrink:0}
+.recall-panel{padding:22px;width:min(570px,92vw);background:var(--panel);color:var(--ink);border:1px solid var(--stroke);border-radius:20px;max-height:91vh;overflow:auto}
+.recall-panel header,.recall-panel footer,.recall-switch,.memory-flow{display:flex;align-items:center;gap:10px}
+.recall-panel header,.recall-panel footer{justify-content:space-between}
+.recall-panel label,.recall-panel strong{font-size:13px;font-weight:550}
+.recall-panel textarea{margin-top:6px;width:100%;padding:10px 12px;border:1px solid var(--stroke);border-radius:10px;resize:vertical;background:var(--control);font-size:13px;line-height:1.55}
+.recall-panel textarea:focus{border-color:var(--blue)}
+.recall-panel p{font-size:12px;color:var(--muted);line-height:1.55;margin:6px 0}
+.recall-panel .memory-stat{color:var(--blue)}
+.recall-panel .memory-error{color:var(--amber)}
+.recall-panel label{margin-top:12px;display:flex}
+.recall-switch input{accent-color:var(--blue)}
+.memory-flow{flex-wrap:wrap}
+.memory-flow span{font-size:11px;color:var(--tone);border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--soft)}
+.recall-panel footer{margin-top:14px}
+#saveMemory{margin-left:auto}
+.memory-use{background:var(--accent);color:white;padding:7px 14px}
+.memory-use:hover:enabled{background:var(--tint);color:var(--blue)}
+@media(max-height:740px){main:has(#welcome:not([hidden])) .dock{margin-bottom:5vh}.harness-tips{margin-top:10px}}
+@media(max-height:620px){main:has(#welcome:not([hidden])) .dock{margin-bottom:0}#welcome .spectrum{height:110px}.harness-tips{margin-top:2px}}
+@container desk (max-width:525px){.harness-tips{gap:7px;font-size:11px}.harness-tips button{gap:5px}}

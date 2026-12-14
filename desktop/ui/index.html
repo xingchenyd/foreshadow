@@ -3,21 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; font-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>Foreshadow Agent</title>
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./workbench.css">
   <link rel="stylesheet" href="./studio.css">
+  <link rel="stylesheet" href="./quick.css">
+  <link rel="stylesheet" href="./read-trail.css">
+  <link rel="stylesheet" href="./tasks.css">
   <script src="./appearance.js"></script>
   <script src="./language.js" defer></script>
   <script src="./workspace.js" defer></script>
   <script src="./extensions.js" defer></script>
   <script src="./review.js" defer></script>
+  <script src="./quick.js" defer></script>
+  <script src="./chat-tools.js" defer></script>
+  <script src="./read-trail.js" defer></script>
+  <script src="./tasks.js" defer></script>
+  <link rel="stylesheet" href="./browser.css">
+  <script src="./browser.js" defer></script>
+  <link rel="stylesheet" href="./jobs.css">
+  <script src="./jobs.js" defer></script>
+  <link rel="stylesheet" href="./harness.css">
+  <script src="./harness.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
   <svg width="0" height="0" class="symbols" aria-hidden="true">
     <defs>
+      <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21 11-9.7 9.5a6 6 0 0 1-8.5-8.5l10-10a4 4 0 0 1 5.7 5.7l-10 10a2 2 0 0 1-2.8-2.8L15 5.7"/></symbol>
+      <symbol id="i-slides" viewBox="0 0 24 24"><path d="M2 4h20M4 4v12h16V4M9 21l3-5 3 5M8 12l3-3 2 2 3-3"/></symbol>
       <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7v-1a2 2 0 0 1 2-2h5l2.5 3H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm0 3h18"/></symbol>
       <symbol id="i-edit" viewBox="0 0 24 24"><path d="M13 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-7M18 3a2.1 2.1 0 0 1 3 3L11 16l-4 1 1-4Z"/></symbol>
       <symbol id="i-panel" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm5 0v16"/></symbol>
@@ -65,6 +80,10 @@
     <button id="newTask" class="nav-item" aria-keyshortcuts="Control+N">
       <svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>新建任务<kbd>Ctrl N</kbd>
     </button>
+    <button id="quickOpen" class="nav-item" aria-keyshortcuts="Control+K" aria-haspopup="dialog">
+      <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>快捷搜索</span><kbd>Ctrl K</kbd>
+    </button>
+    <button id="memoryOpen" class="nav-item" aria-haspopup="dialog"><svg class="icon"><use href="#i-flow"/></svg><span>工作记忆</span><span id="memoryLed" hidden></span></button>
     <button id="chooseProject" class="nav-item" aria-keyshortcuts="Control+O">
       <svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg><span id="projectName" class="ellipsis">选择本地项目</span><svg class="icon" aria-hidden="true"><use href="#i-updown"/></svg>
     </button>
@@ -74,7 +93,7 @@
     </div>
     <nav id="history" aria-label="最近任务"></nav>
     <div id="explorer" hidden>
-      <header><span id="treeTitle" class="ellipsis"></span><button type="button" id="refreshTree" class="icon-button" aria-label="刷新文件列表" title="刷新文件列表"><svg class="icon" aria-hidden="true"><use href="#i-reload"/></svg></button></header>
+      <header><span id="treeTitle" class="ellipsis"></span><button type="button" id="findProjectFile" class="icon-button" aria-label="查找文件 (Ctrl+P)" title="查找文件 (Ctrl+P)"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></button><button type="button" id="refreshTree" class="icon-button" aria-label="刷新文件列表" title="刷新文件列表"><svg class="icon" aria-hidden="true"><use href="#i-reload"/></svg></button></header>
       <nav id="tree" aria-label="项目文件"></nav>
     </div>
     <div class="sidebar-utilities">
@@ -106,20 +125,21 @@
       <button id="demo" class="text-button" title="运行内置的预读示例，无需模型或本地项目"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span id="demoLabel">本地验证</span></button>
     </header>
 
+    <div id="chatSearch" hidden></div>
+    <div id="readTrail" hidden></div>
     <section class="timeline">
       <div id="stream" tabindex="0" aria-label="任务内容">
         <div id="welcome">
           <img src="./spectrum.svg" alt="" width="1040" height="244" class="spectrum" draggable="false">
-          <h2 id="greeting">从哪里开始？</h2>
+          <h2 id="greeting">今天想完成什么？</h2>
+          <div class="working-dir">
           <button id="welcomeProject" type="button"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg><span id="hint" class="ellipsis">选择本地项目</span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
-          <p id="projectBusy" hidden>此项目正在后台运行。切换项目可并行处理另一项任务。</p>
-          <div class="suggestions">
-            <button data-example="overview"><svg class="icon" aria-hidden="true"><use href="#i-read"/></svg>了解项目<svg class="icon" aria-hidden="true"><use href="#i-diagonal"/></svg></button>
-            <button data-example="flow"><svg class="icon" aria-hidden="true"><use href="#i-flow"/></svg>追踪调用<svg class="icon" aria-hidden="true"><use href="#i-diagonal"/></svg></button>
-            <button data-example="review"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>检查改动<svg class="icon" aria-hidden="true"><use href="#i-diagonal"/></svg></button>
+          <button id="createFolder" title="在文档中创建独立工作目录"><svg class="icon"><use href="#i-plus"/></svg>新建工作区</button>
           </div>
+          <p id="projectBusy" hidden>此项目正在后台运行。切换项目可并行处理另一项任务。</p>
         </div>
         <div id="messages" class="column" hidden></div>
+        <div id="results" class="column" hidden></div>
         <div id="progress" class="column" role="status" hidden>
           <span class="spinner"></span><span id="progressText">正在处理…</span>
         </div>
@@ -144,8 +164,15 @@
       </div>
       <div id="resumeNotice" hidden>已导入最近的对话。发送追问时会将历史上下文一并交给模型。</div>
       <div id="composer">
+        <input id="attachmentPicker" type="file" multiple hidden>
+        <div id="attachments" hidden></div>
+        <div id="attachmentNote" hidden></div>
+        <div id="completions" hidden></div>
         <textarea id="prompt" aria-label="任务内容" rows="2" placeholder="描述你的任务，或粘贴一段代码…" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
         <div class="controls">
+          <button type="button" id="attach" class="composer-key" title="添加材料或图片" aria-label="添加材料或图片"><svg class="icon"><use href="#i-clip"/></svg></button>
+          <button type="button" id="mention" class="composer-key" aria-label="引用文件" title="引用文件">@</button>
+          <button type="button" id="slash" class="composer-key" aria-label="快捷指令" title="快捷指令">/</button>
           <label class="picker" id="modelPicker">
             <svg class="icon" aria-hidden="true"><use href="#i-model"/></svg><span class="ellipsis" id="modelText">Codex</span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>
             <select id="model" aria-label="模型"></select>
@@ -164,8 +191,13 @@
           </label>
           <button type="button" id="prefetchOptions" class="icon-button" aria-label="预读与任务设置" title="预读与任务设置"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
           </div>
+          <label id="formatPicker" class="picker"><span id="formatText">对话</span><svg class="icon"><use href="#i-down"/></svg>
+            <select id="outputFormat" aria-label="交付格式"><option value="">对话</option><option value="docx">Word</option><option value="pptx">PowerPoint</option><option value="xlsx">Excel</option><option value="md">Markdown</option></select>
+          </label>
           <button id="send" aria-label="发送任务" title="发送任务 (Enter)" disabled><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
         </div>
+        <div id="deliveryNote" hidden></div>
+        <label id="commandOption" hidden><input type="checkbox" id="commandApproval">允许模型申请运行本机命令，每次单独确认</label>
       </div>
       <div class="footnote">
         <span id="scope" class="ellipsis"></span>
@@ -186,6 +218,7 @@
     <section id="previewPane" hidden>
       <header class="panel-heading">
         <span class="ellipsis" id="previewPath">文件预览</span>
+        <button type="button" id="citeFile" class="text-button" disabled><span>@</span>引用</button>
         <button type="button" id="refreshFile" class="icon-button" aria-label="重新读取文件" title="重新读取文件"><svg class="icon" aria-hidden="true"><use href="#i-reload"/></svg></button>
         <button type="button" id="copyPath" class="icon-button" aria-label="复制相对路径" title="复制相对路径"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button>
       </header>
@@ -264,7 +297,7 @@
         <button id="clearApi" class="text-button danger" hidden>断开连接</button>
       </div>
       <p id="apiSummary" hidden></p>
-      <p>仅支持只读任务。任务和读取的项目内容可能发送到下方地址。密钥仅在本次运行期间使用。</p>
+      <p>默认只读。开启写入后可创建和修改文本文件。任务、附件摘录与工具结果会发送到所选服务。密钥仅在本次运行期间使用。</p>
       <p>请使用 HTTPS。仅 localhost 和 127.0.0.1 可用 HTTP 或留空密钥。</p>
       <p id="settingsHint" hidden>请先新建任务，再更改 API 配置。</p>
       <form id="apiForm" autocomplete="off">

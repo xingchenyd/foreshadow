@@ -171,6 +171,91 @@ test('file tree, capped UTF-8 preview and protected paths',async t=>{
   for(const name of ['.env','../other','/etc/test','C:/invalid']) await assert.rejects(wb.previewFile(name));
   assert.equal(await wb.gitInfo(),null);
 });
+test('file finder ranks names, paths and abbreviations without returning content, private entries or links',async t=>{
+  const {wb,a,b}=await fixture(t);
+  const writeFile=(file,contents='private text')=>{
+    const name=path.join(a,file);
+    fs.mkdirSync(path.dirname(name),{recursive:true});
+    fs.writeFileSync(name,contents);
+  };
+  for(const file of ['README.md','src/cart-helper.ts','src/订单.ts','src/cart.ts','src/oldcart.ts',
+    'src/.env.prod','node_modules/deps/library.js','.git/config','dist/generated.js','.ssh/config',
+    'src/secret.pem','.npmrc','src/private.key','src/.foreshadow-data/a.ts','.aws/credentials']) writeFile(file);
+  fs.writeFileSync(path.join(b,'outside.ts'),'not in this project');
+  fs.symlinkSync(b,path.join(a,'external'),process.platform==='win32'?'junction':'dir');
+  fs.linkSync(path.join(b,'outside.ts'),path.join(a,'alias.ts'));
+  const all=await wb.findFiles({});
+  assert.equal(all.truncated,false);
+  assert.equal(all.paths[0],'README.md');
+  assert.deepEqual(all.paths.sort(),['README.md','cart.ts','src/cart-helper.ts','src/cart.ts','src/oldcart.ts','src/订单.ts']);
+  assert.deepEqual(await wb.findFiles({query:'CART.TS',limit:2}),{paths:['cart.ts','src/cart.ts'],truncated:true});
+  assert.deepEqual(await wb.findFiles({query:'src\\订单'}),{paths:['src/订单.ts'],truncated:false});
+  assert.deepEqual(await wb.findFiles({query:'crthlpr'}),{paths:['src/cart-helper.ts'],truncated:false});
+  assert.deepEqual((await wb.findFiles({query:'outside'})).paths,[]);
+  await assert.rejects(wb.findFiles({query:'X'.repeat(513)}));
+  await assert.rejects(wb.findFiles({query:{}}));
+  await assert.rejects(wb.findFiles({limit:0}));
+});
+test('a superseded search or a changed root never returns another project’s paths',async t=>{
+  const {wb,a,b}=await fixture(t);
+  for(let i=0;i<100;i++) fs.writeFileSync(path.join(a,'item-'+i+'.ts'),'');
+  const first=wb.findFiles({query:'item'});
+  const latest=wb.findFiles({limit:200});
+  assert.deepEqual(await first,{paths:[],truncated:true});
+  const result=await latest;
+  assert.equal(result.paths.length,80);
+  assert(result.truncated);
+  const changed=wb.findFiles({query:'cart'});
+  await wb.selectProject(b);
+  assert.deepEqual(await changed,{paths:[],truncated:true});
+  assert.deepEqual(await wb.findFiles({query:'cart'}),{paths:[],truncated:false});
+});
+test('recent projects use task ids, reopen an empty view and never inherit a write grant or send a turn',async t=>{
+  const {wb,boot,a,b,submitted,starts}=await fixture(t);
+  const old=await run(wb,write);
+  await wb.selectProject(b);
+  await wb.close();
+  const next=await boot();
+  for (const invalid of [a,{id:old.activeId},'missing',null]) await assert.rejects(next.openProjectFromTask(invalid));
+  assert.equal(next.cwd,b);
+  await next.openProjectFromTask(old.activeId);
+  const view=next.getState();
+  assert.equal(view.cwd,a);
+  assert.equal(view.activeId,null);
+  assert(!view.canContinue);
+  assert.deepEqual(view.messages,[]);
+  assert.equal(view.sessions.length,1);
+  assert.equal(submitted.length,1);
+  assert.equal(starts.length,1);
+  const fresh=await run(next,ask);
+  assert.notEqual(fresh.activeId,old.activeId);
+  assert.equal(starts[1].mode,'read-only');
+  assert.equal(starts[1].cwd,a);
+  next.openTask(old.activeId);
+  assert.equal(next.getState().messages.at(-1).text,'ok');
+});
+test('recent projects preserve background turns and reject history paths replaced with links',async t=>{
+  let done;
+  const {wb,a,b,tmp}=await fixture(t,prompt=>prompt==='wait'?new Promise(resolve=>{done=resolve;}):'ready');
+  const previous=await run(wb);
+  await wb.selectProject(b);
+  wb.run({...ask,text:'wait'});
+  const pending=wb.active.pending;
+  await wb.openProjectFromTask(previous.activeId);
+  assert.equal(wb.cwd,a);
+  assert.equal(wb.getState().activeCount,1);
+  assert.equal(wb.getState().activeId,null);
+  wb.openTask(pending.task.id);
+  assert.equal(wb.cwd,b);
+  done('finished');
+  await pending.done;
+  assert.equal(wb.getState().messages.at(-1).text,'finished');
+  fs.renameSync(a,path.join(tmp,'old-alpha'));
+  await assert.rejects(wb.openProjectFromTask(previous.activeId));
+  fs.symlinkSync(b,a,process.platform==='win32'?'junction':'dir');
+  await assert.rejects(wb.openProjectFromTask(previous.activeId));
+  assert.equal(wb.getState().activeId,pending.task.id);
+});
 test('branch listing and switching preserve dirty changes and never auto-stash',async t=>{
   const {wb,a,file}=await fixture(t);
   const git=(...args)=>execFileSync('git',args,{cwd:a,windowsHide:true,stdio:'pipe'});

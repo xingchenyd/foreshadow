@@ -1,8 +1,8 @@
 {
   "name": "foreshadow-agent",
   "productName": "Foreshadow Agent",
-  "version": "0.4.1",
-  "description": "A local coding agent workspace with read-ahead and transparent tool activity",
+  "version": "0.7.0",
+  "description": "A local agent harness with predictive context, permission controls and a resumable task queue",
   "main": "main.cjs",
   "private": true,
   "author": "xingchenyd",
@@ -10,12 +10,25 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test \"test/*.test.cjs\"",
-    "package:win": "node package.cjs"
+    "package:win": "node package.cjs",
+    "test:ui": "node scripts/smoke-ui.cjs && node scripts/smoke-delivery.cjs && node scripts/smoke-jobs.cjs && node scripts/smoke-browser.cjs"
   },
   "devDependencies": {
     "@electron/packager": "20.3.1",
+    "@resvg/resvg-js": "2.6.2",
     "electron": "45.7.0",
-    "png-to-ico": "3.0.1",
-    "@resvg/resvg-js": "2.6.2"
+    "pdfjs-dist": "6.5.438",
+    "playwright-core": "1.66.0",
+    "png-to-ico": "3.0.1"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "@tesseract.js-data/chi_sim": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "fflate": "0.8.4",
+    "saxes": "6.0.0",
+    "tesseract.js-core": "7.0.0",
+    "unpdf": "3.1.0",
+    "yauzl": "3.4.0"
   }
 }

@@ -2,8 +2,9 @@
 const path = require('node:path');
 const fs = require('node:fs');
 const {Workspace}=require('./workspace.cjs');
+const {JobQueue}=require('./jobs.cjs');
 const {LocalStore}=require('./storage.cjs');
-const {Terminal,gitInfo,switchBranch,previewFile,listFiles,projectRoot}=require('./project.cjs');
+const {Terminal,gitInfo,switchBranch,previewFile,listFiles,findFiles,projectRoot}=require('./project.cjs');
 
 function overlaps(a,b) {
   if (!a || !b) return false;
@@ -35,6 +36,7 @@ class Workbench {
     this.slots=[];
     this.active=this.addSlot();
     this.operation=false;
+    this.jobs=new JobQueue(this,sameProject);
   }
   addSlot() {
     const lane=new Workspace({...this.options,history:this.slots[0]?.history,storage:this.storage,update:()=>this.notify()});
@@ -42,15 +44,34 @@ class Workbench {
     this.slots.push(lane);
     return lane;
   }
-  notify() { if(!this.closed && this.active) this.options.update(); }
+  notify() {
+    if(!this.closed && this.active){
+      this.jobs?.maintainReviews();
+      this.jobs?.wake();
+      this.options.update();
+    }
+  }
   get cwd() { return this.active.current?.cwd || this.active.history.cwd; }
   get resolving() { return this.operation || this.slots.some(s=>s.resolving); }
-  get pending() { return this.slots.some(s=>s.pending) || this.terminal.state.running; }
-  get reviewPending() { return this.slots.some(s=>s.reviewPending&&!s.review?.checkpointId); }
+  get pending() { return this.slots.some(s=>s.pending) || this.terminal.state.running || !!this.jobs.count; }
+  get reviewPending() { return this.slots.some(s=>s.reviewPending&&!s.review?.checkpointId)||this.jobs.reviewPending; }
+  get reviewLane(){return this.jobs.reviews.get(this.active.activeId)||this.active;}
+  get activeCount(){return this.slots.filter(s=>s.pending).length+this.jobs.count;}
+  jobAction(input){
+    this.navigable();
+    return this.jobs.action(input);
+  }
   getState() {
     const view=this.active.getState();
+    const managed=this.jobs.reviews.get(view.activeId);
+    if(managed){
+      view.review=managed.review.snapshot.state();
+      view.reviewPending=managed.reviewPending;
+      view.checkpointActive=managed.review.checkpointId||null;
+    }
+    if(this.jobs.owner(view.activeId)&&this.active.current?.status==='running')view.busy=true;
     return {...view,servers:this.storage.servers,terminal:this.terminal.state,
-      activeCount:this.slots.filter(s=>s.pending).length,
+      activeCount:this.activeCount,jobs:this.jobs.state(),
       checkpoints:this.storage.list.filter(c=>c.cwd===this.cwd)};
   }
   navigable() {
@@ -85,6 +106,14 @@ class Workbench {
     this.active=lane;
     this.notify();
   }
+  async openProjectFromTask(id) {
+    this.navigable();
+    const task=typeof id==='string'&&this.active.history.tasks.find(item=>item.id===id);
+    if(!task||!task.cwd||task.provider==='local'&&!task.checkpoint) throw new Error('任务不存在。');
+    // Only a stored project root is eligible. Never accept a renderer path or
+    // silently follow a folder that was replaced with a link since last use.
+    return this.selectProject(projectRoot(task.cwd));
+  }
   openTask(id) {
     this.navigable();
     const lane=this.slots.find(s=>s.pending?.task.id===id || s.review?.taskId===id || s.liveId===id && !s.pending);
@@ -95,7 +124,10 @@ class Workbench {
   }
   deleteTask(id) {
     this.navigable();
-    if(this.slots.some(s=>s.pending?.task.id===id)) throw new Error('请先停止此任务。');
+    if(this.jobs.owner(id)||this.slots.some(s=>s.pending?.task.id===id)) throw new Error('请先停止此任务。');
+    const review=this.jobs.reviews.get(id);
+    if(review?.reviewPending&&!review.review.checkpointId)throw new Error('请先审查队列任务改动或保存检查点。');
+    this.jobs.reviews.delete(id);
     for(const s of this.slots) {
       if(s.liveId===id) s.liveId=null;
       if(s.review?.taskId===id) s.review=null;
@@ -108,20 +140,35 @@ class Workbench {
   ensureFree() {
     this.navigable();
     const cwd=projectRoot(this.cwd);
-    if(this.slots.some(s=>s.pending && sameProject(cwd,s.pending.task.cwd))) throw new Error('此项目或同一仓库已有任务运行。请选择另一个项目。');
+    if(this.jobs.occupies(cwd)||this.slots.some(s=>s.pending && sameProject(cwd,s.pending.task.cwd))) throw new Error('此项目或同一仓库已有任务运行。请选择另一个项目。');
     if(this.terminal.state.running&&sameProject(cwd,this.terminal.state.cwd)) throw new Error('请先等待本项目终端命令结束。');
   }
-  run(input) { this.ensureFree();this.active.run(input); }
-  demo() { this.navigable();this.active.demo(); }
+  checkCapacity(){
+    if(this.activeCount>=2)throw new Error('两个执行位置都在使用中，请稍后重试或添加到队列。');
+  }
+  run(input) {
+    this.ensureFree();this.checkCapacity();
+    const id=this.jobs.reviewAt(this.cwd);
+    if(id&&this.jobs.reviews.has(id))throw new Error('请先审查该项目的队列改动，或保存检查点。');
+    this.active.run(input);
+  }
+  demo() { this.navigable();this.checkCapacity();this.active.demo(); }
   resumeTask() { this.navigable();this.active.resumeTask(); }
   resolveChange(arg) {
     if(arg?.action==='undo') this.ensureFree();
-    return this.exclusive(()=>this.active.resolveChange(arg));
+    const lane=this.reviewLane;
+    return this.exclusive(async()=>{
+      await lane.resolveChange(arg);
+      if(lane!==this.active&&!lane.reviewPending)this.jobs.reviews.delete(lane.activeId);
+    });
   }
-  stop() {return this.active.stop();}
+  stop() {
+    const run=this.jobs.owner(this.active.activeId);
+    return run?this.jobs.action({action:'stop',id:run.item.id}):this.active.stop();
+  }
   reconnect() {return this.active.reconnect();}
   async configureApi(input) {
-    if(this.slots.some(s=>s.pending?.task.provider==='api')) throw new Error('请先停止正在使用 API 的任务。');
+    if(this.jobs.apiBusy||this.slots.some(s=>s.pending?.task.provider==='api')) throw new Error('请先停止正在使用 API 的任务。');
     await this.exclusive(async()=>{
       for(const lane of this.slots) {
         if(lane.pending) {
@@ -131,12 +178,23 @@ class Workbench {
     });
   }
   listFiles(rel) {return listFiles(this.cwd,rel);}
+  async findFiles(input) {
+    this.search?.abort();
+    const search=this.search=new AbortController();
+    const cwd=this.cwd;
+    try {
+      const result=await findFiles(cwd,input,search.signal);
+      return search.signal.aborted||cwd!==this.cwd?{paths:[],truncated:true}:result;
+    } finally {
+      if(this.search===search) this.search=null;
+    }
+  }
   previewFile(rel) {return previewFile(this.cwd,rel);}
   gitInfo() {return gitInfo(this.cwd);}
   async switchBranch(arg) {
     this.ensureFree();
     const cwd=this.cwd;
-    if(this.slots.some(s=>s.reviewPending&&sameProject(cwd,s.history.tasks.find(t=>t.id===s.reviewPending)?.cwd))) {
+    if([...this.slots,...this.jobs.reviews.values()].some(s=>s.reviewPending&&sameProject(cwd,s.history.tasks.find(t=>t.id===s.reviewPending)?.cwd))) {
       throw new Error('请先审查本项目文件改动。');
     }
     return this.exclusive(async()=>{
@@ -154,7 +212,7 @@ class Workbench {
   removeServer(name) {this.storage.removeServer(name);this.notify();}
   saveCheckpoint() {
     this.navigable();
-    const s=this.active;
+    const s=this.reviewLane;
     s.idle();
     if(!s.review || s.current?.id!==s.review.taskId || s.review.checkpointId) throw new Error('请选择未保存的本轮审查。');
     s.review.checkpointId=this.storage.saveCheckpoint(s.current,s.review.snapshot);
@@ -176,12 +234,13 @@ class Workbench {
   deleteCheckpoint(id) {
     this.navigable();
     this.storage.remove(id,this.cwd);
-    for(const lane of this.slots) if(lane.review?.checkpointId===id) lane.review.checkpointId=null;
+    for(const lane of [...this.slots,...this.jobs.reviews.values()]) if(lane.review?.checkpointId===id) lane.review.checkpointId=null;
     this.notify();
   }
   async close() {
     this.closed=true;
-    await Promise.allSettled([this.terminal.stop(), ...this.slots.map(s=>s.close())]);
+    this.search?.abort();
+    await Promise.allSettled([this.jobs.close(),this.terminal.stop(), ...this.slots.map(s=>s.close())]);
   }
 }
 module.exports={Workbench,sameProject};

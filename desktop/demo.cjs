@@ -18,7 +18,7 @@ async function runDemo(runtimeDir, emit, signal) {
     const ready = new Promise(resolve => { warmed = resolve; });
     session = createDirectMcp({
       workspaceRoot: root,
-      prefetch: 'balanced',
+      prefetch: 'adaptive',
       onStats: event => { if (event.event === 'prefetch') warmed(event); }
     });
     const read = async (file, id) => {
@@ -31,7 +31,7 @@ async function runDemo(runtimeDir, emit, signal) {
       });
       const payload = response?.result?.structuredContent;
       if (!payload?.result) throw new Error('本地读取失败。');
-      emit({...tool, status:'done', source:payload.source, waitMs:payload.waitMs});
+      emit({...tool, status:'done', source:payload.source, waitMs:payload.waitMs, prediction:payload.prediction});
       return payload;
     };
     const cart = await read('cart.ts', '1');

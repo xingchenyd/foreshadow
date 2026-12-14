@@ -1,0 +1,132 @@
+'use strict';
+
+// A no-account, loopback-only UI exercise for the two-agent workflow.
+// Optional first argument: a packaged Foreshadow Agent executable.
+const fs=require('node:fs');
+const path=require('node:path');
+const os=require('node:os');
+const http=require('node:http');
+const assert=require('node:assert/strict');
+const {setTimeout:delay}=require('node:timers/promises');
+const {_electron}=require('playwright-core');
+
+const desktop=path.resolve(__dirname,'..');
+const parent=fs.realpathSync.native(os.tmpdir());
+const dir=fs.mkdtempSync(path.join(parent,'foreshadow-jobs-'));
+const profile=path.join(dir,'profile'),project=path.join(dir,'workspace');
+const errors=[],calls=[],pair=[];
+const endpoint='/v1/chat/completions';
+const server=http.createServer(async(req,res)=>{
+  const chunks=[];
+  for await(const c of req)chunks.push(c);
+  const payload=JSON.parse(Buffer.concat(chunks));
+  const text=payload.messages.at(-1).content;
+  calls.push({text,tools:payload.tools.map(t=>t.function.name)});
+  const answer=content=>res.end(JSON.stringify({choices:[{message:{role:'assistant',content}}]}));
+  if(text.startsWith('Read-only independent')||text.startsWith('Independent read-only')){
+    pair.push(()=>answer(text.startsWith('Independent')?'review-verified':'analysis-verified'));
+    return;
+  }
+  if(text.startsWith('Synthesize'))return answer('synthesis-verified');
+  if(text.startsWith('wait')&&calls.length===4)return; // Cancel this request from the UI.
+  answer('continued');
+});
+let app,page;
+const $=selector=>page.locator(selector);
+const click=selector=>$(selector).first().click();
+const get=()=>page.evaluate(()=>window.foreshadow.getState());
+async function until(check){
+  for(let i=0;i<225;i++){
+    if(errors.length)throw new Error(errors[0]);
+    const s=await get();
+    if(check(s))return s;
+    await delay(60);
+  }
+  throw new Error('Timed out: '+check+' ('+(await $('#jobIssue').textContent())+')');
+}
+async function boot(){
+  const env={...process.env,FORESHADOW_CODEX_PATH:path.join(dir,'no-codex'),NO_PROXY:'127.0.0.1'};
+  delete env.ELECTRON_RUN_AS_NODE;
+  const exe=process.argv[2];
+  app=await _electron.launch({executablePath:exe?path.resolve(exe):require('electron'),
+    args:[...(exe?[]:[desktop]),'--user-data-dir='+profile],env});
+  page=await app.firstWindow();page.setDefaultTimeout(12000);
+  page.on('pageerror',e=>errors.push(e.message));
+  assert.equal(await app.evaluate(({app})=>app.getPath('userData')),profile);
+  await app.evaluate(({dialog})=>{dialog.showMessageBoxSync=(_win,cfg)=>cfg.title.includes('关闭')?1:0;});
+  await until(s=>s.cwd===project&&s.connection.error);
+}
+async function connect(){
+  await click('#connections');
+  await $('#endpoint').fill('http://127.0.0.1:'+server.address().port+endpoint);
+  await $('#apiModel').fill('offline-check');
+  await click('#saveApi');
+  await until(s=>s.api.ready);
+  await $('#settings').waitFor({state:'hidden'});
+}
+async function run(){
+  fs.mkdirSync(profile);fs.mkdirSync(project);
+  fs.writeFileSync(path.join(profile,'history.json'),JSON.stringify({cwd:project,tasks:[]}));
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  await boot();await connect();
+  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setSize(790,585));
+  await $('#prompt').fill('Review this project');
+  await click('#jobsOpen');
+  assert.equal(await $('#jobText').inputValue(),'Review this project');
+  await $('#jobTeam').check();
+  assert(await $('#jobsDialog').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  assert(await $('#jobAdd').isDisabled());
+  await $('#jobConsent').check();await click('#jobAdd');
+  await until(s=>s.jobs.items.length===1);
+  assert.equal(calls.length,0);
+  await click('#jobToggle');
+  await until(s=>s.activeCount===2&&pair.length===2);
+  pair[0]();await delay(130);
+  assert.equal(calls.length,2);
+  pair[1]();
+  const result=await until(s=>s.jobs.items[0].status==='completed');
+  assert.equal(result.activeId,null);
+  assert.equal(calls.length,3);
+  assert.match(calls[2].text,/analysis-verified/);assert.match(calls[2].text,/review-verified/);
+  assert.equal(result.jobs.items[0].refs.length,3);
+  await click('.compare-job');
+  await $('.job-comparison[open]').waitFor();
+  assert.equal(await $('.compare-grid section').count(),3);
+  assert.match(await $('.compare-grid').innerText(),/synthesis-verified/);
+  await page.keyboard.press('Escape');
+  await $('#jobList .job-link').nth(2).click();
+  await until(s=>s.messages.some(m=>m.text==='synthesis-verified'));
+  await page.keyboard.press('Control+j');
+  await $('#jobText').fill('wait for cancellation');
+  await click('#jobAdd');
+  const second=await until(s=>s.jobs.items[1]?.status==='running'&&calls.length===4);
+  const id=second.jobs.items[1].id;
+  await click('.job-item[data-status="running"] .job-remove');
+  const saved=await until(s=>s.jobs.items[1].status==='interrupted');
+  if(saved.jobs.persistent){
+    await app.close();app=null;
+    await boot();
+    assert.equal((await get()).jobs.armed,false);
+    await connect();
+    await click('#languageToggle');
+    await click('#jobsOpen');
+    assert.equal(await $('#jobHeading').innerText(),'Task queue');
+    assert.equal(calls.length,4);
+  }
+  await click('.job-item:is([data-status="interrupted"],[data-status="paused"]) .job-link:has(+ .job-remove)');
+  if(saved.jobs.persistent)await click('#jobToggle');
+  await until(s=>s.jobs.items.some(item=>item.id===id&&item.status==='completed'));
+  assert.equal(calls.length,5);
+  assert(await $('#jobsDialog').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  for(const call of calls)assert(call.tools.every(t=>['list_dir','read_file','grep_search'].includes(t)));
+  assert.deepEqual(errors,[]);
+  console.log('Queue passed: staged read-only pair, synthesis, cancellation, explicit resume and '+(saved.jobs.persistent?'cold restart':'memory-only mode')+'.');
+}
+run().catch(err=>{console.error(err);process.exitCode=1;}).finally(async()=>{
+  server.closeAllConnections();
+  server.close();
+  await app?.close().catch(()=>{});
+  assert.equal(path.dirname(fs.realpathSync.native(dir)),parent);
+  assert(path.basename(dir).startsWith('foreshadow-jobs-'));
+  fs.rmSync(dir,{recursive:true,force:true,maxRetries:4});
+});

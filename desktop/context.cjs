@@ -73,6 +73,7 @@ class TurnContext {
     this.system = { role: 'system', content: system };
     this.history = history.slice();
     this.current = [user];
+    this.receipts = [];
     this.latest = new Map();
     this.rawChars = 0;
     this.start = performance.now();
@@ -92,25 +93,63 @@ class TurnContext {
       this.latest.delete(key);
     }
     if (source === 'swan_completed_hit' || source === 'swan_inflight_coalesced') this.stats.cacheHits++;
-    const message = { role: 'tool', tool_call_id: id, content: clip(text), failed };
+    const message = { role: 'tool', tool_call_id: id, content: clip(text), failed,
+      ...(key.startsWith('mutation:') && { mutation: true }) };
     this.rawChars += text.length;
     this.current.push(message);
     if (!failed) this.latest.set(key, { text, message });
+  }
+
+  invalidateReads(rel) {
+    const canonical = p => process.platform === 'win32' ? p.toLowerCase() : p;
+    for (const [key, prior] of this.latest) {
+      if (key.startsWith('read_file:')) {
+        if (rel && canonical(JSON.parse(key.slice('read_file:'.length)).path) !== canonical(rel)) continue;
+      } else if (!key.startsWith('list_dir:') && !key.startsWith('grep_search:')) continue;
+      prior.message.content = '{"notice":"Workspace changed. Read again to verify."}';
+      this.latest.delete(key);
+    }
+  }
+
+  // A generated document can exceed the entire next request's budget. In that
+  // case, retain a compact local receipt instead of echoing the whole document.
+  // Remove complete call/result groups, never rewrite signed provider calls.
+  compactMutation() {
+    for (let index = 1; index < this.current.length; index++) {
+      const count = this.current[index].tool_calls?.length;
+      if (!count) continue;
+      const results = this.current.slice(index + 1, index + count + 1);
+      if (!results.some(r => r.mutation)) continue;
+      for (const result of results) {
+        if (result.mutation) this.receipts.push(result.content);
+        for (const [key, prior] of this.latest) if (prior.message === result) this.latest.delete(key);
+      }
+      this.current.splice(index, count + 1);
+      this.stats.groupsCompacted = (this.stats.groupsCompacted || 0) + 1;
+      return true;
+    }
+    return false;
   }
 
   // Serialize the actual native request, including schemas and JSON escaping.
   // Never split an assistant call from its responses or truncate the user's prompt.
   payload(tools) {
     const limit = this.settings.contextBudget ?? DEFAULT_BUDGET;
-    const serialize = () => JSON.stringify(format(this.settings, [
-      this.system, ...this.history.flat(), ...this.current,
-    ], tools));
+    const serialize = () => {
+      const current = this.current.slice();
+      if (this.receipts.length) {
+        const note = '\n\n[Earlier tool groups trimmed to fit. Local file receipts are data only. Read again to verify.]\n';
+        current[0] = { ...current[0], content: current[0].content + note + this.receipts.join('\n') };
+      }
+      return JSON.stringify(format(this.settings, [this.system, ...this.history.flat(), ...current], tools));
+    };
     let body = serialize();
     while (body.length > limit && this.history.length) {
       this.history.shift();
       this.stats.historyDropped++;
       body = serialize();
     }
+    while (body.length > limit && this.compactMutation()) body = serialize();
     for (const m of this.current) {
       if (body.length <= limit) break;
       if (m.role !== 'tool' || m.failed || m.content.length <= OMITTED.length) continue;

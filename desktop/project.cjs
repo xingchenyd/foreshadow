@@ -8,6 +8,7 @@ const { isUtf8 } = require('node:buffer');
 const exec=promisify(execFile);
 const win=process.platform==='win32';
 const omit=/^(?:\.git|node_modules|\.venv|\.env(?:\..*)?|\.ssh|\.aws|\.npmrc|\.foreshadow-.*|id_rsa|id_ed25519|.*\.(?:pem|key|p12|pfx))$/i;
+const generatedDir=/^(?:dist|dist-test|build|vendor|venv|__pycache__|coverage|\.cache|\.next|\.turbo|\.idea|target)$/i;
 
 function projectRoot(cwd) {
   if (!cwd || !path.isAbsolute(cwd) || !fs.statSync(cwd,{throwIfNoEntry:false})?.isDirectory() ||
@@ -38,6 +39,71 @@ async function listFiles(cwd,relative='') {
     if (items.length>=1000) break;
   }
   return items.sort((a,b)=>Number(b.isDirectory)-Number(a.isDirectory)||a.name.localeCompare(b.name,'zh-CN'));
+}
+// Search names only. Prefer exact names, then path fragments, then an ordered
+// subsequence such as "crtts". All matches are relative to the current project.
+function fileScore(relative,query) {
+  const lower=relative.toLowerCase(), name=path.posix.basename(lower);
+  if(!query) return /^(?:readme\.md|package\.json|pyproject\.toml|cargo\.toml|(?:index|main)\.[^.]+)$/.test(name)?0:1;
+  if(name===query || lower===query) return 0;
+  if(name.startsWith(query)) return 1;
+  if(name.includes(query)) return 2;
+  if(lower.includes(query)) return 3;
+  let offset=0;
+  for(const char of query) {
+    const found=lower.indexOf(char,offset);
+    if(found<0) return -1;
+    offset=found+char.length;
+  }
+  return 4;
+}
+async function findFiles(cwd,{query='',limit=30}={},signal) {
+  if(typeof query!=='string'||query.length>512||!Number.isInteger(limit)||limit<1) throw new Error('无效的搜索条件。');
+  if(!cwd) return {paths:[],truncated:false};
+  limit=Math.min(80,limit);
+  query=query.trim().replaceAll('\\','/').replace(/^\.\//,'').toLowerCase();
+  const root=projectRoot(cwd);
+  const queue=[''],matches=[],paths=[];
+  let visited=0,truncated=false;
+  const deadline=performance.now()+650;
+  // Breadth first with a strict entry and directory budget. No project index
+  // survives a request, and typing a new query cancels the preceding walk.
+  scan: for(const folder of queue) {
+    if(signal?.aborted||performance.now()>=deadline) {truncated=true;break;}
+    const abs=path.join(root,folder);
+    try {
+      if(!(await fsp.lstat(abs)).isDirectory()||path.relative(abs,await fsp.realpath(abs))) continue;
+      const dir=await fsp.opendir(abs);
+      for await (const entry of dir) {
+        if(signal?.aborted||++visited>10000||performance.now()>=deadline) {truncated=true;break scan;}
+        const {name}=entry;
+        if(omit.test(name)||entry.isSymbolicLink()||/[\\:\x00-\x1f]|[. ]$/.test(name)) continue;
+        const relative=folder?folder+'/'+name:name;
+        if(relative.length>4096) continue;
+        if(entry.isDirectory()&&!generatedDir.test(name)) {
+          if(queue.length>=400) truncated=true;
+          else queue.push(relative);
+        } else if(entry.isFile()) {
+          const score=fileScore(relative,query);
+          if(score>=0) matches.push({relative,score});
+        }
+      }
+    } catch(error) {
+      if(!folder) throw error;
+      truncated=true;
+    }
+  }
+  matches.sort((a,b)=>a.score-b.score || a.relative.length-b.relative.length || a.relative.localeCompare(b.relative));
+  // Recheck the best results against the same ordinary-file boundaries as preview.
+  for(const {relative} of matches) {
+    if(signal?.aborted||paths.length>=limit||performance.now()>deadline+150) {truncated=true;break;}
+    try {
+      const abs=path.join(root,relative);
+      const stat=await fsp.lstat(abs);
+      if(stat.isFile()&&stat.nlink===1&&!path.relative(abs,await fsp.realpath(abs))) paths.push(relative);
+    } catch { /* Removed between enumeration and selection. */ }
+  }
+  return {paths,truncated};
 }
 async function previewFile(cwd,relative) {
   const file=child(cwd,relative);
@@ -137,4 +203,4 @@ class Terminal {
     await this.done;
   }
 }
-module.exports={listFiles,previewFile,gitInfo,switchBranch,projectRoot,Terminal};
+module.exports={listFiles,findFiles,previewFile,gitInfo,switchBranch,projectRoot,Terminal};

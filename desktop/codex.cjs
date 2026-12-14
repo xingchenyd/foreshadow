@@ -128,7 +128,7 @@ class CodexSession {
     }
   }
 
-  async start({ cwd, model = '', mode = 'read-only', prefetch = DEFAULT_PREFETCH, taskType = 'auto', gitHistory = false, servers = [] }) {
+  async start({ cwd, model = '', mode = 'read-only', prefetch = DEFAULT_PREFETCH, taskType = 'auto', gitHistory = false, servers = [], habits }) {
     if (!this.ready || this.closed) throw new Error('请先登录并连接 Codex。');
     if (this.starting || this.active) throw new Error('当前会话仍在运行。');
     if (typeof cwd !== 'string' || !path.isAbsolute(cwd) || !fs.statSync(cwd, { throwIfNoEntry: false })?.isDirectory()) {
@@ -157,12 +157,13 @@ class CodexSession {
         cwd, ephemeral: true, sandbox: mode, approvalPolicy: 'never',
         ...(model.trim() ? { model: model.trim() } : {}),
         developerInstructions: HINT,
+        dynamicTools: [require('./deliverables.cjs').materialTool,require('./browser.cjs').browserTool],
         // This client only needs local project tools. Limit pre-approval to the
         // three read-only operations of the bundled direct server in this thread.
         config: { features: { apps: false, plugins: false }, mcp_servers: { ...extras, foreshadow: {
           command: this.nodePath,
           args: directArgs(this.cliPath, cwd, prefetch, taskType, gitHistory),
-          env: this.nodeEnv, enabled: true, required: true, startup_timeout_sec: 20,
+          env: habits?{...this.nodeEnv,FORESHADOW_HABITS:habits}:this.nodeEnv, enabled: true, required: true, startup_timeout_sec: 20,
           enabled_tools: [...TOOLS],
           tools: Object.fromEntries(TOOLS.map(name => [name, { approval_mode: 'approve' }])),
         } } },
@@ -192,7 +193,7 @@ class CodexSession {
     }
   }
 
-  async send(text) {
+  async send(text,{pictures=[],readMaterial,finalOnly=false,browsePage}={}) {
     if (!this.threadId || this.closed || this.starting) throw new Error('请先打开项目会话。');
     if (this.active) throw new Error('上一轮仍在运行。');
     if (typeof text !== 'string' || !text.trim()) throw new Error('请输入消息。');
@@ -201,11 +202,11 @@ class CodexSession {
       : { type: 'readOnly', networkAccess: false };
     return new Promise((resolve, reject) => {
       const active = this.active = {
-        resolve, reject, pending: [], messages: new Map(), text: '',
+        resolve, reject, pending: [], messages: new Map(), text: '',readMaterial,finalOnly,browsePage,
         timer: setTimeout(() => this._fatal('Codex 回合超时，连接已关闭。'), this.turnTimeout),
       };
       this._rpc('turn/start', {
-        threadId: this.threadId, cwd: this.cwd, input: [{ type: 'text', text }], approvalPolicy: 'never', sandboxPolicy,
+        threadId: this.threadId, cwd: this.cwd, input: [{ type: 'text', text },...pictures.map(url=>({type:'image',url}))], approvalPolicy: 'never', sandboxPolicy,
         serviceTierForTurn: 'default',
       }).then(({ turn }) => {
         if (this.active !== active) return;
@@ -260,6 +261,31 @@ class CodexSession {
 
   _frame(frame) {
     if (frame.method && frame.id != null) {
+      if(frame.method==='item/tool/call' && frame.params?.tool==='browse_page'){
+        const p=frame.params, job=this.active;
+        const current=()=>job?.id && job.id===p.turnId && p.threadId===this.threadId && !job.cancel && job===this.active;
+        const respond=(success,text)=>{
+          if(this.closed)return;
+          if(!current())success=false;
+          if(current())this.emit({type:'tool',id:p.callId,name:'browse_page',detail:'Browser',status:success?'done':'error'});
+          this._write({id:frame.id,result:{success,contentItems:[{type:'inputText',text:success?String(text).slice(0,9000):'Page not shared or no longer available. Stop browsing.'}]}});
+        };
+        if(!current()||!job.browsePage){respond(false);return;}
+        this.emit({type:'tool',id:p.callId,name:'browse_page',detail:'Browser',status:'running'});
+        Promise.resolve().then(()=>job.browsePage(p.arguments)).then(text=>respond(true,text),()=>respond(false)).catch(()=>{});
+        return;
+      }
+      if(frame.method==='item/tool/call' && frame.params?.tool==='read_material') {
+        const p=frame.params;
+        const job=this.active;
+        let success=false, text='Material unavailable for this turn.';
+        if(job?.readMaterial && job.id && job.id===p.turnId && p.threadId===this.threadId && !job.cancel){
+          try {text=job.readMaterial(p.arguments); success=true;} catch {text='Invalid material id, range, or read budget.';}
+          this.emit({type:'tool',id:p.callId,name:'read_material',detail:success?p.arguments.id+' · '+(p.arguments.offset||0):'',status:success?'done':'error'});
+        }
+        this._write({id:frame.id,result:{success,contentItems:[{type:'inputText',text}]}});
+        return;
+      }
       const result = Object.hasOwn(denied, frame.method) ? denied[frame.method] : null;
       this._write(result ? { id: frame.id, result } : {
         id: frame.id, error: { code: -32601, message: 'Interactive request not supported' },
@@ -280,7 +306,7 @@ class CodexSession {
   _event({ method, params: p }) {
     const turn = this.active;
     if (!turn || p?.threadId !== this.threadId) return;
-    if (!['item/started', 'item/completed', 'item/agentMessage/delta', 'thread/tokenUsage/updated', 'turn/completed', 'error'].includes(method)) return;
+    if (!['item/started','item/completed','item/agentMessage/delta','thread/tokenUsage/updated','turn/completed','turn/plan/updated','error'].includes(method)) return;
     if (method.startsWith('item/') && p.item &&
         !['agentMessage', 'mcpToolCall', 'commandExecution', 'fileChange'].includes(p.item.type)) return;
     if (!turn.id) {
@@ -290,6 +316,7 @@ class CodexSession {
     }
     if ((method === 'turn/completed' ? p.turn?.id : p.turnId) !== turn.id) return;
     if (method === 'turn/completed') return this._complete(p.turn);
+    if (method==='turn/plan/updated' && Array.isArray(p.plan)) return this.emit({type:'plan',steps:p.plan});
     if (method === 'thread/tokenUsage/updated') return this._usage(p.tokenUsage);
     if (method === 'error') {
       if (p.willRetry) this.emit({ type: 'notice', text: 'Codex 正在重试。' });
@@ -384,7 +411,7 @@ class CodexSession {
     this.active = null;
     clearTimeout(state.timer);
     if (error) state.reject(error);
-    else state.resolve({ text: state.text, status });
+    else state.resolve({ text: state.text, status, ...(state.finalOnly?{finalText:[...state.messages.values()].at(-1)}:{}) });
   }
 
   _fatal(text) {

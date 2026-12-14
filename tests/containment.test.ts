@@ -27,6 +27,53 @@ async function withTempWorkspace(
 }
 
 describe('Pillar 2: SWAN Containment Lattice, Lossless Projections & In-Flight Coalescer', () => {
+  it('reuses disjoint small-file windows, even after an empty range, without expanding replies', async () => {
+    await withTempWorkspace(async ws => {
+      const file = path.join(ws, 'example.ts');
+      const text = 'alpha\r\n第二行\n\nlast';
+      await fs.promises.writeFile(file, text);
+      const cache = new SwanContainmentLattice(new PathGuard(ws));
+      for (const [startLine, endLine] of [[7, 9], [2, 2], [4, 4], [1, 3], [1, Infinity]]) {
+        const op = { kind: 'read_file' as const, path: 'example.ts', startLine, endLine };
+        const actual = await cache.resolveReadFile(op);
+        const direct = { ...op, absPath: file, canonicalPath: op.path };
+        const material = await executeReadMaterial(direct);
+        assert.equal(material.startLine, startLine);
+        assert.deepEqual(actual.result, projectReadFile(material, direct));
+      }
+      assert.equal(cache.getMetrics().directExecutions, 1);
+      assert.equal(cache.getMetrics().swanCompletedHits, 4);
+      await fs.promises.writeFile(file, text.replace('last', 'next'));
+      const row = { kind: 'read_file' as const, path: 'example.ts', startLine: 4, endLine: 4 };
+      const modified = await cache.resolveReadFile(row);
+      assert.equal(modified.source, 'direct_execution');
+      assert.equal(modified.result.content, 'next');
+      cache.invalidateOnMutation([row.path]);
+      assert.equal((await cache.resolveReadFile(row)).source, 'direct_execution');
+    });
+  });
+
+  it('bounds retained windows by bytes and lines and never widens speculative slices', async () => {
+    await withTempWorkspace(async ws => {
+      const cases: [string, boolean, boolean][] = [
+        ['a\n' + 'x'.repeat(65534), false, true],
+        ['a\n' + 'x'.repeat(65535), false, false],
+        ['a\n'.repeat(2048), false, true],
+        ['a\n'.repeat(2049), false, false],
+        ['a\nb\n', true, false],
+      ];
+      for (const [contents, speculative, hit] of cases) {
+        await fs.promises.writeFile(path.join(ws, 'lines.ts'), contents);
+        const cache = new SwanContainmentLattice(new PathGuard(ws));
+        const op = { kind: 'read_file' as const, path: 'lines.ts', startLine: 1, endLine: 1 };
+        const first = await cache.resolveReadFile(op, speculative);
+        assert.equal(first.result.content, 'a\n');
+        const second = await cache.resolveReadFile({ ...op, startLine: 2, endLine: 2 });
+        assert.equal(second.source, hit ? 'swan_completed_hit' : 'direct_execution');
+      }
+    });
+  });
+
   it('proves byte-for-byte equivalence of read_file narrow projections vs direct uncached execution', async () => {
     await withTempWorkspace(async (ws) => {
       const lfLines = Array.from(

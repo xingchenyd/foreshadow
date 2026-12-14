@@ -1,8 +1,8 @@
 'use strict';
 const {contextBridge, ipcRenderer} = require('electron');
-const commands = ['getState','chooseProject','newTask','openTask','deleteTask',
+const commands = ['browser','jobAction','memory','getState','chooseProject','createFolder','parseMaterial','saveAnswer','showResult','newTask','openTask','deleteTask',
   'run','stop','demo','reconnect','configureApi','clearApi','resolveChange',
-  'resumeTask','listFiles','previewFile','gitInfo','switchBranch','runCommand','stopCommand',
+  'resumeTask','openProjectFromTask','listFiles','findFiles','previewFile','gitInfo','switchBranch','runCommand','stopCommand',
   'saveCheckpoint','openCheckpoint','deleteCheckpoint','saveServer','removeServer'];
 const client = {};
 for (const command of commands) {

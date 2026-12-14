@@ -150,6 +150,25 @@ it('limits parsing to the requested window and recognizes Python aliases and ass
   assert.equal((await narrow.read('amount.py')).structuredContent.source, 'direct_execution');
 });
 
+it('keeps unseen lines out of MCP replies and rankings, and ordinary range hits out of prediction hits', async t => {
+  const root = await fixture(t, {
+    'index.ts': 'const first = 1;\nconst last = 2;\nimport "./unseen.ts";\n',
+    'unseen.ts': 'export const item = 3;\n',
+  });
+  const p = session(t, root, { prefetch: 'adaptive' });
+  for (const n of [1, 2]) {
+    const reply = await p.read('index.ts', { startLine: n, endLine: n });
+    assert.doesNotMatch(JSON.stringify(reply), /unseen/);
+    assert.equal(reply.structuredContent.source, n === 1 ? 'direct_execution' : 'swan_completed_hit');
+    assert.equal(reply.structuredContent.prediction, undefined);
+  }
+  assert(!p.rankings.flat().some(x => x.path === 'unseen.ts'));
+  const summary = await p.finish();
+  assert.equal(summary.attempted, 0);
+  assert.equal(summary.predictionHits, 0);
+  assert.equal(summary.completedHits, 1);
+});
+
 it('ranks a search definition, caller or test by task and abstains on ambiguous or truncated results', async t => {
   const root = await fixture(t, {
     'src/api.ts': 'export function executeOrder() {}',

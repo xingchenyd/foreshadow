@@ -259,6 +259,8 @@ export class SwanContainmentLattice {
       if (!subsumesRead(entry.op, normOp)) continue;
 
       const fresh = await this.verifyReadMaterialFreshness(entry.material);
+      // A mutation or eviction may have shifted the cache during the async check.
+      if (this.readCache[i] !== entry) break;
       if (!fresh) {
         this.readCache.splice(i, 1);
         continue;
@@ -331,7 +333,7 @@ export class SwanContainmentLattice {
       if (this.hooks.onUnderlyingExecution) {
         await this.hooks.onUnderlyingExecution('read_file', normOp.canonicalPath);
       }
-      const mat = await executeReadMaterial(normOp, prefetchLimit);
+      const mat = await executeReadMaterial(normOp, prefetchLimit, !isSpeculativePrefetch);
       taskRecord.executionDurationMs = performance.now() - execStart;
       return mat;
     })();
@@ -344,7 +346,9 @@ export class SwanContainmentLattice {
       if (!taskRecord.invalidated) {
         this.readCache.push({
           generation: this.workspaceGeneration,
-          op: normOp,
+          // Only the completed entry can cover additional lines. Prediction and
+          // the reply still see exactly the caller's requested window.
+          op: { ...normOp, startLine: material.startLine, endLine: material.endLine },
           material,
           executionDurationMs: taskRecord.executionDurationMs,
         });
@@ -701,16 +705,17 @@ export class SwanContainmentLattice {
       if (stat.size !== material.size) {
         return false;
       }
-      // Racy-Git window guard: if file mtime is >50ms older than current wall clock and matches cached mtimeMs,
-      // trust stat without re-hashing; within the 50ms racy window, verify SHA-256 directly.
+      // Trust matching size, mtime and ctime outside the 50 ms window.
+      // Otherwise verify the bytes, including when an editor restores the old mtime.
       const outsideRacyWindow = Math.abs(Date.now() - stat.mtimeMs) > 50;
-      if (outsideRacyWindow && stat.mtimeMs === material.mtimeMs) {
+      if (outsideRacyWindow && stat.mtimeMs === material.mtimeMs && stat.ctimeMs === material.ctimeMs) {
         return true;
       }
       const buf = await fs.promises.readFile(material.absPath);
       const currentSha = crypto.createHash('sha256').update(buf).digest('hex');
       if (currentSha === material.sha256) {
         material.mtimeMs = stat.mtimeMs;
+        material.ctimeMs = stat.ctimeMs;
         return true;
       }
       return false;

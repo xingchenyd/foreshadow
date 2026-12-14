@@ -1,0 +1,93 @@
+.working-dir {display:flex;gap:4px;align-items:baseline;justify-content:center;max-width:94%}
+#hint{max-width:260px}
+#createFolder{font-size:13px;color:var(--muted);padding:7px 10px;gap:5px;white-space:nowrap}
+#createFolder .icon{width:15px;color:var(--blue)}
+#createFolder:hover{background:var(--tint);color:var(--blue)}
+.suggestions button:nth-child(4){--signal:color-mix(in srgb,#fa9682 66%,var(--tone));animation-delay:.28s}
+#composer.dropping{box-shadow:0 0 0 2px var(--blue),0 0 48px var(--accent)}
+#attach{color:var(--blue);background:var(--tint);border-radius:9px}
+#attach .icon{width:17px;height:17px}
+#formatPicker{flex:none;color:var(--tone);white-space:nowrap;font-size:12px}
+#formatPicker.chosen{color:var(--blue);background:var(--tint)}
+#attachments,.attached-list{display:flex;gap:7px;align-items:center;max-width:100%;overflow:auto;padding:1px 0 4px}
+.material-chip,.attached-list span{display:flex;align-items:center;gap:3px;color:var(--tone);background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:3px 4px 3px 8px;font-size:12px;flex:none}
+.material-chip{animation:rise .2s var(--ease)}
+.attached-list span{font-size:11px;padding:2px 7px;max-width:260px}
+.attached-list{margin-top:8px}
+.material-view{display:block;text-align:left;max-width:215px}
+.material-view .icon{width:15px;height:15px;color:var(--blue);vertical-align:middle;margin-right:6px}
+.remove-material{width:20px;height:20px;color:var(--muted);font-size:16px}
+.material-view:hover,.remove-material:hover{color:var(--blue)}
+#attachmentNote,#deliveryNote,#commandOption{font-size:11.5px;color:var(--muted);letter-spacing:.01em;padding:3px 2px}
+#deliveryNote,#commandOption{padding:6px 0 1px}
+#commandOption{display:flex;gap:5px;align-items:center;cursor:pointer}
+#attachmentNote.cut{color:var(--amber)}
+#deliveryNote button{padding:0 4px;font-size:12px;height:auto;color:var(--blue)}
+#deliveryNote button:hover{text-decoration:underline}
+.material-peek,.deliver-menu{background:var(--panel);padding:18px 22px 22px;border-radius:19px;max-height:85vh;color:var(--ink);border:1px solid var(--stroke)}
+.material-peek{width:min(750px,92vw)}
+.material-peek header,.deliver-menu header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.material-peek header button,.deliver-menu header button{font-size:22px}
+.material-size,.deliver-menu p{font-size:12px;color:var(--muted);margin:4px 0 12px}
+.material-body pre{max-height:57vh;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.8;font-family:inherit;user-select:text;padding:16px;border-radius:12px;background:var(--control)}
+.assistant .answer-title{font-size:21px;letter-spacing:-.02em}
+.assistant .chat-table{max-width:100%;overflow:auto;border-radius:10px;border:1px solid var(--line);margin:14px 0 20px}
+.chat-table table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.55;font-variant-numeric:tabular-nums;color:var(--tone)}
+.chat-table :is(th,td){padding:9px 14px;text-align:left;min-width:65px;white-space:normal}
+.chat-table th{background:var(--tint);color:var(--ice);font-weight:600}
+.chat-table tr+tr{border-top:1px solid var(--line)}
+.chat-table tr:hover{background:var(--soft)}
+.work-plan{padding:13px 16px;border:1px solid var(--line);background:var(--panel);border-radius:14px;font-size:13px;color:var(--tone)}
+.work-plan summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.work-plan div{display:flex;gap:10px;margin:8px 0 0}
+.work-plan .completed span{color:var(--green)}
+.work-plan .inProgress{color:var(--blue)}
+#progressText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.material-body img{max-width:100%;max-height:58vh;object-fit:contain}
+.deliver-menu{width:min(410px,90vw)}
+.deliver-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.deliver-choice{background:var(--soft);border:1px solid var(--stroke);height:48px}
+.deliver-choice:hover{color:var(--blue);border-color:var(--blue)}
+.answer-export{font-size:11px;background:var(--panel);color:var(--blue);height:24px}
+.message.assistant .chat-buttons{position:static;justify-content:flex-start;opacity:1;margin-top:8px;gap:3px}
+.message.artifact,#results{border:1px solid var(--stroke);background:linear-gradient(105deg,var(--tint),var(--panel) 75%);border-radius:14px;padding:12px 16px}
+.message.artifact,.output-head{display:flex;align-items:center;gap:8px}
+.message.artifact strong,.output-head strong{font-size:13px;font-weight:600;flex:1}
+.message.artifact .icon,.output-head .icon{color:var(--blue)}
+.message.artifact button,.output-head button{flex:none;color:var(--tone)}
+.message.artifact button:last-child,.output-head .open-web{padding:6px 12px;background:var(--accent);color:white;font-size:12px}
+#results{margin-bottom:18px}
+.output-head{margin-bottom:6px}
+.output-name{padding:6px 8px;margin:2px;max-width:98%;color:var(--tone);font-size:12px;background:var(--control)}
+.output-name:hover{color:var(--blue)}
+.output-name .icon{width:14px;height:14px}
+main{container-name:desk;container-type:inline-size}
+@container desk (max-width:740px){
+ .suggestions{display:grid;grid-template-columns:repeat(2,minmax(128px,165px));margin-top:15px;gap:8px}
+ .suggestions button{height:41px;min-width:0}
+ #welcome{padding-bottom:10px}
+ #welcome h2{font-size:26px}
+ #hint{max-width:146px}
+ .controls{gap:3px}
+ .controls .picker,.controls .switch{font-size:12px;gap:3px;padding-inline:5px}
+ .controls .picker .icon:first-child{display:none}
+ .controls .prefetch-control #prefetchTitle{display:none}
+ .controls #modelPicker{max-width:156px;flex:auto}
+ .controls .composer-key{width:24px;height:26px}
+ .controls #formatText{max-width:68px;overflow:hidden;text-overflow:ellipsis}
+}
+@container desk (max-width:525px){
+ .controls #slash,.controls #mention{display:none}
+ .controls #modeText{max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .controls #formatPicker .icon,.controls #modePicker .icon{display:none}
+ .controls{flex-wrap:wrap}
+ #welcome .spectrum{max-height:110px}
+ .output-head button{font-size:11px}
+}
+@media(max-height:685px){
+ #welcome{padding-bottom:8px}
+ #welcome .spectrum{max-height:135px}
+ .suggestions{margin-top:12px}
+ #prompt{min-height:42px;max-height:110px}
+}
+@media(prefers-reduced-motion:reduce){.material-chip{animation:none}}

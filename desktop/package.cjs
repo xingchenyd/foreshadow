@@ -15,11 +15,27 @@ async function build() {
     const source = path.join(stage,'app');
     const dist = path.join(stage,'dist');
     fs.mkdirSync(source);
-    for (const file of ['api.cjs','providers.cjs','context.cjs','codex.cjs','demo.cjs','main.cjs','preload.cjs','prefetch.cjs',
+    for (const file of ['recall.cjs','jobs.cjs','browser.cjs','focus.cjs','api.cjs','api-files.cjs','deliverables.cjs','web-preview.cjs','providers.cjs','context.cjs','codex.cjs','demo.cjs','main.cjs','preload.cjs','prefetch.cjs',
       'review.cjs','workspace.cjs','project.cjs','storage.cjs','workbench.cjs','ui']) {
       fs.cpSync(path.join(__dirname,file),path.join(source,file),{recursive:true});
     }
     fs.cpSync(runtime,dist,{recursive:true,filter:file => fs.statSync(file).isDirectory() || file.endsWith('.js')});
+    // PDF and Office parsing runs in a worker outside the Electron archive.
+    const agents=path.join(stage,'agents');
+    fs.mkdirSync(agents);
+    const packages=Object.entries(require('./package-lock.json').packages)
+      .filter(([file,pkg])=>file.startsWith('node_modules/')&&!pkg.dev&&!pkg.devOptional&&!pkg.optional).map(([file])=>file);
+    const ocr=path.join(agents,'ocr');
+    fs.cpSync(path.join(__dirname,'ocr'),ocr,{recursive:true});
+    for(const resource of ['tesseract.js-core/tesseract-core-simd-lstm.wasm.js',
+      '@tesseract.js-data/chi_sim/4.0.0_best_int/chi_sim.traineddata.gz','@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz']){
+      fs.copyFileSync(path.join(__dirname,'node_modules',resource),path.join(ocr,path.basename(resource)));
+    }
+    packages.push('node_modules/@napi-rs/canvas-win32-x64-msvc');
+    fs.cpSync(path.join(__dirname,'node_modules','pdfjs-dist','cmaps'),path.join(agents,'cmaps'),{recursive:true});
+    for (const file of ['materials.cjs','exports.cjs','exports','THIRD-PARTY-NOTICES.txt',...packages.filter(p=>!p.includes('tesseract'))]) {
+      fs.cpSync(path.join(__dirname,file),path.join(agents,file),{recursive:true});
+    }
     const {scripts,devDependencies,...production} = manifest;
     fs.writeFileSync(path.join(source,'package.json'),JSON.stringify(production));
     const icon = path.join(stage,'agent.ico');
@@ -31,7 +47,7 @@ async function build() {
       dir:source, name:manifest.productName, electronVersion:devDependencies.electron,
       out:path.resolve(__dirname,'dist'), platform:'win32',arch:'x64',icon,
       asar:true,overwrite:true,prune:false,appVersion:manifest.version,
-      extraResource:[dist,path.join(__dirname,'..','LICENSE')],
+      extraResource:[dist,agents,path.join(__dirname,'..','LICENSE')],
       win32metadata:{CompanyName:manifest.author,ProductName:manifest.productName}
     });
     console.log('Windows x64:', folders.join(', '));

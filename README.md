@@ -1,46 +1,65 @@
-[English](README.md) · [简体中文](README.zh-CN.md) · [Website](https://xingchenyd.github.io/foreshadow/?lang=en) · [Desktop manual](desktop/README.md) · [CI](https://github.com/xingchenyd/foreshadow/actions/workflows/ci.yml) · [MIT](LICENSE)
+**English** · [简体中文](README.zh-CN.md) · [Website](https://xingchenyd.github.io/foreshadow/?lang=en) · [Desktop guide](desktop/README.md) · [CI](https://github.com/xingchenyd/foreshadow/actions/workflows/ci.yml) · [MIT](LICENSE)
 
 # Foreshadow
 
-**Read the next file while your coding agent thinks.**
+**Give an agent a goal. See what it reads, what it changes and what it prepares next.**
 
-Suppose an agent opens `cart.ts`, which imports `price.ts`. Foreshadow starts reading the price file locally. When the agent asks for it, Foreshadow checks freshness and returns the requested lines. A miss takes the ordinary read path. Prediction needs no extra model call. Unrequested file contents stay local.
+Foreshadow is a general-purpose desktop agent harness. Choose a workspace and a model, then describe the outcome and how to check it. The model plans the work. Foreshadow manages tool permissions, queued tasks and workspace memory, records what happened, and reads likely next files ahead of time on your machine.
 
-**[Download Agent 0.4.1 for Windows x64](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Agent-0.4.1-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Agent-0.4.1-win32-x64.zip.sha256) · [Standalone MCP v1.4.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.4.0)
+**[Download Agent 0.7.0 for Windows x64](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.7.0/Foreshadow-Agent-0.7.0-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.7.0/Foreshadow-Agent-0.7.0-win32-x64.zip.sha256) · [Release notes](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.7.0) · [Watch the demo](https://xingchenyd.github.io/foreshadow/#demo) · [Recording (MP4)](site/demos/agent-0.7.0.mp4)
 
-[![Foreshadow Agent 0.4.1 welcome screen, task shortcuts and composer](site/screenshots/welcome-en.png)](site/screenshots/welcome-en.png)
+[![Foreshadow Agent 0.7.0 workspace, model selection and task composer](site/screenshots/harness-en.png)](site/screenshots/harness-en.png)
 
-Agent 0.4.1 in use. Choose Explore project, Trace calls or Review changes to fill the composer. Edit the draft before sending, or run Local demo from the top bar to try prefetching without a model.
+## From a goal to a result you can check
 
-[Desktop walkthrough](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Agent-0.4.1.mp4) · [Website walkthrough](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.4.1/Foreshadow-Web-0.4.1.mp4) · [Prefetch lab](https://xingchenyd.github.io/foreshadow/lab.html?lang=en)
+1. **Choose a workspace.** Press `Ctrl+O` to open a directory or create a fresh workspace. Tell the agent what to do. Type `@` to reference a file, drop in source material or select text in the separate browser window. Inspect attachments before sending.
+2. **Set permissions.** Start read-only or allow workspace writes to create and edit files. When the model supplies a plan, the conversation shows each step and its progress. Changes go straight to disk and persist if you stop the task.
+3. **Follow the work.** Press `Ctrl+K` to find tasks, projects or commands. Pause scheduling and requeue pending work manually after a restart. For a second opinion, approve a three-turn workflow with two independent read-only agents and one synthesis turn. All three use model allowance.
+4. **Verify the result.** Inspect the read trail, tool calls and diffs. Preview a static page or approve a local npm service. Export an answer or save an encrypted checkpoint for supported edits. Review has size and file limits, so keep important work in version control.
 
-## Choose how to use it
+[![Task queue in the Chinese desktop interface](site/screenshots/queue.png)](site/screenshots/queue.png)
 
-| Use case | Start here | What it can do |
+## Models and tool permissions
+
+| Connection | What you can do | Execution boundary |
 | --- | --- | --- |
-| Try a cache hit offline | Desktop → Local demo | Uses two temporary files, waits for prefetch and makes no model call. |
-| Work in the standalone app | Desktop → Choose project → Codex | Read or opt into workspace writes. Inspect changes and keep encrypted checkpoints. |
-| Use a model API | Desktop → Connection settings | Read-only tools, adjustable budgets, OpenAI-compatible, Anthropic and Gemini protocols. |
-| Keep your existing agent | Local stdio MCP server | Serves only its three read-only tools. Native file operations, shell commands and network traffic stay with the host. |
+| Official Codex | Use the signed-in local client through App Server for streaming conversations, project tools, writes and review. | The installed Codex sandbox and permissions govern execution. Live requests use your account allowance. |
+| Your model API | Connect an OpenAI-compatible, Anthropic or Gemini endpoint. Enable writing to create and edit text files. | Requires a model with tool support. Command requests require opt-in and individual approval. Decide separately whether to return the output. |
+| Existing agent + [standalone MCP v1.4.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.4.0) | Expose three read-only tools over stdio. | Your host keeps its own model, commands and file operations. Read-ahead covers calls routed through Foreshadow. |
+| Local demo | Observe a prediction hit on two temporary files. | No account or model call. The demo deliberately waits for prefetch, so its timing cannot measure task speed. |
 
-## Install the desktop app and reproduce the cart example
+Grant browser access for one turn at a time. The model may read visible text, find phrases and list same-origin links. Following a link requires separate confirmation. Manual terminal commands, approved API commands and development servers run with your local permissions. Only run trusted scripts. Your provider can receive the prompt, selected material, retained context and approved tool results. [Settings and data handling](desktop/README.md)
 
-1. Download the ZIP and checksum. Run the PowerShell commands below in the download folder. Compare the digest before extracting the unsigned preview.
+## Install on Windows
+
+The preview is unsigned. Download the ZIP and matching checksum to the same folder. Open PowerShell there to check SHA-256 before extracting into a new folder.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Foreshadow-Agent-0.4.1-win32-x64.zip
-Get-Content .\Foreshadow-Agent-0.4.1-win32-x64.zip.sha256
-Expand-Archive .\Foreshadow-Agent-0.4.1-win32-x64.zip -DestinationPath .\Foreshadow
-& ".\Foreshadow\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
+$zip = '.\Foreshadow-Agent-0.7.0-win32-x64.zip'
+$expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw).Trim() -split '\s+')[0]
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash -ne $expected) { throw 'SHA-256 mismatch' }
+Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.7.0
+& ".\Foreshadow-0.7.0\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
 ```
 
-2. Use the lower-left language switch. Run the local demo from the top bar. The ZIP includes the runtime. The demo needs no login.
-3. For the live task, copy [the cart fixture](examples/northwind-cart) to a separate folder and open it in the app. Sign in with your installed Codex CLI, select Smart and workspace write access, and send the following prompt. This uses your account allowance.
+## How Foreshadow prepares the next read
+
+When the agent reads an import in `cart.ts`, Foreshadow decides whether to fetch `price.ts` locally. The model still requests a line range. The tool checks freshness and returns the requested lines. Prediction needs no extra model call. Unrequested content stays local. Open **Read trail** to distinguish a prediction hit from ordinary reuse or a direct read.
+
+**Optional cross-project learning.** Enable it in **Workspace memory** to aggregate file-type transitions from recent tasks, such as a test after an implementation. Recurring patterns can influence candidate ranking in new tasks. Global notes and workspace conventions are encrypted locally. **Use once** includes them in the next prompt.
+
+**Repeated line ranges.** With cross-file prefetch off, both builds in the [24-file replay](docs/RANGES.md) served all 375 requests. Keeping the line array of a small file reduced full-file splits from 375 to 24. This measures local processing only. In [eight live Codex trials](docs/LIVE.md), Adaptive took longer in each of four pairs. There is no demonstrated end-to-end speedup or subscription saving.
+
+<details>
+<summary>Reproduce the cart example and check read-ahead, file review and undo</summary>
+
+1. Choose **Local demo** in the desktop toolbar or open the [interactive prefetch lab](https://xingchenyd.github.io/foreshadow/lab.html?lang=en). The desktop demo uses the bundled runtime.
+2. For a live run, copy [the cart fixture](examples/northwind-cart) to a separate folder and open it in the app. Sign in with your installed Codex client, select Smart prefetch, allow workspace writes and send the following request.
 
 > Use foreshadow read_file to read src/cart.ts and then src/price.ts in separate calls. Write the total as a number alone in a new total.txt file. Explain the calculation in one sentence.
 
-4. Review the new file containing `126`. Save a checkpoint, restart, open the checkpoint in the same project and confirm undo. The new file should disappear. A subsequent external edit blocks undo.
-5. Check the turn statistics. Local read hits and cached model input are counted separately. A model may use native tools or issue the second call before prefetch finishes.
+3. Review the new file containing `126`. Save a checkpoint, restart, open the checkpoint in the same project and confirm undo. A subsequent external edit blocks undo.
+4. Check the turn statistics. Local read hits and cached model input are counted separately. A model may use native tools or request the second file before prefetch finishes.
 
 [![Foreshadow Agent showing the file tree, a live two-read Codex task and the source of cart.ts](site/screenshots/workbench.png)](site/screenshots/workbench.png)
 
@@ -50,7 +69,11 @@ Expand-Archive .\Foreshadow-Agent-0.4.1-win32-x64.zip -DestinationPath .\Foresha
 | --- | --- |
 | ![Actual diff of total.txt](site/screenshots/review.png) | ![Live task usage](site/screenshots/metrics.png) |
 
-[Local demo in 0.4.1](site/screenshots/studio-en.png) · [Local Git controls](site/screenshots/branches-en.png) · [Website capture](site/screenshots/website.png) · [Full setup, controls and troubleshooting](desktop/README.md)
+[Local demo in 0.4.1](site/screenshots/studio-en.png) · [Local Git controls](site/screenshots/branches-en.png) · [Earlier website capture](site/screenshots/website.png) · [Full setup, controls and troubleshooting](desktop/README.md)
+
+[Earlier 0.6.0 captures · Report](desktop/pictures/report-060.png) · [Booking app](desktop/pictures/booking-060.png)
+
+</details>
 
 ## Install the standalone MCP server
 
@@ -108,7 +131,7 @@ New desktop tasks default to **Adaptive**. The CLI keeps **Balanced** as its def
 
 1. **Gather evidence.** Extract relative imports, calls, aliases, source/test pairs and search hits from results already returned to the agent. Build a small session graph without an initial repository crawl.
 2. **Rank by task.** `auto` uses file paths and search clues. Use `debug` for callers, `test` for source/test pairs, `explore` for definitions and `edit` for related implementations. Optional `--git-history` looks at filenames in up to 64 recent local non-merge commits. At least two co-changes are needed to affect ranking. It is off by default.
-3. **Bound the work.** Check at most four paths and prefetch one source file up to 128 KiB at a time. Cap a session at 64 files and 8 MiB. The first hit exposes candidate count, rank, evidence and a heuristic score. Scores express priority, not probability.
+3. **Bound the work.** Check at most four paths and prefetch one source file up to 128 KiB at a time. Cap a session at 64 files and 8 MiB. The first hit exposes candidate count, rank, evidence and a heuristic score. Scores indicate priority.
 4. **Serve the requested range.** Check freshness on reuse. Project a full read to a narrower range when possible. Repeat cache hits on the same prediction count only once toward successful predictions.
 
 See the [evaluation protocol](docs/PREDICTION.md) and [ranker](src/mcp/prediction.ts). Dynamic imports, shadowed names and unconventional layouts can mislead the heuristics.
@@ -171,6 +194,7 @@ After building from source, run the offline suites and replays from the reposito
 
 ```sh
 npm test
+npm --prefix desktop ci --ignore-scripts
 node --test "desktop/test/*.test.cjs"
 node scripts/eval-prediction.mjs --details
 node scripts/eval-context.cjs

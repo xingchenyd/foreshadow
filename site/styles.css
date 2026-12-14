@@ -210,3 +210,22 @@ html{scroll-behavior:auto}
   .experiments{column-gap:18px}
   .experiments button{padding-block:11px}
 }
+
+/* Screen recording and chapter controls */
+.reel{background:radial-gradient(ellipse 58% 76% at 23% 55%,var(--glow),transparent)}
+.player-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(262px,28%);gap:clamp(24px,4vw,68px);align-items:center;margin-top:40px}
+.film{border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#090e17;box-shadow:0 24px 72px #03091822}
+.film video{display:block;width:100%;height:auto;aspect-ratio:1440/980;object-fit:contain}
+.demo-head{font:12px var(--mono);color:var(--soft);letter-spacing:.06em;display:flex;justify-content:space-between;padding-bottom:18px}
+#clock{color:var(--blue)}
+.chapters button{width:100%;display:flex;align-items:baseline;text-align:left;gap:16px;border-top:1px solid var(--line);padding:17px 0;color:var(--dim);transition:color .22s,border-color .25s}
+.chapters button small{font:13px var(--mono)}
+.chapters button strong{display:block;font-weight:540;font-size:18px;transition:transform .25s}
+.chapters button:hover strong{transform:translateX(5px)}
+.chapters button:hover,.chapters button[aria-pressed=true]{border-color:var(--blue);color:var(--blue)}
+.reel-detail{display:block;color:var(--dim);font-size:14px;line-height:1.75;margin-top:8px}
+.chapters button[aria-pressed=false] .reel-detail{display:none}
+.chapters p{font-size:14px;color:var(--dim);line-height:1.8;margin:10px 0}
+.chapters a.text-link{font-size:14px;margin-top:6px}
+@media(max-width:900px){.player-grid{grid-template-columns:minmax(0,1fr);margin-top:27px}.chapters button{padding:13px 0}.film{border-radius:12px}.chapters button strong{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.chapters button:hover strong{transform:none}}

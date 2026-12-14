@@ -16,6 +16,10 @@
   const stream = $('stream');
   const messages = $('messages');
   const examples = () => ({
+    report: t('根据所附材料撰写一份报告。先概括结论，再列出关键证据、待核实信息和下一步建议。注明材料来源，不补造数据。'),
+    analysis: t('分析所附数据，先检查字段、缺失值和异常值，再列出关键指标、计算过程和结论。'),
+    app: t('请开发一个能直接使用的应用。先梳理需求，再创建页面和交互，完成后验证核心功能并说明怎么使用。我的需求是 '),
+    slides: t('请将材料整理成一份汇报幻灯片。提炼主要结论、关键数据和行动建议，每页围绕一个主题。'),
     overview: t('请从入口文件开始，梳理这个项目的目录结构、核心模块和本地启动方式，给出对应的文件路径。'),
     flow: t('请从一个主要入口追踪到实际实现，说明沿途的函数调用、数据变化，并列出关键文件和行号。'),
     review: t('请审查当前工作区的改动，按严重程度说明可能的回归、复现条件和缺少的测试。先不要修改文件。')
@@ -34,7 +38,23 @@
   let previousMessages = [];
   let deleteId = null;
   const drafts = new Map();
+  const collapsed = new Set();
+  let pinned = new Set();
+  try {
+    const ids = JSON.parse(localStorage.getItem('foreshadow.pinned') || '[]');
+    if (Array.isArray(ids)) pinned = new Set(ids.filter(id => typeof id === 'string').slice(0,40));
+  } catch { /* optional UI preference */ }
   let settings = { ...defaults };
+  const draftKey = view => view.activeId || 'draft:' + view.cwd;
+  const tasks=createTaskTools({$,el,icon,bridge,panels,warn,errorText,prompt,draftKey,controls,focusPrompt});
+  const browserDesk=createBrowserDesk({$,el,icon,bridge,warn,errorText,tasks,controls});
+  const jobs=createJobPanel({$,el,icon,bridge,warn,errorText,prompt,getChoice:()=>active||settings,
+    getInput:()=>({...tasks.collect().data,browserTicket:browserDesk.ticket()}),openTask:id=>navigate(()=>bridge.openTask(id))});
+  const harness=createHarness({$,el,icon,bridge,warn,errorText,focusPrompt});
+  const quick = createQuickAccess({ $, el, icon, bridge, prompt, panels, examples, chooseProject,
+    openProject, errorText, openTask: id => navigate(() => bridge.openTask(id)) });
+  const trail = createReadTrail({ $, el, icon, openFile: panels.preview, reference: path => quick.reference(path) });
+  const chat = createChatTools({ $, el, icon, prompt, panels, warn, pause: () => { following=false; } });
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -144,7 +164,49 @@
       empty.append(icon('archive'), t('还没有任务记录'));
       items.append(empty);
     }
-    for (const item of state.sessions) {
+    const groups = new Map();
+    const en = document.documentElement.lang === 'en';
+    for (const item of [...state.sessions].sort((a,b) => Number(b.status === 'running') - Number(a.status === 'running')
+      || Number(pinned.has(b.id)) - Number(pinned.has(a.id)) || b.updatedAt-a.updatedAt)) {
+      const group = item.cwd || '';
+      if (!groups.has(group)) groups.set(group, []);
+      groups.get(group).push(item);
+    }
+    for (const [group, entries] of groups) {
+      const container = el('section','task-group');
+      const head = el('div','group-head');
+      const toggle = el('button','group-title');
+      const project = entries.find(s => s.cwd && s.provider !== 'local');
+      const name = group ? folder(group) : t('本地验证');
+      toggle.title = group || name;
+      toggle.append(icon('down'),icon(group?'folder':'play'),el('span','ellipsis',name),el('small','',String(entries.length)));
+      const tasks = el('div','group-rows');
+      const expand = visible => {
+        tasks.hidden = !visible;
+        toggle.setAttribute('aria-expanded',String(visible));
+      };
+      expand(!collapsed.has(group));
+      toggle.onclick = () => {
+        if (tasks.hidden) collapsed.delete(group); else collapsed.add(group);
+        expand(!tasks.hidden);
+      };
+      head.append(toggle);
+      if (project) {
+        const add = el('button','icon-button project-new');
+        add.append(icon('plus'));
+        add.title = (en?'New task in ':'在此项目新建任务 · ') + name;
+        add.setAttribute('aria-label',add.title);
+        add.onclick = () => {collapsed.delete(group); expand(true);openProject(project.id);};
+        head.append(add);
+      }
+      container.append(head,tasks);
+      items.append(container);
+      for (const item of entries) tasks.append(historyRow(item,en));
+    }
+    $('history').replaceChildren(items);
+  }
+
+  function historyRow(item,en) {
       const row = el('div', 'task');
       const open = el('button', 'session');
       open.disabled = locked();
@@ -157,8 +219,9 @@
         : time.toLocaleDateString(document.documentElement.lang, { month: 'short', day: 'numeric' });
       row.classList.toggle('running', item.status === 'running');
       const status = { running: t('进行中'), draft: t('已恢复'), interrupted: t('已停止'), error: t('出错') }[item.status] || date;
-      const name = item.checkpoint ? t('检查点') : item.provider === 'local' ? t('本地验证') : folder(item.cwd);
-      open.append(el('span', 'ellipsis', title), el('span', 'task-meta ellipsis', name + ' · ' + status));
+      const meta = [item.checkpoint ? t('检查点') : item.provider === 'local' ? '' : item.provider === 'api' ? item.model : 'Codex',
+        status, drafts.has(item.id) ? (en?'Draft':'草稿') : ''].filter(Boolean).join(' · ');
+      open.append(el('span', 'ellipsis', title), el('span', 'task-meta ellipsis',meta));
       open.addEventListener('click', () => {
         if (active?.id !== item.id) navigate(() => bridge.openTask(item.id));
         else if (window.innerWidth < 1100) panels.close();
@@ -175,10 +238,21 @@
         $('deleteReview').hidden = item.id !== review.pendingTask();
         $('remove').showModal();
       });
-      row.append(open, remove);
-      items.append(row);
-    }
-    $('history').replaceChildren(items);
+      const pin = el('button','icon-button pin-task');
+      const isPinned = pinned.has(item.id);
+      pin.setAttribute('aria-pressed',String(isPinned));
+      pin.title = isPinned ? (en?'Unpin task':'取消置顶') : (en?'Pin task':'置顶任务');
+      pin.setAttribute('aria-label',pin.title+' '+title);
+      pin.append(icon('bookmark'));
+      pin.onclick = () => {
+        if (isPinned) pinned.delete(item.id); else pinned.add(item.id);
+        pinned = new Set([...pinned].filter(id => state.sessions.some(s => s.id === id)));
+        try { localStorage.setItem('foreshadow.pinned',JSON.stringify([...pinned])); } catch { /* in memory */ }
+        renderHistory();
+        controls();
+      };
+      row.append(open,pin,remove);
+      return row;
   }
 
   // The renderer never interprets model output as HTML. Only these local,
@@ -227,8 +301,24 @@
         while (i < lines.length && !/^\s*\x60{3}\s*$/.test(lines[i])) i++;
         node.append(codeBlock(fence[1].trim(), lines.slice(start, i).join('\n')));
         group = null;
+      } else if(line.includes('|') && lines[i+1]?.includes('|') &&
+        lines[i+1].trim().replace(/^\||\|$/g,'').split('|').every(v=>/^\s*:?-{2,}:?\s*$/.test(v))) {
+        const wrap=el('div','chat-table');
+        const table=el('table');
+        function row(s,heading){
+          const tr=el('tr');
+          for(const value of s.trim().replace(/^\||\|$/g,'').split(/(?<!\\)\|/)){
+            const cell=el(heading?'th':'td');
+            inline(cell,value.trim().replace(/\\\|/g,'|'));
+            tr.append(cell);
+          }
+          table.append(tr);
+        }
+        row(line,true); i++;
+        while(lines[i+1]?.includes('|') && !lines[i+1]?.trimStart().startsWith('\x60\x60\x60'))row(lines[++i],false);
+        wrap.append(table); node.append(wrap);group=null;
       } else if (/^#{1,6}\s/.test(line)) {
-        const title = el('h3');
+        const title = el('h3',line.startsWith('# ')?'answer-title':'');
         inline(title, line.replace(/^#+\s+/, ''));
         node.append(title);
         group = null;
@@ -253,7 +343,19 @@
     }
   }
 
-  function renderMessage(entry) {
+  function renderMessage(entry,index) {
+    if(entry.role==='plan' && Array.isArray(entry.steps)){
+      const card=el('details','message work-plan');
+      const done=entry.steps.filter(item=>item.status==='completed').length;
+      card.open=done!==entry.steps.length;
+      card.append(el('summary','',(document.documentElement.lang==='en'?'Plan':'执行计划')+' · '+done+' / '+entry.steps.length));
+      for(const item of entry.steps){
+        const line=el('div',item.status);
+        line.append(el('span','',item.status==='completed'?'✓':item.status==='inProgress'?'●':'○'),item.step);
+        card.append(line);
+      }
+      return card;
+    }
     if (entry.role === 'tool') {
       const row = el('details', 'message tool');
       const label = el('summary');
@@ -286,6 +388,8 @@
     const content = active?.provider === 'local' ? entry.text.split('\n').map(t).join('\n') : entry.text;
     if (role === 'assistant') response(node, content || '');
     else node.textContent = content;
+    if (content && (role === 'assistant' || role === 'user')) chat.decorate(node,role,content);
+    tasks.decorate(node,entry,index);
     return node;
   }
 
@@ -314,7 +418,7 @@
         : entry.id === old.id && entry.status === old.status && entry.source === old.source
           && entry.waitMs === old.waitMs && entry.detail === old.detail && entry.name === old.name &&
           JSON.stringify(entry.prediction) === JSON.stringify(old.prediction))) continue;
-      const node = renderMessage(entry);
+      const node = renderMessage(entry,i);
       const prev = messages.children[i];
       if (prev) {
         if (prev.open && entry.role === 'tool') node.open = true;
@@ -326,7 +430,7 @@
   }
 
   function stats() {
-    const tools = state.messages.filter(m => m.role === 'tool' && m.source);
+    const tools = state.messages.filter(m => m.role === 'tool' && ['direct_execution','swan_completed_hit','swan_inflight_coalesced'].includes(m.source));
     const completed = tools.filter(m => m.source === 'swan_completed_hit').length;
     const joined = tools.filter(m => m.source === 'swan_inflight_coalesced').length;
     const usage = state.usage;
@@ -375,7 +479,7 @@
     }
     model.value = selected;
     $('modelPicker').title = $('modelText').textContent = model.selectedOptions[0].text;
-    mode.value = choice.provider === 'codex' ? choice.mode : 'read-only';
+    mode.value = choice.provider === 'local' ? 'read-only' : choice.mode;
     $('modeText').textContent = mode.selectedOptions[0].text;
     $('modePicker').classList.toggle('write', mode.value === 'workspace-write');
     prefetch.checked = choice.prefetch !== 'off';
@@ -408,40 +512,61 @@
     $('archived').hidden = !archived;
     $('archiveText').textContent = active?.checkpoint ? t('已载入检查点。') : local ? t('本地验证已结束。') : t('历史会话');
     $('keys').hidden = archived || local;
-    $('keys').textContent = state.busy ? t('Esc 停止') : t('Enter 发送 · Shift + Enter 换行');
+    $('keys').textContent = state.busy ? t('Enter 换行 · Esc 停止') : t('Enter 发送 · Shift + Enter 换行');
     model.disabled = fixed;
-    mode.disabled = fixed || choice.provider !== 'codex';
+    mode.disabled = fixed || local;
     prefetch.disabled = fixed || local;
-    prompt.disabled = disabled || local || archived;
-    prompt.placeholder = state.busy ? t('正在处理任务，切换到其他任务后仍会在后台继续…') : local ? t('用两个临时文件验证预读效果，无需模型或项目。')
-      : active ? t('继续当前任务…') : t('描述你的任务，或粘贴一段代码…');
+    prompt.disabled = pending || state.resolving || local || archived;
+    prompt.placeholder = state.busy ? t('可以先写追问，本轮结束后手动发送…') : local ? t('用两个临时文件验证预读效果，无需模型或项目。')
+      : active ? t('继续当前任务…') : t('描述任务，拖入材料，或用 @ 引用工作区文件…');
+    $('createFolder').disabled=navigating;
+    tasks.sync(choice,disabled);
+    browserDesk.sync(state,choice,disabled);
+    jobs.sync(state);
+    harness.sync(state,choice);
+    quick.sync(state);
+    trail.sync(state);
     $('scope').textContent = active?.checkpoint ? t('本地检查点 · 仅查看差异不会修改文件') : local ? t('本地验证 · 不调用模型')
-      : choice.provider === 'api' ? t('模型 API · 项目内容可能发送到所选地址')
+      : choice.provider === 'api' ? (choice.mode==='workspace-write'? t('API · 将直接修改文件，材料会发往所选服务'): t('模型 API · 项目内容可能发送到所选地址'))
       : choice.mode === 'workspace-write' ? t('改动直接写入项目。仅部分小文本改动可在本轮审查或撤销。')
       : t('Codex · 只读访问');
     $('scope').classList.toggle('write', choice.mode === 'workspace-write');
     review.sync(state, disabled);
     extensions.sync(state, disabled, fixed);
-    $('progressText').textContent = stopping ? t('正在停止…') : t('正在处理…');
+    const runningTool=state.messages.findLast(m=>m.role==='tool'&&m.status==='running');
+    $('progressText').textContent = stopping ? t('正在停止…') : runningTool ? runningTool.name+' · '+runningTool.detail : t('正在处理…');
     const send = $('send');
-    send.disabled = state.busy ? stopping : disabled || archived || (!local && !missingProject && !prompt.value.trim());
+    send.disabled = state.busy ? stopping : disabled || archived || tasks.loading() || (!local && !prompt.value.trim());
     send.classList.toggle('busy', state.busy);
-    const label = state.busy ? t('停止任务 (Esc)') : local ? t('运行本地验证') : missingProject ? t('选择项目') : t('发送任务 (Enter)');
+    const label = state.busy ? t('停止任务 (Esc)') : local ? t('运行本地验证') : missingProject ? t('新建独立工作区并发送') : t('发送任务 (Enter)');
     send.title = label;
     send.setAttribute('aria-label', label);
-    send.replaceChildren(icon(state.busy ? 'stop' : missingProject ? 'folder' : 'arrow'));
+    send.replaceChildren(icon(state.busy ? 'stop' : 'arrow'));
   }
 
   function render(next) {
     const before = state;
     state = next;
+    tasks.enter(state,before);
     active = state.sessions.find(item => item.id === state.activeId) || null;
     const changed = before?.activeId !== state.activeId;
-    const key = view => view.activeId || 'draft:' + view.cwd;
-    if (changed || (before && before.cwd !== state.cwd && before.cwd !== '')) {
-      if (before && prompt.value) drafts.set(key(before), prompt.value);
-      prompt.value = drafts.get(key(state)) || '';
-      drafts.delete(key(state));
+    if (changed || (before && before.cwd !== state.cwd)) {
+      if (before && prompt.value) drafts.set(draftKey(before), prompt.value);
+      const key = draftKey(state);
+      // First project selection can carry a draft written before choosing a folder.
+      // Follow-up drafts are isolated by task, including a restored history entry.
+      const firstProject = before && !before.activeId && !before.cwd && !active && state.cwd;
+      const resume = before?.activeId && active?.resumedFrom === before.activeId && active.status === 'draft';
+      if ((firstProject || resume) && !drafts.has(key) && drafts.has(draftKey(before))) {
+        drafts.set(key, drafts.get(draftKey(before)));
+        drafts.delete(draftKey(before));
+      }
+      if (!active && before) {
+        settings.mode = 'read-only';
+        if (settings.provider === 'local') settings = { ...defaults };
+      }
+      prompt.value = drafts.get(key) || '';
+      drafts.delete(key);
       stopping = false;
       warn();
     }
@@ -459,19 +584,27 @@
     $('projectBusy').hidden = !running;
     panels.sync(state);
     connection();
-    if (changed || JSON.stringify(before?.sessions) !== JSON.stringify(state.sessions)) renderHistory();
+    if (changed) collapsed.delete(active?.cwd || state.cwd || '');
+    if (changed || before?.cwd !== state.cwd || JSON.stringify(before?.sessions) !== JSON.stringify(state.sessions)) renderHistory();
     renderModels(active || settings);
     controls();
     renderMessages(changed);
+    chat.sync(changed);
     stats();
     updateScroll();
-    if (!before || changed || (before.busy && !state.busy)) focusPrompt();
+    if (!before || changed || (before.busy && !state.busy && document.activeElement === document.body)) focusPrompt();
   }
 
   function newTask() {
     navigate(() => bridge.newTask(), () => {
       settings.mode = 'read-only';
-      if (settings.provider === 'local') settings = { ...defaults };
+      if (settings.provider === 'local') {
+        settings = { ...defaults };
+        if (!prompt.value && drafts.has(draftKey(state))) {
+          prompt.value = drafts.get(draftKey(state));
+          drafts.delete(draftKey(state));
+        }
+      }
       renderModels(settings);
       connection();
       requestAnimationFrame(focusPrompt);
@@ -485,6 +618,14 @@
         settings.mode = 'read-only';
         renderModels(active || settings);
       }
+      requestAnimationFrame(focusPrompt);
+    });
+  }
+
+  function openProject(id) {
+    navigate(() => bridge.openProjectFromTask(id), () => {
+      settings.mode = 'read-only';
+      renderModels(active || settings);
       requestAnimationFrame(focusPrompt);
     });
   }
@@ -511,7 +652,7 @@
     if (locked() || (active && !state.canContinue)) return;
     const { provider, model, mode, prefetch, taskType = 'auto', gitHistory = false } = active || settings;
     if (provider === 'local') return demo();
-    if (!state.cwd) return chooseProject();
+    if (tasks.loading())return;
     const text = prompt.value.trim();
     if (!text) return focusPrompt();
     if (provider === 'codex' && state.connection.checking) return warn(t('正在检测 Codex 登录状态，请稍后发送。'));
@@ -519,12 +660,23 @@
     if (provider === 'api' && !state.api.ready) return openSettings(true);
     review.beforeRun(() => {
       const original = prompt.value;
+      const origin = draftKey(state);
+      const {data,clear}=tasks.collect();
+      data.browserTicket=browserDesk.ticket();
+      data.useNotes=harness.useNotes();
+      const autoFolder=!state.cwd;
       prompt.value = '';
       invoke(async () => {
         try {
-          await bridge.run({ text, provider, model, mode, prefetch, taskType, gitHistory: ranked(prefetch) && gitHistory });
+          if(autoFolder)await bridge.createFolder();
+          await bridge.run({ text, provider, model, mode, prefetch, taskType, gitHistory: ranked(prefetch) && gitHistory,...data });
+          clear();
+          browserDesk.clear();
+          harness.sent();
         } catch (error) {
-          if (!prompt.value) prompt.value = original;
+          if (!autoFolder && draftKey(state) !== origin) {
+            if (!drafts.has(origin)) drafts.set(origin, original);
+          } else if (!prompt.value) prompt.value = original;
           throw error;
         }
       }).finally(focusPrompt);
@@ -532,6 +684,7 @@
   }
 
   $('newTask').onclick = $('resumeNew').onclick = newTask;
+  $('createFolder').onclick = () => navigate(()=>bridge.createFolder(),()=>requestAnimationFrame(focusPrompt));
   $('welcomeProject').onclick = $('chooseProject').onclick = $('project').onclick = chooseProject;
   $('send').onclick = send;
   $('demo').onclick = demo;
@@ -540,7 +693,7 @@
   $('confirmDelete').onclick = () => {
     const id = deleteId;
     $('remove').close();
-    invoke(() => bridge.deleteTask(id), () => drafts.delete(id), true);
+    invoke(() => bridge.deleteTask(id), () => {drafts.delete(id);pinned.delete(id);}, true);
   };
 
   $('sidebarToggle').onclick = () => {
@@ -588,11 +741,11 @@
       model: provider === 'codex' ? value.slice(6) : provider === 'api' ? state.api.model : ''
     };
     if (provider === 'local') {
-      if (prompt.value) drafts.set(null, prompt.value);
+      if (prompt.value) drafts.set(draftKey(state), prompt.value);
       prompt.value = '';
-    } else if (!prompt.value && drafts.has(null)) {
-      prompt.value = drafts.get(null);
-      drafts.delete(null);
+    } else if (!prompt.value && drafts.has(draftKey(state))) {
+      prompt.value = drafts.get(draftKey(state));
+      drafts.delete(draftKey(state));
     }
     renderModels(settings);
     connection();
@@ -613,17 +766,6 @@
     controls();
   }
   prefetch.onchange = () => setStrategy(prefetch.checked ? lastStrategy : 'off', settings.taskType, settings.gitHistory);
-  document.querySelectorAll('[data-example]').forEach(button => {
-    button.onclick = () => {
-      if (locked() || active) return;
-      if (settings.provider === 'local') setModel('codex:');
-      prompt.value = examples()[button.dataset.example];
-      controls();
-      focusPrompt();
-      prompt.select();
-    };
-  });
-
   stream.onscroll = () => {
     following = stream.scrollHeight - stream.scrollTop - stream.clientHeight <= 60;
     $('latest').hidden = following || messages.hidden;
@@ -634,24 +776,35 @@
   };
   new ResizeObserver(updateScroll).observe(stream);
   prompt.oninput = () => {
-    if (state && !locked()) $('send').disabled = !!state.cwd && !prompt.value.trim();
+    if (state && !locked()) $('send').disabled = tasks.loading() || !prompt.value.trim();
   };
   prompt.onkeydown = event => {
+    if (event.defaultPrevented || state?.busy) return;
+    if (event.key === 'ArrowUp' && !event.isComposing && event.keyCode!==229 && !event.ctrlKey &&
+      !event.metaKey && !event.altKey && !event.shiftKey && !prompt.value) {
+      const previous = state.messages.findLast(entry=>entry.role==='user');
+      if (previous?.text) {
+        event.preventDefault();
+        chat.reuse(previous.text);
+      }
+      return;
+    }
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
       event.preventDefault();
       if (!event.repeat && !state?.busy) send();
     }
   };
   document.addEventListener('keydown', event => {
-    if (event.isComposing || event.repeat || document.querySelector('dialog[open]')) return;
+    if (event.defaultPrevented || event.isComposing || event.repeat || document.querySelector('dialog[open]')) return;
     if (event.key === 'Escape') {
+      if (!$('chatSearch').hidden) return chat.close();
       if (panels.isOpen()) panels.close();
       else if (state?.busy) stop();
       else warn();
       return;
     }
     if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
-    const command = { n: newTask, o: chooseProject, b: () => $('sidebarToggle').click(), '`': () => $('toggleTerminal').click() }[event.key.toLowerCase()];
+    const command = { k: () => quick.open(), p: () => quick.open('files'), f: chat.open, n: newTask, o: chooseProject, b: () => $('sidebarToggle').click(), '`': () => $('toggleTerminal').click() }[event.key.toLowerCase()];
     if (command) {
       event.preventDefault();
       command();

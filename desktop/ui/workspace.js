@@ -139,6 +139,7 @@ function createWorkspacePanels({ $, bridge, el, icon, folder, errorText, chooseP
     openPane('preview');
     const body = $('fileBody');
     $('refreshFile').disabled = $('copyPath').disabled = false;
+    $('citeFile').disabled = true;
     $('previewPath').textContent = $('previewPath').title = path;
     body.replaceChildren(empty(t('正在读取文件…')));
     $('fileStatus').textContent = '';
@@ -152,6 +153,7 @@ function createWorkspacePanels({ $, bridge, el, icon, folder, errorText, chooseP
       // copy file content without accidentally including the line numbers.
       code.append(el('span', 'line-numbers', lines.map((_, n) => n + 1).join('\n')), el('span', 'source', result.content));
       body.replaceChildren(lines.length ? code : empty(t('这个文件为空。')));
+      $('citeFile').disabled = false;
       body.scrollTo(0, 0);
       $('fileStatus').textContent = t('只读 · ') + lines.length + t(' 行') + (result.truncated ? t(' · 仅预览部分内容') : '');
     } catch (error) {
@@ -293,7 +295,7 @@ function createWorkspacePanels({ $, bridge, el, icon, folder, errorText, chooseP
     ++previewGeneration;
     $('previewPath').textContent = t('文件预览');
     $('previewPath').title = '';
-    $('refreshFile').disabled = $('copyPath').disabled = true;
+    $('citeFile').disabled = $('refreshFile').disabled = $('copyPath').disabled = true;
     $('fileBody').replaceChildren();
     $('fileStatus').textContent = '';
   }
@@ -366,5 +368,6 @@ function createWorkspacePanels({ $, bridge, el, icon, folder, errorText, chooseP
     terminal();
   }
 
-  return { sync, translate, confirmAction, isOpen: () => !!pane, close: () => openPane(''), tasks: () => tab(false) };
+  return { sync, translate, confirmAction, preview, selected: () => selected,
+    isOpen: () => !!pane, close: () => openPane(''), tasks: () => tab(false) };
 }

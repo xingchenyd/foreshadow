@@ -28,7 +28,7 @@ function resetCopy() {
 function language(en) {
   english = en;
   html.lang = en ? 'en' : 'zh-CN';
-  document.title = en ? 'Foreshadow · Local read-ahead for coding agents' : 'Foreshadow · 编程 Agent 的本地文件预读引擎';
+  document.title = en ? 'Foreshadow · An agent harness that reads ahead' : 'Foreshadow · 带预测式预读的本地 Agent 底座';
   $('#themeToggleBtn').ariaLabel = en ? 'Toggle theme' : '切换配色';
   $('#navToggle').ariaLabel = en ? 'Menu' : '菜单';
   document.querySelectorAll('a.lab').forEach(link => {
@@ -37,6 +37,7 @@ function language(en) {
     else url.searchParams.delete('lang');
     link.href = url.href;
   });
+  $('#recording').poster = './screenshots/harness'+(en?'-en':'')+'.png';
   renderCapture();
   selectStep(stage);
   resetCopy();
@@ -78,7 +79,7 @@ function switchPanel(trigger, target, show) {
 function renderCapture() {
   const button = $('[data-screen][aria-pressed="true"]');
   const name = $('[data-image]:not([hidden])').dataset.image;
-  const image = english && ['studio','policy','branches'].includes(name) ? name+'-en' : name;
+  const image = english && name === 'harness' ? name+'-en' : name;
   $('#summary').textContent = button.querySelector('.desc .'+(english?'en':'zh')).textContent;
   for (const img of document.querySelectorAll('#preview img, #zoom img')) {
     img.src = './screenshots/'+image+'.png';
@@ -126,3 +127,17 @@ $('#copyCfgBtn').onclick = async () => {
   }
   copied = setTimeout(resetCopy,2400);
 };
+const movie = $('#recording');
+const chapters = Array.from(document.querySelectorAll('[data-seek]'));
+function showChapter(){
+  const t = Math.floor(movie.currentTime);
+  $('#clock').textContent = '00:'+String(t).padStart(2,'0');
+  const current = chapters.findLast(button=>Number(button.dataset.seek)<=t);
+  for(const button of chapters)button.setAttribute('aria-pressed',String(button===current));
+}
+for (const button of chapters) button.onclick = () => {
+  movie.currentTime = Number(button.dataset.seek);
+  showChapter();
+  movie.play().catch(()=>movie.focus());
+};
+movie.addEventListener('timeupdate',showChapter);

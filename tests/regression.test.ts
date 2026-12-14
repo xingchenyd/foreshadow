@@ -76,14 +76,18 @@ describe('Adversarial Systems Regression Suite (9 Hardened Edge Cases)', () => {
       ).join('\n');
 
       await fs.promises.writeFile(path.join(ws, 'foo.ts'), gen1Text, 'utf8');
+      await fs.promises.writeFile(path.join(ws, 'pending.ts'), gen2Text, 'utf8');
 
-      let slowRead = false;
+      let release!: () => void;
+      const gate = new Promise<void>(resolve => { release = resolve; });
+      let pendingReads = 0;
       const runtime = new ForeshadowRuntime({
         workspaceRoot: ws,
         latticeHooks: {
-          onUnderlyingExecution: async (kind) => {
-            if (kind === 'read_file' && slowRead) {
-              await new Promise((r) => setTimeout(r, 90));
+          onUnderlyingExecution: async (kind, file) => {
+            if (kind === 'read_file' && file === 'pending.ts') {
+              pendingReads++;
+              await gate;
             }
           },
         },
@@ -103,21 +107,17 @@ describe('Adversarial Systems Regression Suite (9 Hardened Edge Cases)', () => {
         assert.match(narrowAfterWrite.result.content, /GEN2_UPDATED_1/);
         assert.match(narrowAfterWrite.result.content, /GEN2_UPDATED_10/);
 
-        // Case 2B: Mid-flight wide read [1..∞] invalidated while running -> coalesced waiter [1..18] gets fresh GEN3!
-        slowRead = true;
-        const midFlightWide = runtime.lattice.prefetchWideRead('foo.ts');
-        await new Promise((r) => setTimeout(r, 25));
-
-        const coalescedNarrowPromise = runtime.readFile('foo.ts', 1, 18);
-        await new Promise((r) => setTimeout(r, 15));
-
-        // Concurrent write arrives at t=40ms while wide read (90ms) is still in-flight!
+        // Case 2B needs a cold file: 2A's narrow read now covers all of foo.ts.
+        // Gate the actual execution so the write always precedes its completion.
+        const midFlightWide = runtime.lattice.prefetchWideRead('pending.ts');
+        const coalescedNarrowPromise = runtime.readFile('pending.ts', 1, 18);
+        assert.equal(pendingReads, 1);
         const gen3Text = Array.from(
           { length: 20 },
           (_, i) => `GEN3_FRESH_${i + 1}`
         ).join('\n');
-        slowRead = false;
-        await runtime.writeFile('foo.ts', gen3Text);
+        await runtime.writeFile('pending.ts', gen3Text);
+        release();
 
         const [, narrowAfterMidFlightWrite] = await Promise.all([
           midFlightWide,
@@ -125,11 +125,13 @@ describe('Adversarial Systems Regression Suite (9 Hardened Edge Cases)', () => {
         ]);
 
         assert.equal(narrowAfterMidFlightWrite.generation, 3);
+        assert.equal(pendingReads, 2);
         assert.match(narrowAfterMidFlightWrite.result.content, /GEN3_FRESH_1/);
         assert.ok(
           !narrowAfterMidFlightWrite.result.content.includes('GEN2_UPDATED_')
         );
       } finally {
+        release();
         await runtime.close();
       }
     });

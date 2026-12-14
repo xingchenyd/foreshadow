@@ -419,4 +419,4 @@ async function beginReview(cwd, saved = null) {
   };
 }
 
-module.exports = { beginReview };
+module.exports = { beginReview, guardedFiles: { MAX_FILE, OMIT_DIR, PRIVATE, SENSITIVE, safeName, identity, regular, readText, restore, verifyParents } };

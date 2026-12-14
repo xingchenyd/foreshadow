@@ -51,6 +51,7 @@ export interface WideReadMaterial {
   totalLines: number;
   lineEnding: 'LF' | 'CRLF' | 'MIXED';
   mtimeMs: number;
+  ctimeMs?: number;
   size: number;
   sha256: string;
 }
@@ -142,8 +143,13 @@ async function boundedMaterial(absPath: string, limit: number): Promise<[Buffer,
   }
 }
 
+// The foreground read already partitions the whole file. Keep those segments for
+// later windows only when both text and line-array retention are bounded.
+const MAX_REUSE_BYTES = 64 * 1024;
+const MAX_REUSE_LINES = 2048;
+
 export async function executeReadMaterial(
-  op: NormalizedReadOp, prefetchLimit?: number
+  op: NormalizedReadOp, prefetchLimit?: number, retainSmallFile = false
 ): Promise<WideReadMaterial> {
   const [rawBuffer, stat] = prefetchLimit === undefined
     ? await Promise.all([fs.promises.readFile(op.absPath), fs.promises.stat(op.absPath)])
@@ -152,23 +158,25 @@ export async function executeReadMaterial(
   const rawContent = rawBuffer.toString('utf8');
   const { segments, lineEnding } = partitionPreservingLineEndings(rawContent);
   const totalLines = segments.length;
+  const keepAll = retainSmallFile && prefetchLimit === undefined && stat.isFile() &&
+    rawBuffer.length === stat.size && rawBuffer.length <= MAX_REUSE_BYTES && totalLines <= MAX_REUSE_LINES;
 
   const sliceStartIdx = Math.max(0, op.startLine - 1);
   const sliceEndIdx = Number.isFinite(op.endLine)
     ? Math.min(totalLines, op.endLine)
     : totalLines;
-  const segmentsSlice =
-    sliceStartIdx < totalLines ? segments.slice(sliceStartIdx, sliceEndIdx) : [];
+  const segmentsSlice = keepAll ? segments : segments.slice(sliceStartIdx, sliceEndIdx);
 
   return {
     canonicalPath: op.canonicalPath,
     absPath: op.absPath,
-    startLine: op.startLine,
-    endLine: op.endLine,
+    startLine: keepAll ? 1 : op.startLine,
+    endLine: keepAll ? Infinity : op.endLine,
     segmentsSlice,
     totalLines,
     lineEnding,
     mtimeMs: stat.mtimeMs,
+    ctimeMs: stat.ctimeMs,
     size: stat.size,
     sha256,
   };

@@ -123,6 +123,8 @@ test('real local demo keeps the selected project intact, reads through direct MC
     ['cart.ts', 'done', 'direct_execution'], ['price.ts', 'done', 'swan_completed_hit'],
   ]);
   assert(tools.every(m => Number.isFinite(m.waitMs)));
+  assert.equal(tools[0].prediction, undefined);
+  assert.ok(tools[1].prediction?.reasons.includes('import'));
   assert.match(state.messages.at(-1).text, /price = 42/);
   assert.equal((await history()).tasks[0].status, 'completed');
 });
@@ -246,7 +248,7 @@ test('concurrent reconnects share one engine and events from a replaced engine d
   assert(!workspace.getState().canContinue);
 });
 
-test('API profile is read-only and ephemeral, with prompt bounds and redaction across display and history', async t => {
+test('API profile defaults to read-only without consent and enforces prompt bounds and redaction', async t => {
   const { workspace, open, project, history, states, remote } = await fixture(t, {
     send({ emit, prompts }) {
       if (prompts.length > 1) throw new Error('Provider ' + config.apiKey);
