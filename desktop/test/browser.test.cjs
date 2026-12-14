@@ -8,7 +8,8 @@ const {test}=require('node:test');
 const {BrowserDesk,browserTool,safePage,allowedRequest,viewText,linkList,scriptsFor,launchArgs}=require('../browser.cjs');
 
 function fixture(t,consent=true){
-  const cwd=fs.mkdtempSync(path.join(os.tmpdir(),'foreshadow-reader-unit-'));
+  // Match the canonical workspace path used by the desktop folder picker.
+  const cwd=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),'foreshadow-reader-unit-')));
   const owner={isDestroyed:()=>false};
   const project={cwd,ensureFree(){}};
   let here='https://example.org/docs';

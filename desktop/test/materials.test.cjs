@@ -8,7 +8,8 @@ const { deflateRawSync, crc32 } = require('node:zlib');
 const { extractMaterial, extractMaterialBytes, EXTENSIONS, MAX_BYTES } = require('../materials.cjs');
 
 async function fixture(t) {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(),'foreshadow-mat-'));
+  // The Windows runner can expose TEMP through an 8.3 alias.
+  const dir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(),'foreshadow-mat-')));
   t.after(async () => {
     for (const name of await fs.readdir(dir)) await fs.unlink(path.join(dir,name));
     await fs.rmdir(dir);
