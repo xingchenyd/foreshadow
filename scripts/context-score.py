@@ -81,6 +81,13 @@ if __name__=='__main__':
     totals=list(summarize(rows))
     print(*totals,sep='\n')
     print('unique turns',len(rows),stats(rows))
+    # Questions in a conversation share a prefix. Inspect paired sources as well.
+    for source in ('S27', 'S11', 'S36', 'S40', 'F384', 'F12', 'F121'):
+        regular, policy = (stats([r for r in rows if r['id'] == source and r['arm'] == arm])
+                           for arm in ('regular', 'policy'))
+        print(source, {key: (regular[key], policy[key])
+                       for key in ('pass', 'total', 'ms', 'coldStartEstimate')},
+              'saved_ms', regular['ms'] - policy['ms'])
     if len(sys.argv)>1:
         path=Path(sys.argv[1])
         for name,records in [('summary',totals),('turns',[{k:x[k] for k in ('id','arm','turn','ms','total','cached','uncached','output','answer','expected','pass','promptSHA')} for x in rows])]:

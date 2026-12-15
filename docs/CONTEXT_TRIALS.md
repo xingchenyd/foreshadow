@@ -25,6 +25,19 @@
 
 For the four books, total tokens fell 14.54% and summed latency fell 14.83%. The estimated credit reduction falls from 33.90% to 18.88% if first turns are repriced as cold. Each arm ran once. Network, provider prefix reuse and stochastic outputs can dominate. The finance prompts are byte-identical between arms, so observed differences in that group do not establish a treatment effect. The first wide-budget pilot increased tokens on its eight questions. All 84 turns including that pilot are retained. No official leaderboard claim.
 
+### Paired documents / 逐篇核对
+
+| SCBench ID | Tokens · regular → policy | Seconds · regular → policy | Saved seconds | Cold first-turn estimate · regular → policy |
+|---|---:|---:|---:|---:|
+| S27 | 92,384 → 78,670 | 10.967 → 10.592 | +0.375 | 6.22903 → 5.01994 |
+| S11 | 93,412 → 78,242 | 16.243 → 17.189 | −0.946 | 6.31527 → 5.01189 |
+| S36 | 92,969 → 81,089 | 18.926 → 10.221 | +8.705 | 6.30850 → 5.21874 |
+| S40 | 93,386 → 80,057 | 13.028 → 12.386 | +0.642 | 6.30393 → 5.15609 |
+
+四篇分别少用 12.78% 至 16.24% 的 Token。耗时的改善集中在 S36，贡献了合计节省 8.776 秒中的 8.705 秒。其余三篇合计只快 0.071 秒，其中一篇更慢。这里保留所有题，单列数据用于检查结果对个别材料的敏感性。不能据此承诺固定加速比例。
+
+Token totals fell on all four documents. One source, S36, accounts for 8.705 of the 8.776 seconds saved. The other three together saved 0.071 seconds, with one slower run. All four remain in the main results. This sensitivity check shows why the timing result should not be extrapolated.
+
 ### Samples and scoring / 样本与判分
 
 - [Microsoft SCBench](https://huggingface.co/datasets/microsoft/SCBench/tree/283310bb8c5ba6909dd9a6b1be087d2937f76f6d/data) · four shortest English multiple-choice texts (zero-based 27, 11, 36, 40). Each question independently reattaches the document in the same thread. Only the current question and its answer choices are used to rank passages. Exact A–D scoring. No ungrounded control, so prior knowledge and guessability remain possible.
