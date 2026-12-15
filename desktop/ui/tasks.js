@@ -3,6 +3,10 @@ function createTaskTools({$,el,icon,bridge,panels,warn,errorText,prompt,draftKey
   const tr=(zh,en)=>document.documentElement.lang==='en'?en:zh;
   const labels={docx:'Word',xlsx:'Excel',pptx:'PowerPoint',md:'Markdown'};
   const drafts=new Map();
+  // A pin is an explicit renderer-only grant, scoped to the current live task.
+  // Never serialize it into exported history, jobs or another draft.
+  const pins=new WeakSet();
+  const used=new WeakSet();
   let view, key, current, choice, busy=false, previous='';
   const empty=()=>({files:[],format:'',loading:false,build:false});
   function button(label,fn,cls='text-button'){
@@ -12,6 +16,7 @@ function createTaskTools({$,el,icon,bridge,panels,warn,errorText,prompt,draftKey
   function enter(next,before){
     const id=draftKey(next);
     if(id!==key){
+      if(current)current.files=current.files.filter(f=>!used.has(f));
       const carry=before && ((!before.cwd && !before.activeId && !next.activeId && next.cwd)
         || next.sessions.some(t=>t.id===next.activeId&&t.resumedFrom===before.activeId&&t.status==='draft'));
       if(carry && !drafts.has(id) && current){
@@ -67,6 +72,17 @@ function createTaskTools({$,el,icon,bridge,panels,warn,errorText,prompt,draftKey
         convert.title=tr('在本机识别文字，替换图片','Replace the image with text using local OCR');
         chip.append(convert);
       } else if(f.ocr)chip.append(el('small','ocr-button','OCR'));
+      if(!f.image){
+        const held=pins.has(f);
+        const pin=button(held?tr('已保留','Pinned'):tr('保留','Pin'),()=>{
+          if(held){pins.delete(f);if(used.has(f))current.files=current.files.filter(v=>v!==f);}
+          else pins.add(f);
+          draw();controls();
+        },'retain-material');
+        pin.title=tr('在当前会话的后续提问中继续附上，切换会话即清除','Reattach in this conversation until removed or you leave it');
+        pin.setAttribute('aria-pressed',String(held));
+        chip.append(pin);
+      }
       chip.append(remove);
       holder.append(chip);
     }
@@ -117,9 +133,13 @@ function createTaskTools({$,el,icon,bridge,panels,warn,errorText,prompt,draftKey
   function collect(){
     const draft=current;
     const data={materials:[...current.files],format:current.format,commandApproval:$('commandApproval').checked};
-    return {data,clear(){
-      draft.files=[]; draft.format=''; draft.build=false;
-      if(current===draft){draw();controls();}
+    return {data,clear(taskId){
+      const repeat=data.materials.filter(f=>pins.has(f)&&draft.files.includes(f));
+      draft.files=draft.files.filter(f=>!data.materials.includes(f));draft.format='';draft.build=false;
+      if(taskId&&view?.activeId===taskId&&key===taskId){
+        for(const f of repeat)if(current.files.length<6){used.add(f);current.files.push(f);}
+      }
+      draw();controls();
     }};
   }
   function sync(selected,locked){
@@ -135,6 +155,8 @@ function createTaskTools({$,el,icon,bridge,panels,warn,errorText,prompt,draftKey
     note.hidden=!files.length;
     const cut=files.some(f=>f.truncated),ocr=files.some(f=>f.ocr);
     note.textContent=tr('点击预览 · 发送后模型可按需读取附件','Preview before sending · The model can read attached content')+
+      (cut?tr(' · 有材料被截断，请核对',' · Truncated, check content'):'');
+    if(files.some(f=>pins.has(f)))note.textContent=tr('已保留的材料每轮都可发给模型，离开会话后清除。','Pinned material is shared on each turn until you leave this conversation.')+
       (cut?tr(' · 有材料被截断，请核对',' · Truncated, check content'):'');
     if(ocr)note.textContent+=tr(' · OCR 请核对数字与专有名词',' · Check OCR for names and numbers');
     note.classList.toggle('cut',cut||ocr);

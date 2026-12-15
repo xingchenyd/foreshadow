@@ -1,7 +1,7 @@
 {
   "name": "foreshadow-agent",
   "productName": "Foreshadow Agent",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "A local agent harness with predictive context, permission controls and a resumable task queue",
   "main": "main.cjs",
   "private": true,
@@ -13,7 +13,7 @@
     "package:win": "node package.cjs win32",
     "package:mac": "node package.cjs darwin",
     "test:mac": "node scripts/smoke-macos.cjs",
-    "test:ui": "node scripts/smoke-ui.cjs && node scripts/smoke-delivery.cjs && node scripts/smoke-jobs.cjs && node scripts/smoke-browser.cjs"
+    "test:ui": "node scripts/smoke-ui.cjs && node scripts/smoke-delivery.cjs && node scripts/smoke-jobs.cjs && node scripts/smoke-browser.cjs && node scripts/smoke-context.cjs"
   },
   "devDependencies": {
     "@electron/packager": "20.3.1",

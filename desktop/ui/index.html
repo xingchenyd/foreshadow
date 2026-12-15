@@ -274,6 +274,10 @@
       <option value="balanced">均衡预读</option><option value="off">关闭预读</option>
     </select></label>
     <p id="strategyNote"></p>
+    <label class="field">缓存读取相对单价<select id="cacheWeight">
+      <option value="">自动判断费率</option><option value="0">0%</option><option value="0.05">5%</option><option value="0.1">10%</option><option value="0.25">25%</option><option value="0.5">50%</option><option value="1">100%</option>
+    </select></label>
+    <p id="weightNote">仅用于当前模型的材料选段估算，不改变服务商的缓存或计费。</p>
     <label class="field">任务类型<select id="taskType">
       <option value="auto">自动判断</option><option value="explore">了解项目</option><option value="edit">修改代码</option>
       <option value="debug">排查问题</option><option value="test">编写测试</option>

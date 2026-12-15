@@ -1,0 +1,163 @@
+{
+  "scope": "offline components only",
+  "files": [
+    {
+      "row": 0,
+      "ext": ".xlsx",
+      "chars": 10559,
+      "truncated": false,
+      "commonTerms": 13,
+      "windows": [
+        {
+          "budget": 1500,
+          "mode": "relevant",
+          "chars": 1358,
+          "spans": 1,
+          "selectedTerms": 7,
+          "openingTerms": 7
+        },
+        {
+          "budget": 6000,
+          "mode": "relevant",
+          "chars": 5955,
+          "spans": 6,
+          "selectedTerms": 12,
+          "openingTerms": 12
+        }
+      ]
+    },
+    {
+      "row": 1,
+      "ext": ".xlsx",
+      "chars": 2388,
+      "truncated": false,
+      "commonTerms": 32,
+      "windows": [
+        {
+          "budget": 1500,
+          "mode": "coverage",
+          "chars": 0,
+          "spans": 0,
+          "selectedTerms": 0,
+          "openingTerms": 26
+        },
+        {
+          "budget": 6000,
+          "mode": "complete",
+          "chars": 2388,
+          "spans": 1,
+          "selectedTerms": 32,
+          "openingTerms": 32
+        }
+      ]
+    },
+    {
+      "row": 14,
+      "ext": ".docx",
+      "chars": 129,
+      "truncated": false,
+      "commonTerms": 3,
+      "windows": [
+        {
+          "budget": 1500,
+          "mode": "complete",
+          "chars": 129,
+          "spans": 1,
+          "selectedTerms": 3,
+          "openingTerms": 3
+        },
+        {
+          "budget": 6000,
+          "mode": "complete",
+          "chars": 129,
+          "spans": 1,
+          "selectedTerms": 3,
+          "openingTerms": 3
+        }
+      ]
+    },
+    {
+      "row": 2,
+      "ext": ".pdf",
+      "chars": 2042,
+      "truncated": false,
+      "commonTerms": 5,
+      "windows": [
+        {
+          "budget": 1500,
+          "mode": "relevant",
+          "chars": 1420,
+          "spans": 1,
+          "selectedTerms": 5,
+          "openingTerms": 5
+        },
+        {
+          "budget": 6000,
+          "mode": "complete",
+          "chars": 2042,
+          "spans": 1,
+          "selectedTerms": 5,
+          "openingTerms": 5
+        }
+      ]
+    },
+    {
+      "row": 8,
+      "ext": ".pdf",
+      "chars": 1976,
+      "truncated": false,
+      "commonTerms": 4,
+      "windows": [
+        {
+          "budget": 1500,
+          "mode": "relevant",
+          "chars": 1406,
+          "spans": 1,
+          "selectedTerms": 2,
+          "openingTerms": 4
+        },
+        {
+          "budget": 6000,
+          "mode": "complete",
+          "chars": 1976,
+          "spans": 1,
+          "selectedTerms": 4,
+          "openingTerms": 4
+        }
+      ]
+    }
+  ],
+  "retailTasks": 114,
+  "retail": [
+    {
+      "contextBudget": 12000,
+      "eligibleTasks": 65,
+      "unresolved": 7,
+      "mappedReads": 272,
+      "serialized": 272,
+      "failedBudget": 0,
+      "finalReads": 272,
+      "completeResults": 249,
+      "identifierPreserved": 249,
+      "latestPreserved": 65,
+      "peak": 11736,
+      "duplicate": 16,
+      "otherReduced": 7
+    },
+    {
+      "contextBudget": 32000,
+      "eligibleTasks": 65,
+      "unresolved": 7,
+      "mappedReads": 272,
+      "serialized": 272,
+      "failedBudget": 0,
+      "finalReads": 272,
+      "completeResults": 256,
+      "identifierPreserved": 256,
+      "latestPreserved": 65,
+      "peak": 15474,
+      "duplicate": 16,
+      "otherReduced": 0
+    }
+  ]
+}

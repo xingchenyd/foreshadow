@@ -197,7 +197,7 @@ test('attachment parsing, combined prompts, configured key and media types enfor
   await assert.rejects(parseFile({ name: '错.jpg', bytes: png }));
   await assert.rejects(parseFile({ name: '错.bin', bytes: Buffer.from('invalid') }));
   for (const materials of [[image], Array(7).fill(material), [{ ...material, text: secret }],
-    [{ ...material, name: secret }], [{ ...material, text: 'a'.repeat(160001) }]]) {
+    [{ ...material, name: secret }], [{ ...material, text: 'a'.repeat(400001) }]]) {
     assert.throws(() => workspace.run({ ...ask, materials }));
   }
   assert.throws(() => workspace.run({ ...ask, provider: 'codex', materials: Array(4).fill(image) }));

@@ -1,0 +1,181 @@
+'use strict';
+// Extractive retrieval for documents, including option lists. No corpus statistics shared across calls.
+const stop = new Set(('a an the and or but if for of in to with as on at from into by after before about how when where why what which who whom whose that this these those it its do does did is are was were be been being has have had will would should could can may might not he she they him her his hers their them you your i we our me my us there here than then all most one following according novel book story character name').split(' '));
+function stem(w) {
+  w = w.toLowerCase();
+  if (w.length > 5 && w.endsWith('ies')) return w.slice(0,-3)+'y';
+  if (w.length > 4 && !/(ss|us|is)$/.test(w)) return w.replace(/s$/, '');
+  return w;
+}
+// Overlapping Han bigrams keep quoted passages searchable without a tokenizer.
+function* tokens(s){
+  for(const m of s.matchAll(/[\p{Script=Han}]+|[[\p{L}\p{N}]--\p{Script=Han}]+/gv)){
+    if(!/^\p{Script=Han}/u.test(m[0])){yield [m.index,m[0]];continue;}
+    let pos=m.index, prev='';
+    for(const ch of m[0]){
+      if(prev)yield [pos-prev.length,prev+ch];
+      pos+=ch.length;prev=ch;
+    }
+  }
+}
+function terms(s) {
+  const keys = new Map();
+  for (const [,word] of tokens(s)) {
+    if (stop.has(word.toLowerCase()) || (word.length === 1 && !/\d/.test(word))) continue;
+    const key = stem(word);
+    if(keys.size>=96)break;
+    keys.set(key,Math.max(keys.get(key)||0, /^[\p{Lu}\d]/u.test(word)?1.35:1));
+  }
+  return keys;
+}
+function ranked(context,input,options,limit) {
+  const stride=66;
+  const question = terms(input), choices = options.map(terms);
+  const keys = new Set([question,...choices].flatMap(g=>[...g.keys()]));
+  const offsets = [], hits = [], freq = new Map();
+  // Use overlapping spans to handle both single-line prose and short dialogue.
+  for (const [pos,word] of tokens(context)) {
+    const key=stem(word), i=offsets.length;
+    offsets.push(pos);
+    if (keys.has(key)) hits.push([i,key]);
+  }
+  const bins = [];
+  for (let start=0, left=0; start<offsets.length; start+=stride) {
+    const end = Math.min(start+2*stride,offsets.length);
+    while (left<hits.length && hits[left][0]<start) left++;
+    const tf = new Map(), pairs = new Set();
+    for (let j=left;j<hits.length && hits[j][0]<end;j++) {
+      const [pos,key] = hits[j];
+      if (!tf.has(key)) freq.set(key,(freq.get(key)||0)+1);
+      tf.set(key,(tf.get(key)||0)+1);
+      if (j>left && pos-hits[j-1][0] <= 3) pairs.add(hits[j-1][1]+' '+key);
+    }
+    if (tf.size) bins.push({start,end,tf,pairs});
+    if (end===offsets.length) break;
+  }
+  if (!bins.length) return [];
+  const N = Math.max(1,Math.ceil(offsets.length/stride)-1);
+  const idf = new Map([...freq].map(([k,v])=>[k,Math.log(1+(N-v+0.5)/(v+0.5))**0.8]));
+  // BM25 with bounded phrase boosts. Score options independently, not by position.
+  function score(b,group) {
+    let sum=0, last='', matched=0;
+    for(const [k,w] of group) {
+      const count=b.tf.get(k)||0;
+      if(count) {
+        matched++;
+        const proximity=b.pairs.has(last+' '+k)?1.5:1;
+        sum += w*idf.get(k)*proximity*count*2.2/(count+1.2*(0.25+0.75*(b.end-b.start)/(2*stride)));
+      }
+      last=k;
+    }
+    return sum*(0.7+0.3*matched/Math.max(1,group.size))/Math.sqrt(Math.max(1,group.size));
+  }
+  let maxQ=0;
+  for (const b of bins) {
+    b.q=score(b,question);
+    b.o=choices.map(g=>score(b,g));
+    maxQ=Math.max(maxQ,b.q);
+  }
+  const covered=choices.map(()=>0), slices=[], seen=new Set();
+  let remaining=limit;
+  while(remaining>=450 && slices.length<18) {
+    let best, high=0;
+    for(const b of bins) {
+      if (b.skip) continue;
+      const o=Math.max(0,...b.o.map((v,i)=>v/(1+0.23*covered[i])));
+      const rank=b.q+o*(maxQ ? 0.12+0.63*b.q/maxQ : 1);
+      if(rank>high){high=rank;best=b;}
+    }
+    if(!best) break;
+    best.skip=true;
+    const a=offsets[best.start], z=offsets[best.end]??context.length;
+    const fingerprint=context.slice(a,z).toLowerCase().replace(/\s+/g,' ');
+    if(seen.has(fingerprint))continue;
+    const mid=Math.floor((a+z)/2);
+    const width=Math.min(remaining,Math.round(950+470*best.q/(maxQ||1)));
+    let lo=Math.max(0,mid-Math.floor(width/2)), hi=Math.min(context.length,lo+width);
+    for (const [l,r] of slices) {
+      if(l<=mid && mid<r){lo=hi;break;}
+      if(r<=mid)lo=Math.max(lo,r);
+      if(l>mid)hi=Math.min(hi,l);
+    }
+    if(hi-lo<430 || lo>a+50 || hi<z-50) continue;
+    // Trim inside the allocated span to preserve original sentence boundaries.
+    if(lo>0) {
+      const left=context.slice(lo,Math.min(a,lo+135));
+      const p=left.search(/[.!?]\s|\n/), space=left.search(/\s/);
+      if(p>=0 || space>=0)lo+=(p>=0?p:space)+1;
+    }
+    if(hi<context.length) {
+      const right=context.slice(Math.max(z,hi-135),hi);
+      let p=Math.max(...['.','!','?','\n'].map(ch=>right.lastIndexOf(ch)));
+      if(p<0)p=right.lastIndexOf(' ');
+      if(p>=0)hi-=right.length-p-1;
+    }
+    seen.add(fingerprint);
+    slices.push([lo,hi]);
+    remaining-=hi-lo+2;
+    best.o.forEach((v,i)=>{if(v>0)covered[i]++;});
+    for(const b of bins)if(offsets[b.start]>=lo && (offsets[b.end]??context.length)<=hi)b.skip=true;
+  }
+  return slices.sort((a,b)=>a[0]-b[0]);
+}
+
+const WHOLE=/全文|全篇|逐[字行条页段项句]|无遗漏|原样|所有(?:行|条目|章节|段落)|完整(?:翻译|保留|审查|校对)|\b(?:verbatim|unabridged|entire (?:text|document|file)|every (?:line|row|page|paragraph|clause)|translate all|full text|line[- ]by[- ]line)\b/i;
+const needsCoverage=q=>WHOLE.test(q);
+function slice(text,a,b){
+  if(/[\uDC00-\uDFFF]/.test(text[a]))a++;
+  if(/[\uD800-\uDBFF]/.test(text[b-1]))b--;
+  return {offset:a,text:text.slice(a,Math.max(a,b))};
+}
+// Pure function shared with the DSH integration. Never truncate a full-coverage
+// request into an apparently complete answer. Callers must arrange a read path.
+function selectEvidence({text,query='',name='',budget=4800}){
+  if(typeof text!=='string'||typeof query!=='string'||typeof name!=='string')throw TypeError('Expected text');
+  const limit=Number.isFinite(budget)?Math.max(0,Math.min(48000,Math.floor(budget))):0;
+  const result=(spans,reason,full=false)=>({spans,reason,full,text:spans.map(x=>x.text).join('\n\n')});
+  if(!text.length||!limit)return result([],'empty');
+  if(text.length<=limit)return result([{offset:0,text}],'complete',true);
+  if(needsCoverage(query))return result([],'coverage');
+  if(text.length>400000)return result([],'oversize');
+  // Long free text is indexed in overlapping windows. Consume a bounded part
+  // of the query so that pasted preambles cannot dominate a question at its end.
+  const prompt=query.slice(-4096);
+  const options=prompt.split(/\n\s*[A-H][.)、]\s*/);
+  const question=options.shift().split(/(?:Question|问题)\s*[：:]/i).at(-1);
+  const regions=ranked(text,question,options.slice(0,8),limit);
+  if(!regions.length)return result([slice(text,0,limit)],'opening');
+  return result(regions.map(([l,r])=>slice(text,l,r)),'relevant');
+}
+
+// Input-equivalent estimates for planning only. Never present a character
+// estimate as measured usage or assume that past history produced a KV hit.
+function estimate(text){
+  const nonAscii=(text.match(/[^\x00-\x7F]/g)||[]).length;
+  return Math.ceil((text.length-nonAscii)/3.7+nonAscii*.85);
+}
+function policyFor({text,query='',budget,ratio,prior=false,kind='document',previewBudget=12000}){
+  const units=estimate(text), fits=text.length<=budget;
+  const coverage=needsCoverage(query);
+  const stable=Number.isFinite(ratio)&&ratio>=0&&ratio<=1;
+  // Leave room for offsets, labels and re-reads. Do not spend more on
+  // retrieval than on the existing preview just because the document is long.
+  const span=Math.min(budget,Math.max(280,Math.floor(previewBudget*.52)),
+    Math.max(1500,Math.ceil(text.length*.08)));
+  // Estimate one turn for unique lookups, three when a source is already in
+  // use or the task explicitly requests comparison across multiple sections.
+  const turns=prior||/compare|across|reconcile|follow.up|对照|对比|比较|多个|分别|追问/i.test(query)?3:1;
+  const selected=Math.ceil(units*Math.min(1,span/Math.max(1,text.length)));
+  const cache=stable?ratio:1;
+  const fullCost=Math.ceil(units*(1+(turns-1)*cache));
+  const excerptCost=Math.ceil((selected+110)*(turns+turns*(turns-1)*cache/2));
+  const preferFull=coverage||kind!=='document'||text.length<=4500||fullCost<=excerptCost;
+  const mode=coverage&&!fits?'coverage':fits&&preferFull?'full':kind==='document'?'ranked':'structured';
+  return {mode,limit:mode==='full'?text.length:span,turns,fullCost,excerptCost,cacheRatio:stable?ratio:null};
+}
+function credits(usage){
+  const {input,cached,output}=usage||{};
+  if(![input,cached,output].every(n=>Number.isSafeInteger(n)&&n>=0)||input<cached)return null;
+  return ((input-cached)*200+cached*10+output*1000)/1e6;
+}
+module.exports={selectEvidence,policyFor,needsCoverage,credits};

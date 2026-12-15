@@ -146,20 +146,25 @@ function createExtensions({ $, bridge, el, icon, invoke, panels, review, ranked,
       off: t('等待实际工具请求，不主动预读。')
     }[strategy];
   }
+  const weights=new Map();
+  const modelKey=()=>{const c=settingsForTask();return JSON.stringify([c.provider,c.provider==='api'?[state.api?.endpoint,state.api?.model]:c.model]);};
   $('prefetchOptions').onclick = () => {
     const choice = settingsForTask();
     $('prefetchStrategy').value = choice.prefetch || 'adaptive';
     $('taskType').value = choice.taskType || 'auto';
     $('gitHistory').checked = !!choice.gitHistory;
     $('prefetchStrategy').disabled = fixed;
-    $('applyPrefetch').hidden = fixed;
+    $('cacheWeight').value=String(weights.get(modelKey())??'');
+    $('applyPrefetch').hidden = false;
     strategyInfo();
     $('preferences').showModal();
   };
   $('prefetchStrategy').onchange = strategyInfo;
   $('applyPrefetch').onclick = () => {
     const prefetch = $('prefetchStrategy').value;
-    setStrategy(prefetch, $('taskType').value, $('gitHistory').checked);
+    const weight=$('cacheWeight').value;
+    if(weight==='')weights.delete(modelKey());else weights.set(modelKey(),Number(weight));
+    if(!fixed)setStrategy(prefetch, $('taskType').value, $('gitHistory').checked);
     $('preferences').close();
   };
 
@@ -200,5 +205,5 @@ function createExtensions({ $, bridge, el, icon, invoke, panels, review, ranked,
     serverKey = null;
     protocolHint();
   }
-  return { sync, prediction, settingsOpen, translate };
+  return { sync, prediction, settingsOpen, translate, cacheRatio:()=>weights.get(modelKey()) };
 }

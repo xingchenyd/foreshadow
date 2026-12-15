@@ -4,6 +4,7 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { runDemo } = require('./demo.cjs');
 const { beginReview } = require('./review.cjs');
+const {credits}=require('./context-policy.cjs');
 const { prepareTurn } = require('./deliverables.cjs');
 const { DEFAULT_PREFETCH, ranked, validPrefetch } = require('./prefetch.cjs');
 
@@ -56,6 +57,7 @@ class Workspace {
     this.remote = null;
     this.activeId = null;
     this.liveId = null;
+    this.evidenceState = new WeakMap();
     this.pending = null;
     this.review = null;
     this.resolving = null;
@@ -88,6 +90,7 @@ class Workspace {
       activeId: t?.id || null,
       messages:t?.messages || [],
       usage:t?.usage || null,
+      standardCredits:t?.provider==='codex'&&t.model==='gpt-6.3-astra'&&t.status==='completed'?credits(t.usage):null,
       canContinue:Boolean(t && (this.liveId === t.id || t.status === 'draft') && t.provider !== 'local')
     };
   }
@@ -375,7 +378,8 @@ class Workspace {
     if(prefs.habits&&ranked(prefetch)&&(!resume||draft))task.personalized=true;
     if(!resume && provider==='api' && mode==='workspace-write' && request.commandApproval===true) task.commandApproval=true;
     task.messages.push({role:'user',text,...(inputs.attachments.length?{attachments:inputs.attachments}:{}),...(format?{format}:{})});
-    this.begin(task, !resume || draft, prompt,{...inputs,format,browsePage,habits:prefs.habits,query:text,
+    const cacheRatio=Number.isFinite(request.cacheRatio)&&request.cacheRatio>=0&&request.cacheRatio<=1?request.cacheRatio:undefined;
+    this.begin(task, !resume || draft, prompt,{...inputs,format,browsePage,cacheRatio,habits:prefs.habits,query:text,
       ...(provider==='agy'?{temporaryMaterials:request.materials||[]}:{})});
   }
 
@@ -428,7 +432,8 @@ class Workspace {
         const engine = job.engine = task.provider === 'api' ? this.remote : task.provider==='agy'?this.agy:this.codex;
         if(inputs.pool){
           const {Planner}=require('./anticipation.cjs');
-          const planner=job.planner=new Planner({task,inputs,history:this.history.tasks,memory:this.memory,
+          if(fresh||!this.evidenceState.has(task))this.evidenceState.set(task,new Map());
+          const planner=job.planner=new Planner({task,inputs,seen:this.evidenceState.get(task),history:this.history.tasks,memory:this.memory,
             secret:this.api?.apiKey,signal:job.signal.signal});
           task.anticipation=planner.trace;
           this.notify();
@@ -461,7 +466,7 @@ class Workspace {
           ? (command,signal)=>this.runApproved(task,command,signal || job.signal.signal) : undefined;
         result = await engine.send(text,task.provider==='agy'?
           {query:inputs.query,attachments:inputs.attachments,materials:inputs.temporaryMaterials,secret:this.api?.apiKey,readMaterial:inputs.readMaterial}
-          :{readMaterial:inputs.readMaterial,pictures:inputs.pictures,finalOnly:!!inputs.format,runApproved,browsePage:inputs.browsePage?(arg,signal)=>inputs.browsePage(arg,signal||job.signal.signal):undefined});
+          :{...(task.provider==='api'?{query:inputs.query}:{}),readMaterial:inputs.readMaterial,pictures:inputs.pictures,finalOnly:!!inputs.format,runApproved,browsePage:inputs.browsePage?(arg,signal)=>inputs.browsePage(arg,signal||job.signal.signal):undefined});
       }
       task.status = job.cancelled || result.status === 'interrupted' ? 'interrupted' : 'completed';
       if (result.text && !job.streamed && !job.cancelled) emit({type:'delta',text:result.text});
@@ -501,6 +506,7 @@ class Workspace {
       if (task.messages.length > MAX_MESSAGES) task.messages = task.messages.slice(-MAX_MESSAGES);
       task.elapsedMs = Math.max(0,Date.now()-task.updatedAt);
       job.planner?.finish();
+      if(!job.planner||task.status!=='completed')this.evidenceState.delete(task);
       task.updatedAt = Date.now();
       if(task.provider==='agy'&&task.status!=='completed')this.liveId=null;
       this.pending = null;

@@ -115,7 +115,7 @@ function wire() {
     openProjectFromTask: id => workspace.openProjectFromTask(id),
     deleteTask: id => workspace.deleteTask(id),
     resolveChange: input => workspace.resolveChange(input),
-    run: input => workspace.run(input),
+    run: input => { workspace.run(input); return workspace.getState().activeId; },
     stop: () => workspace.stop(),
     demo: () => workspace.demo(),
     reconnect: () => workspace.reconnect(),

@@ -93,6 +93,16 @@ function edges(result: ReadFileResult): Edge[] {
     } else if (result.path.endsWith('.py')) {
       const mod = /^\s*from\s+(\.+)([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s+import\s+(.+)/.exec(line);
       if (mod) add('../'.repeat(mod[1].length - 1) + mod[2].replaceAll('.', '/') + '.py', mod[3]);
+      // "from . import parser as p" references a module rather than a symbol.
+      // Stay inside the observed statement and keep the same lexical edge cap.
+      const siblings = /^\s*from\s+(\.+)\s+import\s+([^#]+)/.exec(line);
+      if (siblings) {
+        for (const token of siblings[2].split(',')) {
+          if (output.length >= 16) break;
+          const module = /^\s*([A-Za-z_]\w*)(?:\s+as\s+([A-Za-z_]\w*))?\s*$/.exec(token);
+          if (module) add('../'.repeat(siblings[1].length - 1) + module[1] + '.py', module[2] ?? module[1]);
+        }
+      }
     } else if (/\.(?:h|c|cc|cpp|hpp)$/.test(result.path)) {
       const include = /^\s*#\s*include\s+"([\w./-]{1,240})"/.exec(line);
       if (include) add(include[1]);
@@ -120,7 +130,20 @@ function counterparts(file: string): string[] {
   const folders = test ? [parallel, dir, 'src', '.'] : [parallel, dir, 'tests', path.join(dir, '__tests__'), 'test'];
   const files = names.flatMap(name => folders.map(folder => path.join(folder, name + ext)));
   if (names.length > 1) files.splice(3, 0, path.join(dir, names[1] + ext));
+  if (ext === '.py' && test && /\/tests?$/.test(dir) && stem !== base) {
+    files.unshift(path.join(path.dirname(dir), base + ext));
+  }
   return [...new Set(files)].filter(f => f !== file && eligible(f));
+}
+
+// Python suites commonly live beside the module, in a central test package,
+// or in a separate package per component. Probe exact names only. No tree walk.
+function packageTests(file: string): string[] {
+  if (!file.endsWith('.py') || !file.includes('/')) return [];
+  const name = path.basename(file, '.py');
+  if (name.startsWith('__') || !/^\w+$/.test(name)) return [];
+  const test = 'test_' + name + '.py';
+  return [path.join(path.dirname(file), 'tests', test), 'tests/' + test, 'tests/' + name + '/tests.py'];
 }
 
 // Task weights affect ordering only. Independent evidence breaks ties; no likelihood model.
@@ -164,6 +187,7 @@ export class SmartPredictor {
   private readonly known = new Set<string>();
   private history?: Promise<CoChanges | undefined>;
   private inferred?: Task;
+  private testing = 0;
   public historyState?: 'ready' | 'unavailable';
 
   constructor(private readonly root: string, private readonly task: TaskType, private readonly git: boolean) {}
@@ -207,6 +231,16 @@ export class SmartPredictor {
     }
     const pairs = counterparts(file);
     pairs.forEach((peer, i) => ranking.add(peer, weights.pair - i, 'test-pair'));
+    // Do not take slots from imports for a guessed test name without some
+    // indication of test intent: task type, a recent test read or a listing.
+    this.testing = test ? 4 : Math.max(0, this.testing - 1);
+    if (!test && (task === 'test' || (this.task === 'auto' && task === 'explore'))) {
+      packageTests(file).forEach((peer, i) => {
+        if (task === 'test' || this.testing > 0 || this.known.has(peer)) {
+          ranking.add(peer, task === 'test' ? 96 - i * 3 : 86 - i * 7, 'test-pair');
+        }
+      });
+    }
     if (this.git) {
       this.history ??= localCoChanges(this.root);
       const history = await this.history;
@@ -246,11 +280,14 @@ export class SmartPredictor {
 
 // Admission is separate from ranking. A candidate is never trained on the next
 // request until that request completes. No state crosses a direct MCP session.
-type Decline = 'weak' | 'ambiguous' | 'cost' | 'feedback' | 'unavailable';
+type Decline = 'weak' | 'ambiguous' | 'cost' | 'feedback' | 'unavailable' | 'budget';
 export interface AdaptiveStats extends Record<Decline, number> {
   missedWithinWindow: number;
+  immediateHits: number;
+  secondHits: number;
   lateHits: number;
   unusedBytes: number;
+  peakUnusedBytes: number;
 }
 
 interface Trial {
@@ -263,13 +300,14 @@ export class AdaptiveAdmission {
   private readonly trials = new Map<string, Trial>();
   private readonly debt = new Map<Task, number>();
   public readonly stats: AdaptiveStats = {
-    weak: 0, ambiguous: 0, cost: 0, feedback: 0, unavailable: 0,
-    missedWithinWindow: 0, lateHits: 0, unusedBytes: 0,
+    weak: 0, ambiguous: 0, cost: 0, feedback: 0, unavailable: 0, budget: 0,
+    missedWithinWindow: 0, immediateHits: 0, secondHits: 0, lateHits: 0, unusedBytes: 0, peakUnusedBytes: 0,
   };
 
   public admit(file: string, task: Task, bytes: number): void {
     this.trials.set(file, { task, bytes, age: 0 });
     this.stats.unusedBytes += bytes;
+    this.stats.peakUnusedBytes = Math.max(this.stats.peakUnusedBytes, this.stats.unusedBytes);
   }
 
   public cancel(file: string): void {
@@ -283,7 +321,9 @@ export class AdaptiveAdmission {
       const { task, bytes } = trial;
       const penalty = this.debt.get(task) ?? 0;
       if (target === file && reused) {
-        if (trial.age >= 2) this.stats.lateHits++;
+        if (trial.age === 0) this.stats.immediateHits++;
+        else if (trial.age === 1) this.stats.secondHits++;
+        else this.stats.lateHits++;
         this.cancel(target);
         this.debt.set(task, Math.max(0, penalty - 18));
       } else if (trial.age < 2 && (target === file || trial.age + 1 === 2)) {
@@ -308,10 +348,27 @@ export class AdaptiveAdmission {
     // suppress virtually all imports in ordinary entry modules.
     const margin = confidence - floor - 4 * Math.floor(Math.log2(Math.max(1, rivals)));
     if (margin < 0) return 'ambiguous';
+    // Exploration has less evidence about the user's goal. Limit unlisted
+    // targets to a quarter of the absolute per-file cap, even for calls.
+    if (task === 'explore' && bytes > 32 * 1024 && !reasons.includes('listed')) return 'cost';
+    if (task !== 'test' && reasons.length === 1 && reasons[0] === 'test-pair' && bytes > 24 * 1024) return 'cost';
     const sizeCost = bytes > 96 * 1024 ? 34 : bytes > 48 * 1024 ? 18 :
       bytes > 24 * 1024 ? 10 : bytes > 12 * 1024 ? 5 : 0;
     if (margin < sizeCost) return 'cost';
     const penalty = this.debt.get(task) ?? 0;
+    // Never accumulate more than four maximum-size predictions of unused
+    // work across tasks. Near-term exposure per task falls from 128 to 32 KiB
+    // with misses. Old trials still count toward the session limit, and only
+    // real reuse or cancellation releases their bytes.
+    if (bytes + this.stats.unusedBytes > 512 * 1024) return 'budget';
+    let outstanding = 0;
+    for (const trial of this.trials.values()) {
+      if (trial.task === task && trial.age < 2) outstanding += trial.bytes;
+    }
+    if (outstanding + bytes > (128 - penalty * 2) * 1024) {
+      this.debt.set(task, Math.max(0, penalty - 4));
+      return 'budget';
+    }
     if (margin < sizeCost + penalty) {
       // Make room for a recovery trial after several otherwise viable skips.
       this.debt.set(task, penalty - Math.min(4, penalty));

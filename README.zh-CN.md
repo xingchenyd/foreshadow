@@ -14,6 +14,12 @@ Foreshadow 是一款通用桌面 Agent 运行环境（Agent Harness）。你选�
 
 [![Foreshadow Agent 的工作区、模型选择和任务输入区](site/screenshots/harness.png)](site/screenshots/harness.png)
 
+### 0.10 · 上下文与检索
+
+选择材料后可点「保留」，让后续提问继续引用本次快照。开启「预测上下文」后，短文优先保留原文，长文按题选段。兼容 API 只把近期问答放入活跃历史，旧问答可在同一会话中按主题回查。也可以将同一选段器作为 [DeepSeek Harness 原生插件](integrations/dsh/) 使用。
+
+[公开题实测](docs/CONTEXT_TRIALS.md)中，四篇长文的 16 道题两组均答对，普通预览与选段分别使用 372,151 和 318,058 个 Token。首轮缓存会影响折算成本。短财报两组发送了相同的正文，未显示稳定加速。[43 条工具轨迹](docs/PREDICTION_REAL.md)的未用预取字节减少 39.59%，预测命中次数持平。另见[历史证据回查](scripts/longmem/)及[办公与零售组件验证](scripts/workbench-eval/)。
+
 ## 从目标到可检查的结果
 
 1. **选择工作区。** 按 `Ctrl+O` 打开已有目录，或新建独立工作区。直接描述需求。用 `@` 引用文件，拖入材料，或从独立浏览窗口添加选中文字。发送前可预览附件。

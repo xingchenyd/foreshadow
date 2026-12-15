@@ -1,0 +1,50 @@
+{
+  "gdp": "11e7900cdcac61bc4daf59e65feb238acda98fbf",
+  "tau": "d92229001ad574251e4696545abcae1e74c3edaf",
+  "files": [
+    {
+      "i": 0,
+      "j": 0,
+      "ref": "reference_files/cc781e4dc0985c8eb327a53ec03b5900/Population v2.xlsx",
+      "sha": "e64a9d3ba60bbaecef0e6685a57b618e9b321bcd813c79e4460be36bf8c79fb7",
+      "task": "83d10b06-26d1-4636-a32c-23f92c57f30b",
+      "promptSha": "324f503b3a44fe7ef995652b007920928cda79307c93eb23af8737949b972ae4"
+    },
+    {
+      "i": 1,
+      "j": 0,
+      "ref": "reference_files/4e6e2b8d17f751e483aad52c109813b4/Fall Music Tour Ref File.xlsx",
+      "sha": "3d0ebb819537dc8be6a584e938dbae2b646058403798a4130528d71f982886fb",
+      "task": "7b08cd4d-df60-41ae-9102-8aaa49306ba2",
+      "promptSha": "71bdc1610cf1299ab014086b6ec4f17362a2da2dc6fba792a6fb672bf1e8e301"
+    },
+    {
+      "i": 14,
+      "j": 5,
+      "ref": "reference_files/5940a94634a27388fbbcebb96df50f03/Bass Edit Spots.docx",
+      "sha": "5940a94634a27388fbbcebb96df50f0327533d8860327b5b57d9f6623b411768",
+      "task": "4b894ae3-1f23-4560-b13d-07ed1132074e",
+      "promptSha": "d6161907f7f89592bbfb854f740702fc7c33ec7981d245098db2519c894b81e8"
+    },
+    {
+      "i": 2,
+      "j": 1,
+      "ref": "reference_files/2f0f77ed28ec98110006c77c286558fc/Aurisic_Prepaid_Expenses_Apr25.pdf",
+      "sha": "97bc326172d029a043b82a9091aae5aa5ff2cc926824159688c5092f6f9f4cfb",
+      "task": "7d7fc9a7-21a7-4b83-906f-416dea5ad04f",
+      "promptSha": "6495bff3041b48c19dd608020fc9a293ffdcb0f5571564db3f462202952814a9"
+    },
+    {
+      "i": 8,
+      "j": 0,
+      "ref": "reference_files/909eb6688d89bc67287d523a9fa2d2e9/TENTATIVE CLEANUP SCHEDULE.pdf",
+      "sha": "3be25f7e2b43b0c89d048dcf5ec3a949f0e044737f1799a25a03e4cdf35750f5",
+      "task": "17111c03-aac7-45c2-857d-c06d8223d6ad",
+      "promptSha": "af3addde20388039bafea4c917ae77e7987f5aca22115d7006b02e73ec310fcb"
+    }
+  ],
+  "retail": {
+    "tasks": "8e03ebce7901bd6218e7a7dc3105faa9324091a68058f7fe61c65262868812e8",
+    "db": "413a65160adbdb5fde0ffc0015c49b6d70250b10c18128de169b597af7766765"
+  }
+}

@@ -458,17 +458,26 @@
       [t('带来源的工具调用'), tools.length || null],
       [t('已完成缓存命中'), tools.length ? completed : null],
       [t('进行中读取复用'), tools.length ? joined : null],
+      [t('预测命中，不含普通缓存'),tools.length?tools.filter(m=>m.prediction&&m.source!=='direct_execution').length:null],
       [t('本轮缓存输入 Token'), usage?.cached],
+      ...(active?.provider==='codex'&&Number.isFinite(usage?.cached)&&usage.input>=usage.cached?[
+        [t('本轮非缓存输入 Token'),usage.input-usage.cached]
+      ]:[]),
+      ...(Number.isFinite(state.standardCredits)?[[t('本轮折算积分'),state.standardCredits]]:[]),
       ...(active?.provider==='agy'?[
         [t('已记录模型回复步骤'),usage?.responses],[t('思考 Token'),usage?.thinking],[t('服务报告总 Token'),usage?.total]
       ]:[]),
       ...(context ? [
         [t('模型请求次数'), context.requests], [t('请求正文总字节数'), context.payloadBytes], [t('单次正文字数峰值'), context.peakChars],
-        [t('丢弃的历史记录'), context.historyDropped], [t('工具结果字符'), context.toolChars],
+        ...(Number.isFinite(context.historyPairs)?[
+          [t('活跃问答对'),context.historyPairs],[t('可恢复问答对'),context.archivedPairs],
+          [t('已移除问答对'),context.historyEvicted],[t('按需恢复字符'),context.recalledChars],
+          [t('临时材料与指令字符'),context.ephemeralChars]
+        ]:[[t('丢弃的历史记录'),context.historyDropped]]), [t('工具结果字符'), context.toolChars],
         [t('裁剪字符'), context.trimmedChars], [t('重复调用去重'), context.deduplicated], [t('工具结果复用'), context.cacheHits]
       ] : [])
     ]) cells.push(el('dt', null, name), el('dd', null, number(value)));
-    $('usageNote').textContent = active?.provider==='agy'?t('回复步骤不等于模型请求数。缓存和思考用量按 agy 原样展示，不重复累计。'):context ? t('字符、字节和重复调用数量仅描述本轮处理过程，无法直接换算为额度节省。') : '';
+    $('usageNote').textContent = Number.isFinite(state.standardCredits)?t('按 Astra Standard 每百万普通输入、缓存读取和输出 200 / 10 / 1,000 积分估算。实际额度以服务商为准。'):active?.provider==='agy'?t('回复步骤不等于模型请求数。缓存和思考用量按 agy 原样展示，不重复累计。'):context ? t('字符、字节和重复调用数量仅描述本轮处理过程，无法直接换算为额度节省。') : '';
     $('counts').replaceChildren(...cells);
   }
 
@@ -689,13 +698,14 @@
       data.browserTicket=browserDesk.ticket();
       data.useNotes=harness.useNotes();
       data.anticipate=anticipation.enabled();
+      data.cacheRatio=extensions.cacheRatio();
       const autoFolder=!state.cwd;
       prompt.value = '';
       invoke(async () => {
         try {
           if(autoFolder)await bridge.createFolder();
-          await bridge.run({ text, provider, model, effort, mode, prefetch, taskType, gitHistory: ranked(prefetch) && gitHistory,...data });
-          clear();
+          const taskId=await bridge.run({ text, provider, model, effort, mode, prefetch, taskType, gitHistory: ranked(prefetch) && gitHistory,...data });
+          clear(taskId);
           browserDesk.clear();
           harness.sent();
         } catch (error) {

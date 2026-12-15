@@ -94,7 +94,7 @@ async function collect(cwd,{query='',attachments=[],materials=[],readMaterial,se
     for(const [i,a] of attachments.entries()){
       const text=materials?.[i]?.text;
       if(!/^M[1-6]$/.test(a.id)||typeof text!=='string'||text.length!==a.chars||
-        text.length>160000||secret&&text.includes(secret))throw new Error('请重新添加要续读的文字附件。');
+        text.length>400000||secret&&text.includes(secret))throw new Error('请重新添加要续读的文字附件。');
       docs.push({label:a.id+' '+a.name,partial:!!a.truncated,text});
     }
   }

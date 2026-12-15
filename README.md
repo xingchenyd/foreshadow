@@ -14,6 +14,12 @@ Both Mac builds passed [native CI](https://github.com/xingchenyd/foreshadow/acti
 
 [![Foreshadow Agent workspace, model selection and task composer](site/screenshots/harness-en.png)](site/screenshots/harness-en.png)
 
+### 0.10 · Context and retrieval
+
+Pin text attachments for follow-ups. Predictive context preserves short documents and ranks passages in longer ones. Compatible APIs can retrieve older exchanges in the same live session by topic. The shared selector also runs as a [native DeepSeek Harness plugin](integrations/dsh/).
+
+In [public sample trials](docs/CONTEXT_TRIALS.md) both arms answered 16/16 reading questions. Standard previews used 372,151 tokens and selected passages used 318,058. First-turn cache reuse affected estimated costs. Short financial reports had identical prompts and no consistent speedup. On [43 tool traces](docs/PREDICTION_REAL.md), unused prefetch bytes fell 39.59% with unchanged prediction hits. See [memory retrieval](scripts/longmem/) and [office and retail component checks](scripts/workbench-eval/).
+
 ## From a goal to a result you can check
 
 1. **Choose a workspace.** Press `Ctrl+O` to open a directory or create a fresh workspace. Tell the agent what to do. Type `@` to reference a file, drop in source material or select text in the separate browser window. Inspect attachments before sending.

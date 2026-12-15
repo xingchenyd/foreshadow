@@ -1,0 +1,3011 @@
+{
+  "baseline": "c38ad94ea31c46e78bf220479255470c9d07bb1b",
+  "splits": {
+    "first": {
+      "cases": 12,
+      "reads": 101,
+      "same": 62,
+      "changes": 27,
+      "modes": {
+        "baseline": {
+          "foreground": 37,
+          "warmed": 7,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 155729,
+          "unused": 134940,
+          "ordinaryHits": 63
+        },
+        "off": {
+          "foreground": 38,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 63
+        },
+        "smart": {
+          "foreground": 36,
+          "warmed": 16,
+          "hits": 2,
+          "nextReads": 2,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 198129,
+          "unused": 164379,
+          "ordinaryHits": 63
+        },
+        "adaptive": {
+          "foreground": 36,
+          "warmed": 8,
+          "hits": 2,
+          "nextReads": 2,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 87000,
+          "unused": 53250,
+          "ordinaryHits": 63
+        },
+        "test": {
+          "foreground": 34,
+          "warmed": 6,
+          "hits": 4,
+          "nextReads": 2,
+          "secondReads": 1,
+          "laterReads": 1,
+          "bytes": 94367,
+          "unused": 29664,
+          "ordinaryHits": 63
+        }
+      }
+    },
+    "last": {
+      "cases": 11,
+      "reads": 105,
+      "same": 52,
+      "changes": 42,
+      "modes": {
+        "baseline": {
+          "foreground": 49,
+          "warmed": 2,
+          "hits": 2,
+          "nextReads": 1,
+          "secondReads": 1,
+          "laterReads": 0,
+          "bytes": 45053,
+          "unused": 0,
+          "ordinaryHits": 54
+        },
+        "off": {
+          "foreground": 51,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 54
+        },
+        "smart": {
+          "foreground": 48,
+          "warmed": 13,
+          "hits": 3,
+          "nextReads": 2,
+          "secondReads": 1,
+          "laterReads": 0,
+          "bytes": 359122,
+          "unused": 280941,
+          "ordinaryHits": 54
+        },
+        "adaptive": {
+          "foreground": 50,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 1,
+          "laterReads": 0,
+          "bytes": 2054,
+          "unused": 0,
+          "ordinaryHits": 54
+        },
+        "test": {
+          "foreground": 48,
+          "warmed": 8,
+          "hits": 3,
+          "nextReads": 0,
+          "secondReads": 1,
+          "laterReads": 2,
+          "bytes": 175391,
+          "unused": 93661,
+          "ordinaryHits": 54
+        }
+      }
+    },
+    "median": {
+      "cases": 10,
+      "reads": 140,
+      "same": 70,
+      "changes": 60,
+      "modes": {
+        "baseline": {
+          "foreground": 68,
+          "warmed": 6,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 48623,
+          "unused": 28163,
+          "ordinaryHits": 71
+        },
+        "off": {
+          "foreground": 69,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 71
+        },
+        "smart": {
+          "foreground": 68,
+          "warmed": 11,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 147376,
+          "unused": 126916,
+          "ordinaryHits": 71
+        },
+        "adaptive": {
+          "foreground": 68,
+          "warmed": 6,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 53542,
+          "unused": 33082,
+          "ordinaryHits": 71
+        },
+        "test": {
+          "foreground": 65,
+          "warmed": 8,
+          "hits": 2,
+          "nextReads": 1,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 281679,
+          "unused": 180833,
+          "ordinaryHits": 73
+        }
+      }
+    },
+    "quarter": {
+      "cases": 10,
+      "reads": 80,
+      "same": 36,
+      "changes": 34,
+      "modes": {
+        "baseline": {
+          "foreground": 42,
+          "warmed": 5,
+          "hits": 1,
+          "nextReads": 1,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 42289,
+          "unused": 30808,
+          "ordinaryHits": 37
+        },
+        "off": {
+          "foreground": 43,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 37
+        },
+        "smart": {
+          "foreground": 42,
+          "warmed": 10,
+          "hits": 1,
+          "nextReads": 1,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 238412,
+          "unused": 226931,
+          "ordinaryHits": 37
+        },
+        "adaptive": {
+          "foreground": 42,
+          "warmed": 5,
+          "hits": 1,
+          "nextReads": 1,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 42289,
+          "unused": 30808,
+          "ordinaryHits": 37
+        },
+        "test": {
+          "foreground": 41,
+          "warmed": 7,
+          "hits": 2,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 2,
+          "bytes": 183288,
+          "unused": 85927,
+          "ordinaryHits": 37
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "astropy__astropy-12907",
+      "split": "first",
+      "reads": 8,
+      "same": 4,
+      "changes": 3,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 10835,
+          "unused": 10835,
+          "ordinaryHits": 6
+        },
+        "off": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 6
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 10835,
+          "unused": 10835,
+          "ordinaryHits": 6
+        },
+        "adaptive": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 10835,
+          "unused": 10835,
+          "ordinaryHits": 6
+        },
+        "test": {
+          "foreground": 1,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 1,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 4799,
+          "unused": 0,
+          "ordinaryHits": 6
+        }
+      }
+    },
+    {
+      "id": "django__django-10097",
+      "split": "first",
+      "reads": 4,
+      "same": 1,
+      "changes": 2,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "off": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "adaptive": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "test": {
+          "foreground": 1,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 1,
+          "laterReads": 0,
+          "bytes": 22568,
+          "unused": 0,
+          "ordinaryHits": 2
+        }
+      }
+    },
+    {
+      "id": "matplotlib__matplotlib-13989",
+      "split": "first",
+      "reads": 7,
+      "same": 5,
+      "changes": 1,
+      "modes": {
+        "baseline": {
+          "foreground": 6,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        },
+        "off": {
+          "foreground": 6,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        },
+        "smart": {
+          "foreground": 6,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        },
+        "adaptive": {
+          "foreground": 6,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        },
+        "test": {
+          "foreground": 6,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        }
+      }
+    },
+    {
+      "id": "mwaskom__seaborn-3069",
+      "split": "first",
+      "reads": 8,
+      "same": 4,
+      "changes": 3,
+      "modes": {
+        "baseline": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 5
+        },
+        "off": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 5
+        },
+        "smart": {
+          "foreground": 3,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 435,
+          "unused": 435,
+          "ordinaryHits": 5
+        },
+        "adaptive": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 5
+        },
+        "test": {
+          "foreground": 3,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 435,
+          "unused": 435,
+          "ordinaryHits": 5
+        }
+      }
+    },
+    {
+      "id": "pallets__flask-5014",
+      "split": "first",
+      "reads": 3,
+      "same": 0,
+      "changes": 2,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 35380,
+          "unused": 35380,
+          "ordinaryHits": 1
+        },
+        "off": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 2969,
+          "unused": 2969,
+          "ordinaryHits": 1
+        },
+        "adaptive": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 2969,
+          "unused": 2969,
+          "ordinaryHits": 1
+        },
+        "test": {
+          "foreground": 1,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 1,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 28799,
+          "unused": 0,
+          "ordinaryHits": 1
+        }
+      }
+    },
+    {
+      "id": "psf__requests-1142",
+      "split": "first",
+      "reads": 13,
+      "same": 9,
+      "changes": 3,
+      "modes": {
+        "baseline": {
+          "foreground": 3,
+          "warmed": 3,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 38931,
+          "unused": 18142,
+          "ordinaryHits": 9
+        },
+        "off": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 9
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 9,
+          "hits": 2,
+          "nextReads": 2,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 79035,
+          "unused": 45285,
+          "ordinaryHits": 9
+        },
+        "adaptive": {
+          "foreground": 2,
+          "warmed": 4,
+          "hits": 2,
+          "nextReads": 2,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 51892,
+          "unused": 18142,
+          "ordinaryHits": 9
+        },
+        "test": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 9
+        }
+      }
+    },
+    {
+      "id": "pydata__xarray-2905",
+      "split": "first",
+      "reads": 8,
+      "same": 7,
+      "changes": 0,
+      "modes": {
+        "baseline": {
+          "foreground": 6,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 52733,
+          "unused": 52733,
+          "ordinaryHits": 2
+        },
+        "off": {
+          "foreground": 6,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "smart": {
+          "foreground": 6,
+          "warmed": 2,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 65974,
+          "unused": 65974,
+          "ordinaryHits": 2
+        },
+        "adaptive": {
+          "foreground": 6,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 3454,
+          "unused": 3454,
+          "ordinaryHits": 2
+        },
+        "test": {
+          "foreground": 6,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        }
+      }
+    },
+    {
+      "id": "pylint-dev__pylint-4551",
+      "split": "first",
+      "reads": 9,
+      "same": 1,
+      "changes": 7,
+      "modes": {
+        "baseline": {
+          "foreground": 6,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 3
+        },
+        "off": {
+          "foreground": 6,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 3
+        },
+        "smart": {
+          "foreground": 6,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 3
+        },
+        "adaptive": {
+          "foreground": 6,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 3
+        },
+        "test": {
+          "foreground": 6,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 3
+        }
+      }
+    },
+    {
+      "id": "pytest-dev__pytest-10051",
+      "split": "first",
+      "reads": 16,
+      "same": 12,
+      "changes": 3,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 14
+        },
+        "off": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 14
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 14
+        },
+        "adaptive": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 14
+        },
+        "test": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 14
+        }
+      }
+    },
+    {
+      "id": "scikit-learn__scikit-learn-10297",
+      "split": "first",
+      "reads": 9,
+      "same": 8,
+      "changes": 0,
+      "modes": {
+        "baseline": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 8
+        },
+        "off": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 8
+        },
+        "smart": {
+          "foreground": 1,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 21031,
+          "unused": 21031,
+          "ordinaryHits": 8
+        },
+        "adaptive": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 8
+        },
+        "test": {
+          "foreground": 1,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 29229,
+          "unused": 29229,
+          "ordinaryHits": 8
+        }
+      }
+    },
+    {
+      "id": "sphinx-doc__sphinx-10323",
+      "split": "first",
+      "reads": 7,
+      "same": 5,
+      "changes": 1,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 5
+        },
+        "off": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 5
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 5
+        },
+        "adaptive": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 5
+        },
+        "test": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 5
+        }
+      }
+    },
+    {
+      "id": "sympy__sympy-11618",
+      "split": "first",
+      "reads": 9,
+      "same": 6,
+      "changes": 2,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 17850,
+          "unused": 17850,
+          "ordinaryHits": 7
+        },
+        "off": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 17850,
+          "unused": 17850,
+          "ordinaryHits": 7
+        },
+        "adaptive": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 17850,
+          "unused": 17850,
+          "ordinaryHits": 7
+        },
+        "test": {
+          "foreground": 1,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 8537,
+          "unused": 0,
+          "ordinaryHits": 7
+        }
+      }
+    },
+    {
+      "id": "astropy__astropy-8872",
+      "split": "last",
+      "reads": 6,
+      "same": 3,
+      "changes": 2,
+      "modes": {
+        "baseline": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "off": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "smart": {
+          "foreground": 4,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 79481,
+          "unused": 79481,
+          "ordinaryHits": 2
+        },
+        "adaptive": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "test": {
+          "foreground": 3,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 54189,
+          "unused": 0,
+          "ordinaryHits": 2
+        }
+      }
+    },
+    {
+      "id": "django__django-9296",
+      "split": "last",
+      "reads": 4,
+      "same": 1,
+      "changes": 2,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "off": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 505,
+          "unused": 505,
+          "ordinaryHits": 2
+        },
+        "adaptive": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "test": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        }
+      }
+    },
+    {
+      "id": "matplotlib__matplotlib-26466",
+      "split": "last",
+      "reads": 14,
+      "same": 9,
+      "changes": 4,
+      "modes": {
+        "baseline": {
+          "foreground": 9,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 5
+        },
+        "off": {
+          "foreground": 9,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 5
+        },
+        "smart": {
+          "foreground": 9,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 63041,
+          "unused": 63041,
+          "ordinaryHits": 5
+        },
+        "adaptive": {
+          "foreground": 9,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 5
+        },
+        "test": {
+          "foreground": 8,
+          "warmed": 2,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 1,
+          "laterReads": 0,
+          "bytes": 48338,
+          "unused": 32626,
+          "ordinaryHits": 5
+        }
+      }
+    },
+    {
+      "id": "mwaskom__seaborn-3187",
+      "split": "last",
+      "reads": 7,
+      "same": 3,
+      "changes": 3,
+      "modes": {
+        "baseline": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 4
+        },
+        "off": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 4
+        },
+        "smart": {
+          "foreground": 3,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 15972,
+          "unused": 15972,
+          "ordinaryHits": 4
+        },
+        "adaptive": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 4
+        },
+        "test": {
+          "foreground": 3,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 15972,
+          "unused": 15972,
+          "ordinaryHits": 4
+        }
+      }
+    },
+    {
+      "id": "psf__requests-6028",
+      "split": "last",
+      "reads": 11,
+      "same": 3,
+      "changes": 7,
+      "modes": {
+        "baseline": {
+          "foreground": 5,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 1,
+          "laterReads": 0,
+          "bytes": 2054,
+          "unused": 0,
+          "ordinaryHits": 5
+        },
+        "off": {
+          "foreground": 6,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 5
+        },
+        "smart": {
+          "foreground": 4,
+          "warmed": 5,
+          "hits": 2,
+          "nextReads": 1,
+          "secondReads": 1,
+          "laterReads": 0,
+          "bytes": 115325,
+          "unused": 80143,
+          "ordinaryHits": 5
+        },
+        "adaptive": {
+          "foreground": 5,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 1,
+          "laterReads": 0,
+          "bytes": 2054,
+          "unused": 0,
+          "ordinaryHits": 5
+        },
+        "test": {
+          "foreground": 6,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 26662,
+          "unused": 26662,
+          "ordinaryHits": 5
+        }
+      }
+    },
+    {
+      "id": "pydata__xarray-7393",
+      "split": "last",
+      "reads": 20,
+      "same": 12,
+      "changes": 7,
+      "modes": {
+        "baseline": {
+          "foreground": 10,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 10
+        },
+        "off": {
+          "foreground": 10,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 10
+        },
+        "smart": {
+          "foreground": 10,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 10
+        },
+        "adaptive": {
+          "foreground": 10,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 10
+        },
+        "test": {
+          "foreground": 10,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 10
+        }
+      }
+    },
+    {
+      "id": "pylint-dev__pylint-8898",
+      "split": "last",
+      "reads": 9,
+      "same": 1,
+      "changes": 7,
+      "modes": {
+        "baseline": {
+          "foreground": 6,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 3
+        },
+        "off": {
+          "foreground": 6,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 3
+        },
+        "smart": {
+          "foreground": 6,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 3
+        },
+        "adaptive": {
+          "foreground": 6,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 3
+        },
+        "test": {
+          "foreground": 6,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 3
+        }
+      }
+    },
+    {
+      "id": "pytest-dev__pytest-8399",
+      "split": "last",
+      "reads": 12,
+      "same": 7,
+      "changes": 4,
+      "modes": {
+        "baseline": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 9
+        },
+        "off": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 9
+        },
+        "smart": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 9
+        },
+        "adaptive": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 9
+        },
+        "test": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 9
+        }
+      }
+    },
+    {
+      "id": "scikit-learn__scikit-learn-9288",
+      "split": "last",
+      "reads": 8,
+      "same": 7,
+      "changes": 0,
+      "modes": {
+        "baseline": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "off": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "smart": {
+          "foreground": 1,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 23398,
+          "unused": 23398,
+          "ordinaryHits": 7
+        },
+        "adaptive": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "test": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        }
+      }
+    },
+    {
+      "id": "sphinx-doc__sphinx-9711",
+      "split": "last",
+      "reads": 7,
+      "same": 2,
+      "changes": 4,
+      "modes": {
+        "baseline": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 3
+        },
+        "off": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 3
+        },
+        "smart": {
+          "foreground": 4,
+          "warmed": 2,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 18401,
+          "unused": 18401,
+          "ordinaryHits": 3
+        },
+        "adaptive": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 3
+        },
+        "test": {
+          "foreground": 4,
+          "warmed": 2,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 18401,
+          "unused": 18401,
+          "ordinaryHits": 3
+        }
+      }
+    },
+    {
+      "id": "sympy__sympy-24661",
+      "split": "last",
+      "reads": 7,
+      "same": 4,
+      "changes": 2,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 1,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 42999,
+          "unused": 0,
+          "ordinaryHits": 4
+        },
+        "off": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 4
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 1,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 42999,
+          "unused": 0,
+          "ordinaryHits": 4
+        },
+        "adaptive": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 4
+        },
+        "test": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 11829,
+          "unused": 0,
+          "ordinaryHits": 4
+        }
+      }
+    },
+    {
+      "id": "astropy__astropy-14369",
+      "split": "median",
+      "reads": 5,
+      "same": 1,
+      "changes": 3,
+      "modes": {
+        "baseline": {
+          "foreground": 4,
+          "warmed": 2,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 3807,
+          "unused": 3807,
+          "ordinaryHits": 1
+        },
+        "off": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        },
+        "smart": {
+          "foreground": 4,
+          "warmed": 3,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 74278,
+          "unused": 74278,
+          "ordinaryHits": 1
+        },
+        "adaptive": {
+          "foreground": 4,
+          "warmed": 2,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 8726,
+          "unused": 8726,
+          "ordinaryHits": 1
+        },
+        "test": {
+          "foreground": 3,
+          "warmed": 2,
+          "hits": 1,
+          "nextReads": 1,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 30351,
+          "unused": 2686,
+          "ordinaryHits": 1
+        }
+      }
+    },
+    {
+      "id": "django__django-14007",
+      "split": "median",
+      "reads": 29,
+      "same": 13,
+      "changes": 15,
+      "modes": {
+        "baseline": {
+          "foreground": 22,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "off": {
+          "foreground": 22,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "smart": {
+          "foreground": 22,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "adaptive": {
+          "foreground": 22,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "test": {
+          "foreground": 22,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 83634,
+          "unused": 83634,
+          "ordinaryHits": 7
+        }
+      }
+    },
+    {
+      "id": "matplotlib__matplotlib-24570",
+      "split": "median",
+      "reads": 13,
+      "same": 10,
+      "changes": 2,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 11
+        },
+        "off": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 11
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 11
+        },
+        "adaptive": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 11
+        },
+        "test": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 11839,
+          "unused": 11839,
+          "ordinaryHits": 11
+        }
+      }
+    },
+    {
+      "id": "psf__requests-2317",
+      "split": "median",
+      "reads": 10,
+      "same": 5,
+      "changes": 4,
+      "modes": {
+        "baseline": {
+          "foreground": 3,
+          "warmed": 3,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 24356,
+          "unused": 24356,
+          "ordinaryHits": 7
+        },
+        "off": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "smart": {
+          "foreground": 3,
+          "warmed": 7,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 52638,
+          "unused": 52638,
+          "ordinaryHits": 7
+        },
+        "adaptive": {
+          "foreground": 3,
+          "warmed": 3,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 24356,
+          "unused": 24356,
+          "ordinaryHits": 7
+        },
+        "test": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        }
+      }
+    },
+    {
+      "id": "pydata__xarray-4695",
+      "split": "median",
+      "reads": 14,
+      "same": 7,
+      "changes": 6,
+      "modes": {
+        "baseline": {
+          "foreground": 10,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 4
+        },
+        "off": {
+          "foreground": 10,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 4
+        },
+        "smart": {
+          "foreground": 10,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 4
+        },
+        "adaptive": {
+          "foreground": 10,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 4
+        },
+        "test": {
+          "foreground": 10,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 4
+        }
+      }
+    },
+    {
+      "id": "pylint-dev__pylint-6528",
+      "split": "median",
+      "reads": 28,
+      "same": 11,
+      "changes": 16,
+      "modes": {
+        "baseline": {
+          "foreground": 8,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 20
+        },
+        "off": {
+          "foreground": 8,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 20
+        },
+        "smart": {
+          "foreground": 8,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 20
+        },
+        "adaptive": {
+          "foreground": 8,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 20
+        },
+        "test": {
+          "foreground": 8,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 20
+        }
+      }
+    },
+    {
+      "id": "pytest-dev__pytest-6202",
+      "split": "median",
+      "reads": 4,
+      "same": 2,
+      "changes": 1,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "off": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "adaptive": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "test": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        }
+      }
+    },
+    {
+      "id": "scikit-learn__scikit-learn-14087",
+      "split": "median",
+      "reads": 13,
+      "same": 11,
+      "changes": 1,
+      "modes": {
+        "baseline": {
+          "foreground": 8,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 5
+        },
+        "off": {
+          "foreground": 8,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 5
+        },
+        "smart": {
+          "foreground": 8,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 5
+        },
+        "adaptive": {
+          "foreground": 8,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 5
+        },
+        "test": {
+          "foreground": 5,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 73181,
+          "unused": 0,
+          "ordinaryHits": 7
+        }
+      }
+    },
+    {
+      "id": "sphinx-doc__sphinx-8459",
+      "split": "median",
+      "reads": 14,
+      "same": 5,
+      "changes": 8,
+      "modes": {
+        "baseline": {
+          "foreground": 7,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "off": {
+          "foreground": 7,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "smart": {
+          "foreground": 7,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "adaptive": {
+          "foreground": 7,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "test": {
+          "foreground": 7,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        }
+      }
+    },
+    {
+      "id": "sympy__sympy-17655",
+      "split": "median",
+      "reads": 10,
+      "same": 5,
+      "changes": 4,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 20460,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "off": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 20460,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "adaptive": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 20460,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "test": {
+          "foreground": 3,
+          "warmed": 3,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 82674,
+          "unused": 82674,
+          "ordinaryHits": 7
+        }
+      }
+    },
+    {
+      "id": "astropy__astropy-13579",
+      "split": "quarter",
+      "reads": 6,
+      "same": 3,
+      "changes": 2,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 2,
+          "hits": 1,
+          "nextReads": 1,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 27210,
+          "unused": 15729,
+          "ordinaryHits": 3
+        },
+        "off": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 3
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 3,
+          "hits": 1,
+          "nextReads": 1,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 31686,
+          "unused": 20205,
+          "ordinaryHits": 3
+        },
+        "adaptive": {
+          "foreground": 2,
+          "warmed": 2,
+          "hits": 1,
+          "nextReads": 1,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 27210,
+          "unused": 15729,
+          "ordinaryHits": 3
+        },
+        "test": {
+          "foreground": 3,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 32387,
+          "unused": 32387,
+          "ordinaryHits": 3
+        }
+      }
+    },
+    {
+      "id": "django__django-12304",
+      "split": "quarter",
+      "reads": 5,
+      "same": 1,
+      "changes": 3,
+      "modes": {
+        "baseline": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        },
+        "off": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        },
+        "smart": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        },
+        "adaptive": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        },
+        "test": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        }
+      }
+    },
+    {
+      "id": "matplotlib__matplotlib-22865",
+      "split": "quarter",
+      "reads": 7,
+      "same": 6,
+      "changes": 0,
+      "modes": {
+        "baseline": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 6
+        },
+        "off": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 6
+        },
+        "smart": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 6
+        },
+        "adaptive": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 6
+        },
+        "test": {
+          "foreground": 1,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 38880,
+          "unused": 38880,
+          "ordinaryHits": 6
+        }
+      }
+    },
+    {
+      "id": "psf__requests-1766",
+      "split": "quarter",
+      "reads": 3,
+      "same": 2,
+      "changes": 0,
+      "modes": {
+        "baseline": {
+          "foreground": 1,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 2567,
+          "unused": 2567,
+          "ordinaryHits": 2
+        },
+        "off": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "smart": {
+          "foreground": 1,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 2567,
+          "unused": 2567,
+          "ordinaryHits": 2
+        },
+        "adaptive": {
+          "foreground": 1,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 2567,
+          "unused": 2567,
+          "ordinaryHits": 2
+        },
+        "test": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        }
+      }
+    },
+    {
+      "id": "pydata__xarray-3993",
+      "split": "quarter",
+      "reads": 9,
+      "same": 4,
+      "changes": 4,
+      "modes": {
+        "baseline": {
+          "foreground": 9,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 0
+        },
+        "off": {
+          "foreground": 9,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 0
+        },
+        "smart": {
+          "foreground": 9,
+          "warmed": 2,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 138009,
+          "unused": 138009,
+          "ordinaryHits": 0
+        },
+        "adaptive": {
+          "foreground": 9,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 0
+        },
+        "test": {
+          "foreground": 9,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 0
+        }
+      }
+    },
+    {
+      "id": "pylint-dev__pylint-4661",
+      "split": "quarter",
+      "reads": 6,
+      "same": 3,
+      "changes": 2,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 4
+        },
+        "off": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 4
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 4
+        },
+        "adaptive": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 4
+        },
+        "test": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 4
+        }
+      }
+    },
+    {
+      "id": "pytest-dev__pytest-5631",
+      "split": "quarter",
+      "reads": 2,
+      "same": 1,
+      "changes": 0,
+      "modes": {
+        "baseline": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        },
+        "off": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        },
+        "smart": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        },
+        "adaptive": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        },
+        "test": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        }
+      }
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13124",
+      "split": "quarter",
+      "reads": 12,
+      "same": 8,
+      "changes": 3,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 10
+        },
+        "off": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 10
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 35201,
+          "unused": 35201,
+          "ordinaryHits": 10
+        },
+        "adaptive": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 10
+        },
+        "test": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 10
+        }
+      }
+    },
+    {
+      "id": "sphinx-doc__sphinx-7590",
+      "split": "quarter",
+      "reads": 14,
+      "same": 4,
+      "changes": 9,
+      "modes": {
+        "baseline": {
+          "foreground": 7,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "off": {
+          "foreground": 7,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "smart": {
+          "foreground": 7,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "adaptive": {
+          "foreground": 7,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "test": {
+          "foreground": 7,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        }
+      }
+    },
+    {
+      "id": "sympy__sympy-14248",
+      "split": "quarter",
+      "reads": 16,
+      "same": 4,
+      "changes": 11,
+      "modes": {
+        "baseline": {
+          "foreground": 13,
+          "warmed": 2,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 12512,
+          "unused": 12512,
+          "ordinaryHits": 3
+        },
+        "off": {
+          "foreground": 13,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 3
+        },
+        "smart": {
+          "foreground": 13,
+          "warmed": 3,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 30949,
+          "unused": 30949,
+          "ordinaryHits": 3
+        },
+        "adaptive": {
+          "foreground": 13,
+          "warmed": 2,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 12512,
+          "unused": 12512,
+          "ordinaryHits": 3
+        },
+        "test": {
+          "foreground": 11,
+          "warmed": 5,
+          "hits": 2,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 2,
+          "bytes": 112021,
+          "unused": 14660,
+          "ordinaryHits": 3
+        }
+      }
+    }
+  ]
+}

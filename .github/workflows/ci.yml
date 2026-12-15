@@ -42,6 +42,10 @@ jobs:
           npm --prefix desktop ci --ignore-scripts
           node --test "desktop/test/*.test.cjs"
 
+      - name: Check the native DSH hook and recount Workspace measurements
+        run: |
+          npm --prefix integrations/dsh test
+          python scripts/context-score.py
       - name: Check request counts and equivalent MCP results over loopback
         run: node scripts/replay-context.mjs > replay.json
 

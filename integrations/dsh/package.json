@@ -1,0 +1,30 @@
+{
+  "name": "dsh-foreshadow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Prepare bounded, explicitly selected text attachments for DeepSeek Harness.",
+  "type": "module",
+  "main": "./index.js",
+  "license": "MIT",
+  "engines": {
+    "dsh": "0.3.0-rc.2",
+    "node": "^24.22.3 || >=26.13.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "index.js",
+    "dist/context-policy.cjs",
+    "dist/LICENSE",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node --test test.mjs",
+    "prepack": "node build.mjs"
+  }
+}

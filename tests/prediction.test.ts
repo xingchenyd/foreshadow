@@ -307,6 +307,87 @@ it('adaptive credits a delayed reuse exactly once and leaves unrelated user read
   assert.equal(summary.adaptive?.unusedBytes, 0);
 });
 
+it('adaptive recognizes nested, central and component Python test suites in a bounded probe', async t => {
+  const root = await fixture(t, {
+    'engine/geom/volume.py': 'from .math import compute\ncompute()',
+    'engine/geom/math.py': 'def compute(): pass',
+    'engine/geom/tests/test_volume.py': 'def test_volume(): pass',
+    'src/engine/reader.py': 'def load(): pass',
+    'tests/test_reader.py': 'def test_read(): pass',
+    'engine/checker.py': 'def verify(): pass',
+    'tests/checker/tests.py': 'def test_check(): pass',
+    'other.py': '# intervening read',
+  });
+  const passive = session(t, root, { prefetch: 'adaptive' });
+  await passive.read('src/engine/reader.py');
+  assert.equal((await passive.finish()).attempted, 0);
+  const listed = session(t, root, { prefetch: 'adaptive' });
+  await listed.invoke('list_dir', { path: 'tests' });
+  await listed.read('src/engine/reader.py');
+  assert.ok((await listed.read('tests/test_reader.py')).structuredContent.prediction?.reasons.includes('listed'));
+  const p = session(t, root, { prefetch: 'adaptive', taskType: 'test' });
+  for (const [source, test] of [
+    ['engine/geom/volume.py', 'engine/geom/tests/test_volume.py'],
+    ['src/engine/reader.py', 'tests/test_reader.py'],
+    ['engine/checker.py', 'tests/checker/tests.py'],
+  ]) {
+    await p.read(source);
+    if (source.includes('reader')) await p.read('other.py');
+    assert.ok((await p.read(test)).structuredContent.prediction?.reasons.includes('test-pair'));
+  }
+  assert.ok(p.rankings.every(r => r.length <= 4));
+  const stats = await p.finish();
+  assert.equal(stats.adaptive?.immediateHits, 2);
+  assert.equal(stats.adaptive?.secondHits, 1);
+  assert.equal(stats.adaptive?.lateHits, 0);
+  assert.equal(stats.adaptive?.unusedBytes, 0);
+  const reverse = session(t, root, { prefetch: 'adaptive' });
+  await reverse.read('engine/geom/tests/test_volume.py');
+  assert.ok((await reverse.read('engine/geom/volume.py')).structuredContent.prediction);
+});
+
+it('finds called Python sibling aliases while rejecting outside roots and duplicate cached windows', async t => {
+  const root = await fixture(t, {
+    'lib/driver.py': 'from ... import escape\nfrom . import alpha, beta as b\nb.run()\nfrom . import gamma\ngamma.run()',
+    'lib/alpha.py': '# unused', 'lib/beta.py': 'def run(): pass', 'lib/gamma.py': 'def run(): pass',
+  });
+  const p = session(t, root, { prefetch: 'adaptive' });
+  for (let i = 0; i < 2; i++) await p.read('lib/driver.py', { startLine: 1, endLine: 3 });
+  assert.equal(p.rankings.length, 1);
+  assert.ok(p.rankings[0].every(r => !r.path.includes('..') && !r.path.includes('gamma')));
+  const hit = await p.read('lib/beta.py');
+  assert.deepEqual(hit.structuredContent.prediction?.reasons, ['import', 'call']);
+  await p.read('lib/driver.py', { startLine: 4, endLine: 5 });
+  assert.ok((await p.read('lib/gamma.py')).structuredContent.prediction);
+  const summary = await p.finish();
+  assert.equal(summary.adaptive?.immediateHits, 1);
+  assert.equal(summary.adaptive?.secondHits, 1);
+  assert.doesNotMatch(JSON.stringify(summary), /driver|gamma|alpha|beta/);
+});
+
+it('adaptive bounds unused work across a session, releases bytes on late hits and rejects large passive imports', async t => {
+  const files: Record<string, string> = {
+    'index.ts': 'import "./heavy.ts";', 'heavy.ts': 'x'.repeat(32 * 1024 + 1),
+  };
+  for (let i = 0; i < 12; i++) {
+    files['src/task' + i + '.ts'] = 'import { run } from "./runner' + i + '.ts";\nrun()';
+    files['src/runner' + i + '.ts'] = 'x'.repeat(96 * 1024);
+  }
+  const root = await fixture(t, files);
+  const auto = session(t, root, { prefetch: 'adaptive' });
+  await auto.read('index.ts');
+  assert.equal((await auto.finish()).adaptive?.cost, 1);
+  const p = session(t, root, { prefetch: 'adaptive', taskType: 'debug' });
+  for (let i = 0; i < 12; i++) await p.read('src/task' + i + '.ts');
+  const hit = await p.read('src/runner0.ts');
+  assert.ok(hit.structuredContent.prediction);
+  const stats = await p.finish();
+  assert.ok(stats.adaptive!.budget > 0);
+  assert.ok(stats.adaptive!.peakUnusedBytes <= 512 * 1024);
+  assert.equal(stats.adaptive!.unusedBytes, stats.admittedBytes - 96 * 1024);
+  assert.equal(stats.adaptive!.lateHits, 1);
+});
+
 it('an adaptive stale read falls back without claiming a prediction win on later cache hits', async t => {
   const root = await fixture(t, { 'a.ts': 'import "./b.ts";', 'b.ts': 'small' });
   const p = session(t, root, { prefetch: 'adaptive' });

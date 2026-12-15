@@ -4,6 +4,18 @@
 // User messages, paths, model replies and file contents never go through it.
 const language = (() => {
   const dictionary = {
+    "缓存读取相对单价":"Cache read price relative to input",
+    "自动判断费率":"Automatic pricing",
+    "仅用于当前模型的材料选段估算，不改变服务商的缓存或计费。":"For this model’s passage selection only. Does not change provider caching or billing.",
+    "预测命中，不含普通缓存":"Prediction hits excluding ordinary cache",
+    "本轮非缓存输入 Token":"Uncached input this turn",
+    "本轮折算积分":"Estimated credits this turn",
+    "按 Astra Standard 每百万普通输入、缓存读取和输出 200 / 10 / 1,000 积分估算。实际额度以服务商为准。":"Astra Standard estimate at 200 / 10 / 1,000 credits per million fresh input, cached input and output tokens. Actual usage may differ.",
+    "活跃问答对":"Active exchanges",
+    "可恢复问答对":"Recoverable exchanges",
+    "已移除问答对":"Evicted exchanges",
+    "按需恢复字符":"Recalled characters",
+    "临时材料与指令字符":"Temporary input characters",
     "推理强度":"Reasoning effort",
     "已记录模型回复步骤":"Reported response steps",
     "思考 Token":"Thinking tokens",

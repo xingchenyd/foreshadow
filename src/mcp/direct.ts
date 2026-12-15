@@ -93,6 +93,7 @@ class DirectRuntime extends ForeshadowRuntime {
   private predictionHits = 0;
   private readonly attemptedFiles = new Set<string>();
   private readonly recentlyRead = new Set<string>();
+  private previousWindow?: string;
   private completed = 0;
   private failed = 0;
   private admittedBytes = 0;
@@ -126,7 +127,13 @@ class DirectRuntime extends ForeshadowRuntime {
     if (this.settings.prefetch !== 'off') {
       this.recentlyRead.add(response.result.path);
       if (this.recentlyRead.size > 64) this.recentlyRead.delete(this.recentlyRead.values().next().value!);
-      this.predict(() => this.smart ? this.smart.read(response.result) : references(response.result));
+      // Reopening the exact same cached window adds no evidence. An actual
+      // reread after a file changed, a different range or a search can.
+      const key = JSON.stringify([file, response.result.startLine, response.result.endLine]);
+      if (!this.adaptive || key !== this.previousWindow || response.source !== 'swan_completed_hit') {
+        this.predict(() => this.smart ? this.smart.read(response.result) : references(response.result));
+      }
+      this.previousWindow = key;
     }
     if (prediction) {
       this.predictionHits++;
@@ -137,12 +144,14 @@ class DirectRuntime extends ForeshadowRuntime {
 
   public override async listDir(inputPath = '', maxDepth = 2) {
     const response = await super.listDir(inputPath, maxDepth);
+    this.previousWindow = undefined;
     this.smart?.list(response.result);
     return response;
   }
 
   public override async grepSearch(req: Omit<GrepSearchRequest, 'kind'>) {
     const response = await super.grepSearch(req);
+    this.previousWindow = undefined;
     this.predict(() => this.smart ? this.smart.search(response.result) : searchTarget(response.result));
     return response;
   }

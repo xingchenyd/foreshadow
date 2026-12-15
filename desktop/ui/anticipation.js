@@ -11,7 +11,11 @@ function createAnticipation({ $, el, icon, warn }) {
     read_file:['文件读取','Read file'], list_directory:['列出目录','List directory'],
     search_text:['文本检索','Search text'], ready:['已预备','Prepared'],
     hit:['请求命中','Hit'], included:['随请求带入','Included'], skipped:['已跳过','Skipped'],
-    stale:['已失效','Stale']
+    stale:['已失效','Stale'], retained:['沿用会话','In conversation'],
+    full:['保留原文','Full text'], structured:['结构与数据','Structured evidence'],
+    ranked:['按问题选段','Relevant passages'], mixed:['分材料处理','Per source'],
+    standard:['常规预览','Standard preview'], reuse:['沿用上轮材料','Reuse in thread'],
+    coverage:['保留全文读取路径','Full reading path']
   };
   const label = key => Object.hasOwn(names,key) ? tr(...names[key]) : String(key || '—');
   const reasons = new Map([
@@ -203,6 +207,40 @@ function createAnticipation({ $, el, icon, warn }) {
     if(!steps.length) list.append(el('p','',tr('还没有工具准备记录。','No tool preparation recorded yet.')));
     const foot = el('p','ap-note',tr('带入指随请求打包的证据。命中只计模型实际请求后复用的结果。未报告的请求数显示为 —。','Included evidence travels with the request. Hits count only results later requested and reused. A dash means usage was unavailable.'));
     const parts = [route,info,summary];
+    if(trace.policy){
+      const p=trace.policy;
+      const group=el('div','ap-policy');
+      group.append(el('strong','',label(p.mode)));
+      const amount=el('span','',count(p.sentChars)+' / '+count(p.sourceChars)+tr(' 字符',' chars'));
+      group.append(amount);
+      const bar=el('progress');
+      bar.max=Math.max(1,p.sourceChars);
+      bar.value=Math.min(bar.max,p.sentChars);
+      bar.ariaLabel=tr('带入字符与材料长度','Included and source characters');
+      group.append(bar);
+      const help=tr('仅统计首发原文与索引，不含工具补读。','Initial excerpts and indexes only. Subsequent reads are excluded.');
+      const reason={
+        coverage:tr('此任务要求完整覆盖，已禁用相关性抽样。超限内容仍需按页读取，请核对截断提示。','Sampling disabled for full coverage. Longer material needs paging. Check truncation.'),
+        reuse:tr('近期已提供相同的完整附件。模型可再次按需读取。','The same complete attachment was shared recently. The model can request it again.'),
+        full:tr('保留原文，避免对短材料重复加工。','Full text preserves short sources without repeated processing.'),
+        ranked:tr('按问题匹配原文片段，保留原始位置供复核。','Passages are matched to this question and keep their source offsets.')
+      }[p.mode];
+      group.append(el('p','',reason||help));
+      for(const item of p.items||[]){
+        const row=el('div','ap-evidence');
+        const name=el('b','ellipsis',item.name);
+        name.title=item.name;
+        row.append(name,el('span','',item.truncated?tr('材料已截断','Truncated'):label(item.mode)));
+        if(item.mode==='ranked'||item.mode==='full'){
+          const cache=item.cacheRatio===null?tr('未计折扣','no discount assumed'):tr('缓存单价 ','cache price ')+Math.round(item.cacheRatio*100)+'%';
+          const detail=tr('轮输入估算 · 原文 ',' turn input estimate · full ')+count(item.fullCost)+tr('，选段 ',' / passages ')+count(item.excerptCost)+' · '+cache;
+          row.append(el('small','',item.turns+detail));
+        }
+        group.append(row);
+      }
+      group.append(el('small','',tr('按字符粗估的普通输入等价值，实际 Token 以用量面板为准。','Input equivalents use character estimates. See usage for reported tokens.')));
+      parts.push(group);
+    }
     if(trace.extremes?.length){
       const reference=el('div','ap-numbers');
       for(const item of trace.extremes){

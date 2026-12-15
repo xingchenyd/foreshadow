@@ -10,6 +10,8 @@
 <link rel="stylesheet" href="./styles.css?v=9.0">
 <link rel="stylesheet" href="./optics.css?v=9.0">
 <link rel="stylesheet" href="./trials.css?v=9.0">
+<link rel="stylesheet" href="./context-preview.css?v=10.0">
+<script src="./context-preview.js?v=10.0" defer></script>
 <script src="./trials-data.js?v=9.0" defer></script>
 <script src="./trials.js?v=9.0" defer></script>
 <script src="./app.js?v=9.0" defer></script>
@@ -51,7 +53,7 @@
     <h1 id="title"><span class="zh">你的 Agent，<br><em>提前读一步。</em></span><span class="en">An agent that<br><em>reads ahead.</em></span></h1>
     <p class="intro"><span class="zh">接入你的模型，直接说目标。Foreshadow 预测下一步要用的工具，从授权材料中提前找出证据，随任务进展调整准备顺序。</span><span class="en">Bring your model and describe the goal. Foreshadow anticipates tools, gathers evidence from approved sources and adapts as the task unfolds.</span></p>
     <div class="actions"><a class="cta" href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.9.0/Foreshadow-Agent-0.9.0-win32-x64.zip"><svg class="ico" aria-hidden="true"><use href="#down"/></svg><span class="zh">下载 Windows 版</span><span class="en">Download for Windows</span></a><a class="alt" href="#demo"><svg class="ico" aria-hidden="true"><path d="M7 4l13 8-13 8Z" fill="currentColor"/></svg><span class="zh">看实机演示</span><span class="en">Watch demo</span><svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a></div>
-    <p class="meta"><span class="status-led"></span>Windows <i></i> <a href="#mac-downloads" class="mac-jump">macOS ↘</a> <i></i> v0.9.0 <span class="zh">预览版</span><span class="en">preview</span> <i></i> <span class="zh">开源 · MIT</span><span class="en">Open source · MIT</span></p>
+    <p class="meta"><span class="status-led"></span>Windows <i></i> <a href="#mac-downloads" class="mac-jump">macOS ↘</a> <i></i> v0.9.0 <span class="zh">预览版</span><span class="en">preview</span> <i></i> <span class="zh">开源 · MIT</span><span class="en">Open source · MIT</span> <a href="#context-preview" class="ctx-jump"><span class="zh">0.10 源码与实测 ↓</span><span class="en">0.10 preview ↓</span></a></p>
   </div>
   <div class="visual" data-phase="0">
    <div class="optic" aria-hidden="true">
@@ -171,6 +173,64 @@
       <p><span class="zh">Windows 实录 · Astra 与 Neon 极高 · 已剪去部分等待。两次演示独立于下方计时实验。</span><span class="en">Astra and Neon on Windows, both at XHigh. Idle waits shortened. These two demos are separate from the timed trials.</span></p>
       <a class="text-link" href="./demos/agent-0.9.0.mp4" download><span class="zh">下载录屏</span><span class="en">Download video</span> <svg class="ico" aria-hidden="true"><use href="#down"/></svg></a>
     </div>
+  </div>
+</div></section>
+<section id="context-preview" class="chapter tint" aria-labelledby="contextTitle"><div class="wrap">
+  <div class="kicker">0.10 <b></b> <span class="zh">源码预览</span><span class="en">Source preview</span></div>
+  <div class="ctx-feature">
+    <div>
+      <h2 id="contextTitle"><span class="zh">这轮，要带上哪些材料？</span><span class="en">What belongs in this turn?</span></h2>
+      <p><span class="zh">从一份会议纪要里查交付日期，可以只带相关原文。需要逐字核对时，先看材料是否完整。预测面板会显示选了多少、依据在哪，以及哪些准备没有用上。</span><span class="en">A deadline may need just one passage from a long meeting record. A line-by-line review calls for full coverage. Inspect what the agent selected, where it came from and which preparations went unused.</span></p>
+      <p class="ctx-annotation"><span class="zh">短材料优先完整保留。长材料按问题、预计复用次数与缓存单价选段。DeepSeek Harness 插件也能对本轮指定的文本附件使用同一套选段逻辑。</span><span class="en">Short sources stay intact when they fit. Longer ones are selected by question, expected reuse and cache price. The DeepSeek Harness plugin uses the same logic for text attachments you select this turn.</span></p>
+      <div class="ctx-links">
+        <a class="text-link" href="https://github.com/xingchenyd/foreshadow/tree/main/desktop"><span class="zh">桌面版源码 ↗</span><span class="en">Desktop source ↗</span></a>
+        <a class="text-link" href="https://github.com/xingchenyd/foreshadow/tree/main/integrations/dsh"><span class="zh">DeepSeek Harness 插件 ↗</span><span class="en">DeepSeek Harness plugin ↗</span></a>
+      </div>
+    </div>
+    <figure>
+      <a class="ctx-shot" href="./screenshots/context-010.png" target="_blank" rel="noopener" aria-label="放大预测路径截图 / Open full-size screenshot">
+        <img src="./screenshots/context-010.png" width="1509" height="980" loading="lazy" alt="预测路径面板 / Evidence selection in the desktop app">
+        <svg class="ico" aria-hidden="true"><use href="#out"/></svg>
+      </a>
+      <figcaption><span class="zh">0.10 界面实拍 · 本地回环模拟 API，仅演示选段与计量界面</span><span class="en">0.10 UI capture · Local loopback mock API, no live model answer</span></figcaption>
+    </figure>
+  </div>
+  <div class="ctx-results">
+    <article class="ctx-panel" id="context-data">
+      <div class="ctx-label">SCBENCH <b>·</b> ASTRA XHIGH</div>
+      <h3><span class="zh">首问和追问，分开看。</span><span class="en">First questions and follow-ups</span></h3>
+      <p><span class="zh">4 篇长文，每篇连续 4 问。每轮附上同一份原文，两组均答对 16 题。</span><span class="en">Four long texts, four questions each. The same source was attached at every turn. Both strategies scored 16/16.</span></p>
+      <div class="ctx-selector" role="group" aria-label="提问阶段 / Question phase">
+        <button type="button" data-period="all" aria-pressed="true"><span class="zh">全部 16 题</span><span class="en">All 16</span></button>
+        <button type="button" data-period="first" aria-pressed="false"><span class="zh">首问 4 题</span><span class="en">4 first turns</span></button>
+        <button type="button" data-period="later" aria-pressed="false"><span class="zh">追问 12 题</span><span class="en">12 follow-ups</span></button>
+      </div>
+      <div class="ctx-measure" aria-live="polite" aria-atomic="true">
+        <div class="ctx-comparison"><span><span class="zh">总 Token</span><span class="en">Total tokens</span></span><strong data-measure="total">372,151 → 318,058</strong></div>
+        <div class="ctx-rail" aria-hidden="true"><i></i></div>
+        <div class="ctx-comparison"><span><span class="zh">非缓存输入</span><span class="en">Uncached</span></span><strong data-measure="fresh">96,609 → 60,384</strong></div>
+        <div class="ctx-comparison"><span><span class="zh">缓存读取</span><span class="en">Cache reads</span></span><strong data-measure="cached">275,281 → 257,562</strong></div>
+        <div class="ctx-comparison"><span><span class="zh">输出</span><span class="en">Output</span></span><strong data-measure="output">261 → 112</strong></div>
+        <div class="ctx-comparison"><span><span class="zh">折算积分</span><span class="en">Est. credits</span></span><strong data-measure="credits">22.336 → 14.764</strong></div>
+      </div>
+      <p class="ctx-note"><span class="zh">普通附件 → 预测选段。按 Standard 每百万非缓存输入、缓存读取、输出分别 200、10、1,000 积分折算。小样本受跨会话缓存命中影响，实际扣费未测。</span><span class="en">Standard attachment → predictive selection. Estimated at 200, 10 and 1,000 Standard credits per million uncached, cached and output tokens. Cross-session cache hits affect this small sample. Actual billing was not measured.</span></p>
+      <a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/CONTEXT_TRIALS.md"><span class="zh">查看上下文实验 ↗</span><span class="en">Context trial details ↗</span></a>
+    </article>
+    <article class="ctx-panel">
+      <div class="ctx-label">SWE-BENCH VERIFIED <b>·</b> REPLAY</div>
+      <h3><span class="zh">预测多帮了几次？</span><span class="en">Which reads used a prediction?</span></h3>
+      <p><span class="zh">43 条公开轨迹共回放 426 次文件读取。普通缓存复用与预测命中分开计数。</span><span class="en">426 file reads from 43 public traces. Ordinary cache reuse and first use of a predicted file are counted separately.</span></p>
+      <div class="ctx-split">
+        <div><strong>225</strong><span class="zh">普通复用</span><span class="en">Ordinary hits</span></div>
+        <div><strong>5</strong><span class="zh">预测命中</span><span class="en">Forecast hits</span></div>
+        <div><strong>196</strong><span class="zh">直接读取</span><span class="en">Direct reads</span></div>
+      </div>
+      <div class="ctx-comparison"><span><span class="zh">未用字节</span><span class="en">Unused bytes</span></span><strong>193,911 → 117,140</strong></div>
+      <div class="ctx-rail" aria-hidden="true"><i style="width:60.41%"></i></div>
+      <p><span class="zh">与 0.9 相比，默认策略的预取仍有 20 次，命中仍为 5 次。未使用的预取字节减少 39.59%，下一次读取即命中的次数从 2 次增至 3 次。</span><span class="en">Against 0.9, the default still made 20 prefetches with 5 hits. Unused bytes fell 39.59%. Immediate hits rose from 2 to 3.</span></p>
+      <p class="ctx-note"><span class="zh">其中 10 条独立留出轨迹的命中与未用字节均持平。离线回放仅测读取行为，未测试修复率或实际提速。</span><span class="en">Hits and unused bytes were unchanged on the 10 held-out traces. This offline replay measures reads only. It gives no fix rate or end-to-end speed result.</span></p>
+      <a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/PREDICTION_REAL.md"><span class="zh">查看分组与回放方法 ↗</span><span class="en">Replay method and splits ↗</span></a>
+    </article>
   </div>
 </div></section>
 <section id="trials" class="chapter"><div class="wrap">

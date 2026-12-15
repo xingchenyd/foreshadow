@@ -16,7 +16,7 @@ const EXTENSIONS = Object.freeze([
   'js','ts','jsx','tsx','py','java','c','cpp','h','go','rs','sql','pdf', ...OFFICE
 ]);
 const MAX_BYTES = 16 * 1024 * 1024;
-const MAX_CHARS = 240000;
+const MAX_CHARS = 400000;
 const DEFAULT_CHARS = 24000;
 
 class MaterialError extends Error {}

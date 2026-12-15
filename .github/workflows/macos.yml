@@ -73,6 +73,7 @@ jobs:
           exe="$app/Contents/MacOS/Foreshadow Agent"
           npm --prefix desktop run test:mac -- "$app"
           node desktop/scripts/smoke-delivery.cjs "$exe"
+          node desktop/scripts/smoke-context.cjs "$exe"
           node desktop/scripts/smoke-jobs.cjs "$exe"
       - uses: actions/upload-artifact@v6
         with:
