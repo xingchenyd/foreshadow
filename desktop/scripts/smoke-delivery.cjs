@@ -9,7 +9,9 @@ const { _electron }=require('playwright-core');
 const {exportDocument}=require('../exports.cjs');
 const {extractMaterial}=require('../materials.cjs');
 const desktop=path.resolve(__dirname,'..');
-const root=fs.mkdtempSync(path.join(os.tmpdir(),'foreshadow-delivery-'));
+// macOS may expose TMPDIR under /var, an alias for /private/var.
+// Use a canonical fixture path, as the attachment reader rejects links.
+const root=fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()),'foreshadow-delivery-'));
 const profile=path.join(root,'profile');
 const calls=[];
 let app;
