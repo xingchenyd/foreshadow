@@ -6,17 +6,17 @@
 
 Foreshadow is a general-purpose desktop agent harness. Choose a workspace and a model, then describe the outcome and how to check it. The model plans the work. Foreshadow manages tool permissions, queued tasks and workspace memory, records what happened, and prepares relevant passages, table statistics and likely next files on your machine.
 
-**[Download Agent 0.9.0 for Windows x64](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.9.0/Foreshadow-Agent-0.9.0-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.9.0/Foreshadow-Agent-0.9.0-win32-x64.zip.sha256) · [Release notes](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.9.0) · [Watch the demo](https://xingchenyd.github.io/foreshadow/#demo) · [Recording (MP4)](site/demos/agent-0.9.0.mp4) · [Live trials](https://xingchenyd.github.io/foreshadow/?lang=en#trials)
+**[Download Agent 0.10.0 for Windows x64](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-win32-x64.zip.sha256) · [Release notes](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.10.0) · [Watch the demo](https://xingchenyd.github.io/foreshadow/#demo) · [Recording (MP4)](site/demos/agent-0.10.0.mp4) · [Live trials](https://xingchenyd.github.io/foreshadow/?lang=en#context-preview)
 
-[macOS · Apple Silicon](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.9.0/Foreshadow-Agent-0.9.0-darwin-arm64.zip) · [macOS · Intel](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.9.0/Foreshadow-Agent-0.9.0-darwin-x64.zip) · [Mac installation](docs/MACOS.md) · [Stability tests and PRs welcome](https://github.com/xingchenyd/foreshadow/issues/1)
+[macOS · Apple Silicon](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-darwin-arm64.zip) · [macOS · Intel](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-darwin-x64.zip) · [Mac installation](docs/MACOS.md) · [Stability tests and PRs welcome](https://github.com/xingchenyd/foreshadow/issues/1)
 
-Both Mac builds passed [native CI](https://github.com/xingchenyd/foreshadow/actions/runs/49433389809). The preview uses ad hoc signing without Apple notarization. Use ⌘ for the Mac shortcuts.
+Both Mac builds passed [native CI](https://github.com/xingchenyd/foreshadow/actions/runs/49446419212). The preview uses ad hoc signing without Apple notarization. Use ⌘ for the Mac shortcuts.
 
 [![Foreshadow Agent workspace, model selection and task composer](site/screenshots/harness-en.png)](site/screenshots/harness-en.png)
 
 ### 0.10 · Context and retrieval
 
-Pin text attachments for follow-ups. Predictive context preserves short documents and ranks passages in longer ones. Compatible APIs can retrieve older exchanges in the same live session by topic. The shared selector also runs as a [native DeepSeek Harness plugin](integrations/dsh/).
+Pin text attachments for follow-ups. Predictive context preserves short documents and ranks passages in longer ones. Compatible APIs can retrieve older exchanges in the same live session by topic. The shared selector also runs as a [native DeepSeek Harness plugin](integrations/dsh/). [Download the plugin](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/dsh-foreshadow-0.1.0.tgz)
 
 In [public sample trials](docs/CONTEXT_TRIALS.md) both arms answered 16/16 reading questions. Standard previews used 372,151 tokens and selected passages used 318,058. First-turn cache reuse affected estimated costs. Short financial reports had identical prompts and no consistent speedup. On [43 tool traces](docs/PREDICTION_REAL.md), unused prefetch bytes fell 39.59% with unchanged prediction hits. See [memory retrieval](scripts/longmem/) and [office and retail component checks](scripts/workbench-eval/).
 
@@ -87,11 +87,11 @@ Foreshadow communicates with the official Codex App Server or Antigravity CLI ov
 The preview is unsigned. Download the ZIP and matching checksum to the same folder. Open PowerShell there to check SHA-256 before extracting into a new folder.
 
 ```powershell
-$zip = '.\Foreshadow-Agent-0.9.0-win32-x64.zip'
+$zip = '.\Foreshadow-Agent-0.10.0-win32-x64.zip'
 $expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw).Trim() -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash -ne $expected) { throw 'SHA-256 mismatch' }
-Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.9.0
-& ".\Foreshadow-0.9.0\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
+Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.10.0
+& ".\Foreshadow-0.10.0\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
 ```
 
 ## How Foreshadow prepares the next read

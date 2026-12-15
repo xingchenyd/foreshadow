@@ -1,24 +1,24 @@
-# Foreshadow Agent 0.9.0
+# Foreshadow Agent 0.10.0
 
 **简体中文** · [English](README.md) · [安装与连接](#安装与连接) · [预测上下文](#预测上下文) · [权限与命令](#权限与命令) · [源码构建](#源码构建) · [独立 MCP](../docs/DIRECT_MCP.md)
 
 Foreshadow 是一个通用桌面 Agent 运行环境。你给出目标和可用材料，所选模型负责理解、规划、调用工具和生成内容。Foreshadow 管理工作区、权限、上下文与任务进度，支持提前准备附件相关段落、表格统计和引用文件，按实际调用更新后续路径。模型是否能看图、使用工具或完成复杂推理，取决于你接入的模型和服务。
 
-[0.9.0 实机演示](../site/demos/agent-0.9.0.mp4) · [Astra 与 Neon 极高档对照](../docs/XHIGH.md) · [0.8.0 预测上下文实验](../docs/HARNESS.md)
+[0.10.0 实机演示](../site/demos/agent-0.10.0.mp4) · [Astra 与 Neon 极高档对照](../docs/XHIGH.md) · [0.8.0 预测上下文实验](../docs/HARNESS.md)
 
 ![Foreshadow 通用工作台与输入区](../site/screenshots/harness.png)
 
 ## 安装与连接
 
-0.9.0 在桌面图标、侧栏和助手回复中使用统一的蓝色双折线。玻璃风格界面支持深浅主题、中英文和键盘导航。系统要求降低透明度时，工作台改用不透明渐变。左下角可切换语言和主题。
+0.10.0 在桌面图标、侧栏和助手回复中使用统一的蓝色双折线。玻璃风格界面支持深浅主题、中英文和键盘导航。系统要求降低透明度时，工作台改用不透明渐变。左下角可切换语言和主题。
 
 | 平台 | 预览包 | 安装 |
 | --- | --- | --- |
-| Windows x64 | [下载 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.9.0/Foreshadow-Agent-0.9.0-win32-x64.zip) | 未签名。解压到新目录，保留 DLL、`resources` 与 `locales`，启动 `Foreshadow Agent.exe`。 |
-| macOS · Apple 芯片 | [下载 arm64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.9.0/Foreshadow-Agent-0.9.0-darwin-arm64.zip) | 在「关于本机」确认芯片，完整解压后将 `Foreshadow Agent.app` 移到「应用程序」。 |
-| macOS · Intel | [下载 x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.9.0/Foreshadow-Agent-0.9.0-darwin-x64.zip) | 安装步骤相同。选择与 Mac 处理器匹配的版本。 |
+| Windows x64 | [下载 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-win32-x64.zip) | 未签名。解压到新目录，保留 DLL、`resources` 与 `locales`，启动 `Foreshadow Agent.exe`。 |
+| macOS · Apple 芯片 | [下载 arm64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-darwin-arm64.zip) | 在「关于本机」确认芯片，完整解压后将 `Foreshadow Agent.app` 移到「应用程序」。 |
+| macOS · Intel | [下载 x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-darwin-x64.zip) | 安装步骤相同。选择与 Mac 处理器匹配的版本。 |
 
-在[发布页](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.9.0)下载对应的 `.zip.sha256`。Windows 在下载目录用 PowerShell 运行 `Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.9.0-win32-x64.zip` 并比对。macOS 在下载目录运行 `shasum -a 256 -c Foreshadow-Agent-0.9.0-darwin-arm64.zip.sha256`，Intel 用户将 `arm64` 换为 `x64`。
+在[发布页](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.10.0)下载对应的 `.zip.sha256`。Windows 在下载目录用 PowerShell 运行 `Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.10.0-win32-x64.zip` 并比对。macOS 在下载目录运行 `shasum -a 256 -c Foreshadow-Agent-0.10.0-darwin-arm64.zip.sha256`，Intel 用户将 `arm64` 换为 `x64`。
 
 **Mac 稳定性测试。** 两个 Mac 预览包使用临时签名，没有 Apple Developer ID 签名，也未经 Apple 公证。系统可能阻止启动。请保留系统保护设置，参阅 [macOS 安装、构建与反馈指南](../docs/MACOS.md)。欢迎提交脱敏的复现步骤和修复 PR。
 
@@ -43,7 +43,7 @@ Foreshadow 启动本机官方 [Codex App Server](https://developers.openai.com/c
 ### 其他模型与本地演示
 
 - **Claude API**　可用自己的 [Anthropic Messages API](https://platform.claude.com/docs/en/api/typescript/messages/create) 密钥。在「其他模型 API」选 Anthropic，填写 `https://api.anthropic.com/v1/messages` 和获准使用的模型 ID。此方式使用 Anthropic API 额度，应用不读取 Claude 桌面登录状态。
-- **WorkBuddy**　0.9.0 尚未提供 WorkBuddy 账号直连。[官方 Open API](https://open.workbuddy.cn/docs/openapi) 要求先注册开发者与第三方应用，配置回调和授权范围，再由用户完成 OAuth 2.1 授权。单独登录 WorkBuddy 桌面端或安装 CodeBuddy Code 无法为 Foreshadow 完成此授权。
+- **WorkBuddy**　0.10.0 尚未提供 WorkBuddy 账号直连。[官方 Open API](https://open.workbuddy.cn/docs/openapi) 要求先注册开发者与第三方应用，配置回调和授权范围，再由用户完成 OAuth 2.1 授权。单独登录 WorkBuddy 桌面端或安装 CodeBuddy Code 无法为 Foreshadow 完成此授权。
 - **其他模型 API**　新建任务后进入「模型连接 → 其他模型 API」。选择协议，填写完整请求地址、支持工具调用的模型 ID 和密钥，点「使用此 API」。支持 OpenAI 兼容的 `/chat/completions`、Anthropic `/v1/messages` 和 Gemini `/models/MODEL_ID:generateContent`。Gemini 路径中的 ID 须与模型名一致。远程端点需要 HTTPS 和密钥，只有 `localhost` 和 `127.0.0.1` 可以使用 HTTP 或留空密钥。
 - **本地验证**　无需账号。右上角的演示用临时文件验证预读，再打开「读取轨迹」查看预测命中、直接读取与其他复用。演示会主动等待预读完成，无法据此推算整个任务的速度。
 

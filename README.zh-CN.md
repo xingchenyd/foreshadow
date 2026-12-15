@@ -6,17 +6,17 @@
 
 Foreshadow 是一款通用桌面 Agent 运行环境（Agent Harness）。你选择工作区和模型，说明目标及验收条件。模型决定如何拆解任务，Foreshadow 管理工具权限、任务队列和工作记忆，记录执行过程，并在本机提前准备相关段落、表格统计和可能用到的文件。
 
-**[下载 Windows x64 版 0.9.0](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.9.0/Foreshadow-Agent-0.9.0-win32-x64.zip)** · [校验文件](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.9.0/Foreshadow-Agent-0.9.0-win32-x64.zip.sha256) · [发布说明](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.9.0) · [实机演示](https://xingchenyd.github.io/foreshadow/#demo) · [录屏 MP4](site/demos/agent-0.9.0.mp4) · [实测对照](https://xingchenyd.github.io/foreshadow/#trials)
+**[下载 Windows x64 版 0.10.0](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-win32-x64.zip)** · [校验文件](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-win32-x64.zip.sha256) · [发布说明](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.10.0) · [实机演示](https://xingchenyd.github.io/foreshadow/#demo) · [录屏 MP4](site/demos/agent-0.10.0.mp4) · [实测对照](https://xingchenyd.github.io/foreshadow/#context-preview)
 
-[macOS · Apple Silicon](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.9.0/Foreshadow-Agent-0.9.0-darwin-arm64.zip) · [macOS · Intel](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.9.0/Foreshadow-Agent-0.9.0-darwin-x64.zip) · [安装与验证](docs/MACOS.md) · [欢迎稳定性测试与 PR](https://github.com/xingchenyd/foreshadow/issues/1)
+[macOS · Apple Silicon](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-darwin-arm64.zip) · [macOS · Intel](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-darwin-x64.zip) · [安装与验证](docs/MACOS.md) · [欢迎稳定性测试与 PR](https://github.com/xingchenyd/foreshadow/issues/1)
 
-两种 Mac 架构均通过了[原生自动化验证](https://github.com/xingchenyd/foreshadow/actions/runs/49433389809)。包使用临时签名，未经 Apple 公证。Mac 快捷键用 ⌘ 代替 Ctrl。
+两种 Mac 架构均通过了[原生自动化验证](https://github.com/xingchenyd/foreshadow/actions/runs/49446419212)。包使用临时签名，未经 Apple 公证。Mac 快捷键用 ⌘ 代替 Ctrl。
 
 [![Foreshadow Agent 的工作区、模型选择和任务输入区](site/screenshots/harness.png)](site/screenshots/harness.png)
 
 ### 0.10 · 上下文与检索
 
-选择材料后可点「保留」，让后续提问继续引用本次快照。开启「预测上下文」后，短文优先保留原文，长文按题选段。兼容 API 只把近期问答放入活跃历史，旧问答可在同一会话中按主题回查。也可以将同一选段器作为 [DeepSeek Harness 原生插件](integrations/dsh/) 使用。
+选择材料后可点「保留」，让后续提问继续引用本次快照。开启「预测上下文」后，短文优先保留原文，长文按题选段。兼容 API 只把近期问答放入活跃历史，旧问答可在同一会话中按主题回查。也可以将同一选段器作为 [DeepSeek Harness 原生插件](integrations/dsh/) 使用。[下载插件包](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/dsh-foreshadow-0.1.0.tgz)
 
 [公开题实测](docs/CONTEXT_TRIALS.md)中，四篇长文的 16 道题两组均答对，普通预览与选段分别使用 372,151 和 318,058 个 Token。首轮缓存会影响折算成本。短财报两组发送了相同的正文，未显示稳定加速。[43 条工具轨迹](docs/PREDICTION_REAL.md)的未用预取字节减少 39.59%，预测命中次数持平。另见[历史证据回查](scripts/longmem/)及[办公与零售组件验证](scripts/workbench-eval/)。
 
@@ -87,11 +87,11 @@ Foreshadow 通过标准输入输出与本机官方 Codex App Server 或 Antigrav
 预览包尚未签名。将 ZIP 和同名校验文件放在一起，在该目录打开 PowerShell。以下命令核对 SHA-256 后再解压到新目录。
 
 ```powershell
-$zip = '.\Foreshadow-Agent-0.9.0-win32-x64.zip'
+$zip = '.\Foreshadow-Agent-0.10.0-win32-x64.zip'
 $expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw).Trim() -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash -ne $expected) { throw 'SHA-256 mismatch' }
-Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.9.0
-& ".\Foreshadow-0.9.0\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
+Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.10.0
+& ".\Foreshadow-0.10.0\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
 ```
 
 ## 提前准备下一次读取
