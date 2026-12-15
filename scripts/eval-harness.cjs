@@ -36,6 +36,23 @@ function passes(item,s){
   return item.expect.every(n=>new RegExp('(?<![\\d.])'+n.replace('.','\\.')+'(?!\\d)').test(text));
 }
 class Volatile extends Workspace { save(){} }
+async function runGoogle({cwd,text,materials,anticipate,model}){
+  const {AgySession}=require('../desktop/agy.cjs');
+  const workspace=new Volatile({history:{cwd,tasks:[]},update(){},createAgy:emit=>new AgySession({emit})});
+  try{
+    await workspace.connectGoogle();
+    if(!workspace.google.ready)throw new Error(workspace.google.error);
+    const start=performance.now();
+    workspace.run({text,materials,anticipate,provider:'agy',mode:'read-only',prefetch:'adaptive',model});
+    await workspace.pending?.done;
+    const elapsedMs=Math.round(performance.now()-start);
+    const task=workspace.current;
+    const answer=task.messages.findLast(m=>m.role==='assistant')?.text||'';
+    const tools=task.messages.filter(m=>m.role==='tool').map(({name,status})=>({name,status}));
+    if(task.status!=='completed')console.error(task.messages.findLast(m=>m.role==='error')?.text||'interrupted');
+    return {answer,tools,elapsedMs,model:task.model,effort:task.model.split('-').at(-1),usage:task.usage,trace:task.anticipation,requests:null,status:task.status};
+  }finally{await workspace.close();}
+}
 async function runApi({cwd,text,materials,anticipate,model}){
   const endpoint=process.env.FORESHADOW_TRIAL_URL||'http://127.0.0.1:19968/v1/chat/completions';
   if(!/^http:\/\/127\.0\.0\.1:\d+\/v1\/chat\/completions$/.test(endpoint))throw new Error('Trials use loopback only.');
@@ -56,9 +73,10 @@ async function runApi({cwd,text,materials,anticipate,model}){
   }finally{clearTimeout(timer);await workspace.close();}
 }
 async function measure(provider,rounds,out){
-  if(!['api','codex'].includes(provider)||!Number.isInteger(rounds)||rounds<1||rounds>5||!out)throw new Error('Use api or codex, 1–5 rounds and an unused .jsonl path.');
+  if(!['api','codex','agy'].includes(provider)||!Number.isInteger(rounds)||rounds<1||rounds>5||!out)throw new Error('Use api, agy or codex, 1–5 rounds and an unused .jsonl path.');
   fs.writeFileSync(out,'',{flag:'wx',mode:0o600});
   let model=provider==='api'?process.env.FORESHADOW_TRIAL_MODEL||'Qwen3-1.7B':process.env.FORESHADOW_TRIAL_MODEL||'';
+  if(provider==='agy'&&!model)model='gemini-4-neon-xhigh';
   for(let r=0;r<rounds;r++)for(const [index,item] of tasks.entries()){
     const cwd=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),'fs-bench-')));
     try{
@@ -67,18 +85,20 @@ async function measure(provider,rounds,out){
       const hash=digest(JSON.stringify([item.files,item.materials||[],prompt]));
       const reverse=process.env.FORESHADOW_TRIAL_REVERSE==='1'?1:0;
       for(const on of ((index+r+reverse)%2?[true,false]:[false,true])){
-        const result=await (provider==='api'?runApi:runCodex)({cwd,text:prompt,materials:item.materials,anticipate:on,model});
+        const result=await (provider==='api'?runApi:provider==='agy'?runGoogle:runCodex)({cwd,text:prompt,materials:item.materials,anticipate:on,model});
         if(model&&model!==result.model)throw new Error('Model changed');
         model=result.model;
         if(on!==!!result.trace)throw new Error('Unexpected prediction state');
-        const row={id:item.id,round:r+1+reverse,provider,model,on,hash,ms:result.elapsedMs,requests:result.requests,
+        const row={id:item.id,round:r+1+reverse,provider,model,...(result.effort?{effort:result.effort}:{}),on,hash,ms:result.elapsedMs,requests:result.requests,
           tools:result.tools.map(t=>t.name+(t.status==='done'?'':'!')),input:result.usage?.input??null,
           output:result.usage?.output??null,cached:result.usage?.cached??null,
           included:result.trace?.chars||0,hits:result.trace?.hits||0,status:result.status||'completed',
           pass:passes(item,result.answer)&&(!result.status||result.status==='completed')};
+        if(provider==='agy')Object.assign(row,{reportedTotal:result.usage?.total??null,thinking:result.usage?.thinking??null,responses:result.usage?.responses??null});
         fs.appendFileSync(out,JSON.stringify(row)+'\n');
         console.log(item.id,r+1,on?'on':'off',row.pass,row.ms,row.requests,row.input,row.output,row.tools.join(','),row.included);
         if(process.env.FORESHADOW_TRIAL_ANSWERS==='1')fs.appendFileSync(out+'.local',JSON.stringify([item.id,on,result.answer])+'\n',{mode:0o600});
+        if(provider==='agy'&&row.status!=='completed')throw new Error('Incomplete Google turn. Check access before continuing.');
       }
     }finally{
       for(const name of Object.keys(item.files))fs.rmSync(path.join(cwd,name),{force:true});
@@ -87,4 +107,4 @@ async function measure(provider,rounds,out){
   }
 }
 if(require.main===module)measure(process.argv[2],Number(process.argv[3]),process.argv[4]).catch(e=>{console.error(e.message);process.exitCode=1;});
-module.exports={tasks,passes,runApi,measure};
+module.exports={tasks,passes,runApi,runGoogle,measure};

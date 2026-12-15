@@ -6,7 +6,11 @@
 
 Foreshadow 是一款通用桌面 Agent 运行环境（Agent Harness）。你选择工作区和模型，说明目标及验收条件。模型决定如何拆解任务，Foreshadow 管理工具权限、任务队列和工作记忆，记录执行过程，并在本机提前准备相关段落、表格统计和可能用到的文件。
 
-**[下载 Windows x64 版 0.8.0](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.8.0/Foreshadow-Agent-0.8.0-win32-x64.zip)** · [校验文件](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.8.0/Foreshadow-Agent-0.8.0-win32-x64.zip.sha256) · [发布说明](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.8.0) · [实机演示](https://xingchenyd.github.io/foreshadow/#demo) · [录屏 MP4](site/demos/agent-0.8.0.mp4) · [实测对照](https://xingchenyd.github.io/foreshadow/#trials)
+**[下载 Windows x64 版 0.9.0](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.9.0/Foreshadow-Agent-0.9.0-win32-x64.zip)** · [校验文件](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.9.0/Foreshadow-Agent-0.9.0-win32-x64.zip.sha256) · [发布说明](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.9.0) · [实机演示](https://xingchenyd.github.io/foreshadow/#demo) · [录屏 MP4](site/demos/agent-0.9.0.mp4) · [实测对照](https://xingchenyd.github.io/foreshadow/#trials)
+
+[macOS · Apple Silicon](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.9.0/Foreshadow-Agent-0.9.0-darwin-arm64.zip) · [macOS · Intel](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.9.0/Foreshadow-Agent-0.9.0-darwin-x64.zip) · [安装与验证](docs/MACOS.md) · [欢迎稳定性测试与 PR](https://github.com/xingchenyd/foreshadow/issues/1)
+
+两种 Mac 架构均通过了[原生自动化验证](https://github.com/xingchenyd/foreshadow/actions/runs/49433389809)。包使用临时签名，未经 Apple 公证。Mac 快捷键用 ⌘ 代替 Ctrl。
 
 [![Foreshadow Agent 的工作区、模型选择和任务输入区](site/screenshots/harness.png)](site/screenshots/harness.png)
 
@@ -29,7 +33,18 @@ Foreshadow 是一款通用桌面 Agent 运行环境（Agent Harness）。你选�
 
 [![预测路径与本轮证据来源](site/screenshots/path.png)](site/screenshots/path.png)
 
-### 真实任务对照
+### 0.9.0 · 极高推理强度的实测
+
+同样的四份任务，每项对换开关顺序跑两遍，模型与材料在每对中保持一致。两种客户端均有 8 对任务，全部通过关键值校验。
+
+| 模型 | 总耗时，关 → 开 | 总 Token，关 → 开 | 需要留意 |
+|---|---:|---:|---|
+| GPT-6.3 Astra 极高 | 75.933 → 42.954 秒 | 329,647 → 132,073 | 时间减少 43.43%，非缓存输入增加 5.46% |
+| Gemini 4 Neon 极高 | 238.473 → 226.385 秒 | 146,756 → 126,459 | 时间减少 5.07%，简报任务耗时增加 10.07% |
+
+两组工具调用均为 6 → 0。客户端未报告底层模型请求次数。不同供应商的统计口径有差异，不能据此推算订阅额度。查看[分项数据与复现步骤](docs/XHIGH.md)。
+
+### 0.8.0 · 早期对照
 
 用 Codex `gpt-6.3-astra` 分别完成客运数据汇总、简报撰写、跨附件核对和源码查证。每项做两组配对，文件预读均设为自适应，只切换「预测上下文」。开启后，8 对中有 7 对用时更短。
 
@@ -49,6 +64,7 @@ Foreshadow 是一款通用桌面 Agent 运行环境（Agent Harness）。你选�
 
 | 连接方式 | 工作范围 | 使用前需了解 |
 | --- | --- | --- |
+| Google Antigravity | 用官方 `agy` 选择可用的 Gemini 或 Claude，按模型 ID 固定强度。 | 前台文字任务，隔离目录内只读。命令、写入、MCP 和 URL 工具停用。 |
 | 本机官方 Codex | 通过 App Server 使用已登录的官方客户端，支持流式对话、项目工具、写入与检查点 | 由本机 Codex 的沙箱和权限约束执行。真实请求使用账号额度。 |
 | 自配模型 API | 支持 OpenAI 兼容、Anthropic、Gemini 三种协议。启用写入后可新建和精确修改文本文件 | 需要模型支持工具调用。命令执行须另外启用并逐次批准，输出可单独决定是否回传。 |
 | 已有 Agent + [独立 MCP v1.4.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.4.0) | 通过 stdio 提供三个只读工具 | 宿主继续管理自己的模型、命令与文件操作。仅经过 Foreshadow 的请求可复用预读。 |
@@ -56,16 +72,20 @@ Foreshadow 是一款通用桌面 Agent 运行环境（Agent Harness）。你选�
 
 网页工具需为当前轮显式授权。模型可以读取可见文字、查找内容和列出同源链接，每次跟随链接都需确认。手动终端、自配 API 获批命令和本地服务使用系统用户权限。只运行你信任的脚本。发送任务后，所选模型服务可收到问题、选中的材料、上下文和获准的工具结果。[详细设置和数据范围](desktop/README.zh-CN.md)
 
+Foreshadow 通过标准输入输出与本机官方 Codex App Server 或 Antigravity CLI 通信。登录和授权在官方客户端完成。连接设置中的「推理强度」适用于指定的 Codex 模型。WorkBuddy 桌面登录不会自动授权第三方应用，当前未实现 WorkBuddy 账号连接。
+
+[![模型连接与极高档位](site/screenshots/connections.png)](site/screenshots/connections.png)
+
 ## 安装 Windows 桌面应用
 
 预览包尚未签名。将 ZIP 和同名校验文件放在一起，在该目录打开 PowerShell。以下命令核对 SHA-256 后再解压到新目录。
 
 ```powershell
-$zip = '.\Foreshadow-Agent-0.8.0-win32-x64.zip'
+$zip = '.\Foreshadow-Agent-0.9.0-win32-x64.zip'
 $expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw).Trim() -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash -ne $expected) { throw 'SHA-256 mismatch' }
-Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.8.0
-& ".\Foreshadow-0.8.0\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
+Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.9.0
+& ".\Foreshadow-0.9.0\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
 ```
 
 ## 提前准备下一次读取

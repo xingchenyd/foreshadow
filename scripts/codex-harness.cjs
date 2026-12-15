@@ -26,6 +26,7 @@ async function limited(operation,label) {
 class TrialSession extends CodexSession {
   async start(opts) {
     const started=await limited(super.start(opts),'thread setup');
+    if(opts.effort && started.effort!==opts.effort)throw new Error('Reasoning effort mismatch');
     if (!started.model || (opts.model && opts.model !== started.model)) {
       throw new Error('The selected Codex model changed. Stop the comparison.');
     }
@@ -86,7 +87,7 @@ async function runCodex({cwd,text,materials=[],anticipate=false,historyFile,mode
       throw new Error(info.error || 'A signed-in ChatGPT account is required for Codex trials.');
     }
     const start=performance.now();
-    workspace.run({provider:'codex',mode:'read-only',prefetch:'adaptive',text,materials,anticipate,model});
+    workspace.run({provider:'codex',mode:'read-only',prefetch:'adaptive',text,materials,anticipate,model,effort:process.env.FORESHADOW_TRIAL_EFFORT});
     await workspace.pending?.done;
     const elapsedMs=Math.round(performance.now()-start);
     const task=workspace.current;
@@ -101,7 +102,7 @@ async function runCodex({cwd,text,materials=[],anticipate=false,historyFile,mode
     if (out) fs.writeFileSync(out,JSON.stringify(workspace.history),{flag:'wx',mode:0o600});
     return {
       answer:workspace.codex.answer || '',usage,tools:[...calls.values()],elapsedMs,
-      model:task.model,trace:task.anticipation || null,requests:null
+      model:task.model,effort:task.effort,trace:task.anticipation || null,requests:null
     };
   } finally {
     await workspace.close();
