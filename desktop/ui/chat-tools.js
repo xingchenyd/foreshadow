@@ -27,7 +27,7 @@ function createChatTools({ $, el, icon, prompt, panels, warn, pause }) {
     trigger.hidden=messages.hidden || !messages.childElementCount;
     if(lastLang===document.documentElement.lang)return;
     lastLang=document.documentElement.lang;
-    label(trigger,local('在对话中查找 (Ctrl+F)','Find in chat (Ctrl+F)'));
+    label(trigger,language.shortcut(local('在对话中查找 (Ctrl+F)','Find in chat (Ctrl+F)')));
     input.placeholder=local('查找本次对话','Find in this chat');
     label(input,input.placeholder);
     label(prev,local('上一个','Previous match'));label(next,local('下一个','Next match'));

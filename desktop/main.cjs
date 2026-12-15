@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, dialog, ipcMain, Menu, session, safeStorage, shell, protocol } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, session, safeStorage, shell, protocol, nativeImage } = require('electron');
 const {parseFile,makeFile,artifactPath,newFolder} = require('./deliverables.cjs');
 const {previewSite} = require('./web-preview.cjs');
 const {projectRoot} = require('./project.cjs');
@@ -9,13 +9,26 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
+const mac=process.platform==='darwin';
+if(process.platform==='win32')app.setAppUserModelId('dev.foreshadow.agent');
+if(mac){
+  // Finder does not load a shell's startup files. Preserve explicit PATH entries.
+  const paths=(process.env.PATH||'/usr/bin:/bin:/usr/sbin:/sbin').split(path.delimiter);
+  process.env.PATH=[...new Set([...paths,'/opt/homebrew/bin','/usr/local/bin'])].join(path.delimiter);
+}
 const { Workbench } = require('./workbench.cjs');
 const { CodexSession } = require('./codex.cjs');
 const { ApiSession, validateApi } = require('./api.cjs');
 
 function findCodex() {
   const win = process.platform === 'win32';
-  const usable = file => file && path.isAbsolute(file) && fs.statSync(file,{throwIfNoEntry:false})?.isFile();
+  const usable = file => {
+    if(!file||!path.isAbsolute(file))return false;
+    try {
+      if(!win)fs.accessSync(file,fs.constants.X_OK);
+      return fs.statSync(file).isFile();
+    }catch{return false;}
+  };
   if (process.env.FORESHADOW_CODEX_PATH) {
     if (usable(process.env.FORESHADOW_CODEX_PATH)) return process.env.FORESHADOW_CODEX_PATH;
     throw new Error('请检查 FORESHADOW_CODEX_PATH 指定的程序路径。');
@@ -24,6 +37,10 @@ function findCodex() {
     if (!path.isAbsolute(dir)) continue;
     const candidate = path.join(dir,win ? 'codex.exe' : 'codex');
     if (usable(candidate)) return candidate;
+  }
+  if(mac)for(const apps of ['/Applications',path.join(app.getPath('home'),'Applications')]){
+    const candidate=path.join(apps,'Codex.app','Contents','Resources','codex');
+    if(usable(candidate))return candidate;
   }
   if (win) {
     // Desktop shortcuts may not inherit the extra PATH entry of the Codex terminal.
@@ -102,6 +119,7 @@ function wire() {
     stop: () => workspace.stop(),
     demo: () => workspace.demo(),
     reconnect: () => workspace.reconnect(),
+    connectGoogle: () => workspace.connectGoogle(),
     configureApi: input => workspace.configureApi(input),
     clearApi: () => workspace.configureApi(null),
     resumeTask: () => workspace.resumeTask(),
@@ -136,8 +154,49 @@ function wire() {
   }
 }
 
+function applicationIcon(){
+  if(app.isPackaged)return nativeImage.createFromPath(path.join(__dirname,'ui','logo.png'));
+  const {Resvg}=require('@resvg/resvg-js');
+  const svg=fs.readFileSync(path.join(__dirname,'ui','logo.svg'));
+  return nativeImage.createFromBuffer(new Resvg(svg,{fitTo:{mode:'width',value:512}}).render().asPng());
+}
+
+function showMain(){
+  if(closing||!windowRef||windowRef.isDestroyed())return;
+  if(windowRef.isMinimized())windowRef.restore();
+  windowRef.show();
+  windowRef.focus();
+}
+
+function confirmQuit(){
+  if(workspace.resolving)return false;
+  if(!workspace.reviewPending&&!workspace.pending&&!workspace.terminal?.state?.running)return true;
+  if(mac)showMain();
+  return dialog.showMessageBoxSync(windowRef,{
+    type:'question',title:'关闭 Foreshadow Agent',
+    message:'退出会停止所有运行中的任务',
+    detail:'已写入的文件与已保存的检查点会保留，未保存的审查快照会清空。',
+    buttons:['返回','保留文件并退出'], defaultId:0, cancelId:0
+  })===1;
+}
+
 function boot() {
-  Menu.setApplicationMenu(null);
+  const icon=applicationIcon();
+  if(icon.isEmpty())throw new Error('Foreshadow app icon is missing.');
+  if(mac){
+    app.dock.setIcon(icon);
+    Menu.setApplicationMenu(Menu.buildFromTemplate([
+      {role:'appMenu'},{role:'fileMenu'},{role:'editMenu'},
+      {role:'windowMenu',submenu:[
+        {role:'minimize'},{role:'zoom'},{role:'togglefullscreen'},{type:'separator'},
+        {id:'foreshadow-main',label:'Foreshadow Agent',accelerator:'Command+0',click:showMain},
+        {role:'front'}
+      ]}
+    ]));
+  }else{
+    Menu.setApplicationMenu(null);
+    app.on('browser-window-created',(_event,window)=>window.setIcon(icon));
+  }
   session.defaultSession.setPermissionRequestHandler((_contents,_permission,done) => done(false));
   session.defaultSession.setPermissionCheckHandler(() => false);
   const runtimeDir = app.isPackaged ? path.join(process.resourcesPath,'dist') : path.resolve(__dirname,'..','dist');
@@ -176,6 +235,7 @@ function boot() {
     runtimeDir, validateApi,
     createApi: (settings,emit) => new ApiSession({...settings,...launch,emit}),
     createCodex: emit => new CodexSession({codexPath:findCodex(),...launch,emit}),
+    createAgy: emit => new (require('./agy.cjs').AgySession)({emit}),
     update() {
       if (scheduled) return;
       scheduled = setTimeout(() => {
@@ -187,7 +247,7 @@ function boot() {
   wire();
   windowRef = new BrowserWindow({
     width:1220,height:820,minWidth:780,minHeight:560,show:false,
-    title:'Foreshadow Agent',backgroundColor:'#ffffff',
+    title:'Foreshadow Agent',backgroundColor:'#ffffff',icon,
     webPreferences: {
       preload:path.join(__dirname,'preload.cjs'), sandbox:true,
       nodeIntegration:false, contextIsolation:true, spellcheck:false, webviewTag:false
@@ -198,16 +258,16 @@ function boot() {
   windowRef.once('ready-to-show', () => { windowRef?.show(); });
   windowRef.on('close', event => {
     if (closing) return;
-    if (workspace.resolving) { event.preventDefault(); return; }
-    if (workspace.reviewPending || workspace.pending) {
-      const choice = dialog.showMessageBoxSync(windowRef,{
-        type:'question',title:'关闭 Foreshadow Agent',
-        message:'退出会停止所有运行中的任务',
-        detail:'已写入的文件与已保存的检查点会保留，未保存的审查快照会清空。',
-        buttons:['返回','保留文件并退出'], defaultId:0, cancelId:0
-      });
-      if (choice !== 1) event.preventDefault();
-    }
+    if(mac){
+      // Closing a Mac window preserves unsent drafts. Explicit Quit does teardown.
+      event.preventDefault();
+      if(workspace.resolving)return;
+      if((workspace.pending||workspace.terminal?.state?.running)&&dialog.showMessageBoxSync(windowRef,{
+        type:'question',title:'Foreshadow Agent',message:'隐藏窗口后，运行中的任务将在后台继续。',
+        buttons:['返回','隐藏窗口'],defaultId:0,cancelId:0
+      })!==1)return;
+      windowRef.hide();
+    }else if(!confirmQuit())event.preventDefault();
   });
   windowRef.once('closed', () => { windowRef = null; void browser.close(); require('./web-preview.cjs').closePreviews(); });
   windowRef.loadFile(entry).then(() => workspace.reconnect()).catch(() => {});
@@ -215,15 +275,14 @@ function boot() {
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on('second-instance', () => {
-    if (windowRef?.isMinimized()) windowRef.restore();
-    windowRef?.focus();
-  });
+  app.on('second-instance',showMain);
+  if(mac)app.on('activate',showMain);
   app.on('window-all-closed', () => app.quit());
   app.on('before-quit', event => {
     if (!workspace || closing) return;
-    closing = true;
     event.preventDefault();
+    if(mac&&!confirmQuit())return;
+    closing = true;
     const timer = setTimeout(() => app.exit(0),4500);
     Promise.allSettled([browser.close(),workspace.close()]).finally(() => { clearTimeout(timer); app.quit(); });
   });

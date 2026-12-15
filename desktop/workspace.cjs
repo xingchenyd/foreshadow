@@ -32,7 +32,7 @@ function shortError(error, secret) {
 }
 
 class Workspace {
-  constructor({ historyFile, runtimeDir, update, createCodex, createApi, validateApi, demo=runDemo, history, storage, exportFile, approveApiWrite, runApproved, bindBrowser, memory }) {
+  constructor({ historyFile, runtimeDir, update, createCodex, createAgy, createApi, validateApi, demo=runDemo, history, storage, exportFile, approveApiWrite, runApproved, bindBrowser, memory }) {
     this.bindBrowser=bindBrowser;
     this.memory=memory;
     this.runApproved = runApproved;
@@ -42,6 +42,9 @@ class Workspace {
     this.runtimeDir = runtimeDir;
     this.update = update;
     this.createCodex = createCodex;
+    this.createAgy=createAgy;
+    this.google=disconnected();
+    this.agy=null;
     this.createApi = createApi;
     this.validateApi = validateApi;
     this.runDemo = demo;
@@ -73,6 +76,7 @@ class Workspace {
       reviewPending: this.reviewPending,
       review: t && this.review?.taskId === t.id ? this.review.snapshot.state() : null,
       connection: this.connection,
+      google:this.google,
       api: {ready:Boolean(this.api), endpoint:this.api?.endpoint || '', model:this.api?.model || '',
         protocol:this.api?.protocol || 'openai',contextBudget:this.api?.contextBudget || 32000},
       context:t?.context || null,
@@ -109,6 +113,28 @@ class Workspace {
     if (this.connecting) return this.connecting;
     this.connecting = this.connect().finally(() => { this.connecting = null; });
     return this.connecting;
+  }
+
+  async connectGoogle(){
+    this.idle();
+    if(this.google.checking)return;
+    const old=this.agy;
+    this.agy=null;
+    if(this.history.tasks.find(t=>t.id===this.liveId)?.provider==='agy')this.liveId=null;
+    this.google={...disconnected(),checking:true};
+    this.notify();
+    try {
+      await old?.close();
+      if(this.closed)return;
+      const host=this.createAgy(event=>{if(this.agy===host)this.event('agy',event);});
+      this.agy=host;
+      const result=await host.connect();
+      if(this.agy!==host||this.closed)return;
+      this.google={...disconnected(),ready:result.ready,auth:'google',model:result.model,models:result.models};
+    } catch(error){
+      this.google={...disconnected(),error:shortError(error)};
+    }
+    this.notify();
   }
 
   async connect() {
@@ -198,7 +224,8 @@ class Workspace {
       throw new Error('请先连接原来的 API 服务和模型。');
     }
     const options = { provider:old.provider, cwd:old.cwd, mode:'read-only', prefetch:old.prefetch,
-      model:old.model,taskType:old.taskType||'auto',gitHistory:false,resumedFrom:old.id,apiOrigin:old.apiOrigin };
+      model:old.model,taskType:old.taskType||'auto',gitHistory:false,resumedFrom:old.id,apiOrigin:old.apiOrigin,
+      ...(old.provider==='codex'&&old.effort?{effort:old.effort}:{}) };
     const turns=old.messages.filter(m=>['user','assistant'].includes(m.role)).slice(-12);
     if (!turns.length) throw new Error('没有可恢复的对话。');
     const draft=this.makeTask(options,old.title);
@@ -223,6 +250,12 @@ class Workspace {
 
   event(provider, e) {
     if (this.closed) return;
+    if(e.type==='fatal'&&provider==='agy'){
+      this.google={...disconnected(),error:shortError(e.text)};
+      if(this.history.tasks.find(t=>t.id===this.liveId)?.provider==='agy')this.liveId=null;
+      this.notify();
+      return;
+    }
     if (e.type === 'fatal' && provider === 'codex') {
       this.connection = {...disconnected(), error:shortError(e.text)};
       if (this.history.tasks.find(t => t.id === this.liveId)?.provider === 'codex') this.liveId = null;
@@ -267,7 +300,7 @@ class Workspace {
       }
     } else if (e.type === 'usage') {
       task.usage ??= {};
-      for (const field of ['input','output','cached']) {
+      for (const field of provider==='agy'?['input','output','cached','thinking','responses','total']:['input','output','cached']) {
         if (Number.isSafeInteger(e[field]) && e[field] >= 0) task.usage[field] = (task.usage[field] || 0) + e[field];
       }
     } else if (e.type === 'notice' || e.type === 'fatal') {
@@ -294,6 +327,7 @@ class Workspace {
     const draft = resume?.status === 'draft';
     if (resume && !draft && resume.id !== this.liveId) throw new Error('这是历史记录。请新建任务。');
     const { provider, mode, model, prefetch = DEFAULT_PREFETCH } = resume || request;
+    const effort=provider==='codex'?(resume||request).effort:'';
     const {taskType='auto',gitHistory=false}=resume || request;
     const text = typeof request.text === 'string' ? request.text.trim() : '';
     if (!text || text.length > 64000) throw new Error('请输入 1 至 64,000 个字符。');
@@ -301,11 +335,14 @@ class Workspace {
     if (this.api?.apiKey && text.includes(this.api.apiKey)) throw new Error('消息中包含已配置的 API 密钥，请删除后再发送。');
     const cwd = resume?.cwd || this.history.cwd;
     if (!cwd || !fs.existsSync(cwd) || !fs.statSync(cwd).isDirectory()) throw new Error('请先选择本地项目。');
-    if (!['codex','api'].includes(provider) || !validPrefetch(prefetch, taskType, gitHistory) ||
+    if (!['codex','api','agy'].includes(provider) || !validPrefetch(prefetch, taskType, gitHistory) ||
         !['read-only','workspace-write'].includes(mode)) throw new Error('任务配置不受支持。');
     if (provider === 'codex') {
       if (!this.connection.ready || !this.codex) throw new Error('请先连接官方 Codex。');
       if (!resume && model && !this.connection.models.some(m => m.id === model)) throw new Error('模型不可用。');
+    } else if(provider==='agy'){
+      if(!this.google.ready||!this.agy||!this.google.models.some(m=>m.id===model))throw new Error('请先连接 Antigravity 并选择已列出的模型。');
+      if(mode!=='read-only'||request.browserTicket||request.commandApproval)throw new Error('Antigravity 仅支持隔离的只读材料任务。');
     } else if (!this.api) {
       throw new Error('请先配置模型 API。');
     }
@@ -313,7 +350,8 @@ class Workspace {
       throw new Error('请重新连接原来的 API 服务和模型。');
     }
     const options = {cwd,provider,mode,prefetch,taskType,gitHistory:ranked(prefetch) && gitHistory,
-      apiOrigin:provider==='api'? new URL(this.api.endpoint).origin : undefined,model:provider === 'api' ? this.api.model : model || ''};
+      apiOrigin:provider==='api'? new URL(this.api.endpoint).origin : undefined,model:provider === 'api' ? this.api.model : model || '',
+      ...(effort?{effort}:{})};
     const format = request.format || '';
     const inputs = prepareTurn(request.materials,format,provider,this.api?.apiKey,text,request.anticipate===true);
     const prefs=this.memory?.context(cwd,this.history.tasks,request.useNotes===true)||{};
@@ -337,7 +375,8 @@ class Workspace {
     if(prefs.habits&&ranked(prefetch)&&(!resume||draft))task.personalized=true;
     if(!resume && provider==='api' && mode==='workspace-write' && request.commandApproval===true) task.commandApproval=true;
     task.messages.push({role:'user',text,...(inputs.attachments.length?{attachments:inputs.attachments}:{}),...(format?{format}:{})});
-    this.begin(task, !resume || draft, prompt,{...inputs,format,browsePage,habits:prefs.habits,query:text});
+    this.begin(task, !resume || draft, prompt,{...inputs,format,browsePage,habits:prefs.habits,query:text,
+      ...(provider==='agy'?{temporaryMaterials:request.materials||[]}:{})});
   }
 
   demo() {
@@ -372,6 +411,9 @@ class Workspace {
         this.remote = null;
         await previous.close();
       }
+      if(fresh&&task.provider!=='agy'&&this.agy?.model){
+        await this.agy.stop();
+      }
       job.signal.signal.throwIfAborted();
       let result;
       if (task.provider === 'local') {
@@ -383,7 +425,7 @@ class Workspace {
           });
           this.remote = session;
         }
-        const engine = job.engine = task.provider === 'api' ? this.remote : this.codex;
+        const engine = job.engine = task.provider === 'api' ? this.remote : task.provider==='agy'?this.agy:this.codex;
         if(inputs.pool){
           const {Planner}=require('./anticipation.cjs');
           const planner=job.planner=new Planner({task,inputs,history:this.history.tasks,memory:this.memory,
@@ -399,6 +441,7 @@ class Workspace {
           const {cwd,model,mode,prefetch} = task;
           const extra=ranked(prefetch) ? {taskType:task.taskType || 'auto',gitHistory:!!task.gitHistory} : {};
           if (task.provider==='codex' && this.storage) extra.servers=this.storage.servers;
+          if (task.provider==='codex' && task.effort) extra.effort=task.effort;
           if(inputs.habits && ranked(prefetch))extra.habits=inputs.habits;
           const started = await engine.start({cwd,model,mode,prefetch,...extra});
           job.signal.signal.throwIfAborted();
@@ -416,7 +459,9 @@ class Workspace {
         }
         const runApproved = task.provider==='api' && task.mode==='workspace-write' && task.commandApproval && this.runApproved
           ? (command,signal)=>this.runApproved(task,command,signal || job.signal.signal) : undefined;
-        result = await engine.send(text,{readMaterial:inputs.readMaterial,pictures:inputs.pictures,finalOnly:!!inputs.format,runApproved,browsePage:inputs.browsePage?(arg,signal)=>inputs.browsePage(arg,signal||job.signal.signal):undefined});
+        result = await engine.send(text,task.provider==='agy'?
+          {query:inputs.query,attachments:inputs.attachments,materials:inputs.temporaryMaterials,secret:this.api?.apiKey,readMaterial:inputs.readMaterial}
+          :{readMaterial:inputs.readMaterial,pictures:inputs.pictures,finalOnly:!!inputs.format,runApproved,browsePage:inputs.browsePage?(arg,signal)=>inputs.browsePage(arg,signal||job.signal.signal):undefined});
       }
       task.status = job.cancelled || result.status === 'interrupted' ? 'interrupted' : 'completed';
       if (result.text && !job.streamed && !job.cancelled) emit({type:'delta',text:result.text});
@@ -457,6 +502,7 @@ class Workspace {
       task.elapsedMs = Math.max(0,Date.now()-task.updatedAt);
       job.planner?.finish();
       task.updatedAt = Date.now();
+      if(task.provider==='agy'&&task.status!=='completed')this.liveId=null;
       this.pending = null;
       try { this.save(); }
       catch { task.messages.push({role:'error',text:'本地任务记录保存失败，请检查磁盘空间和目录权限。'}); }
@@ -477,7 +523,7 @@ class Workspace {
     this.closed = true;
     const job = this.pending;
     const stop = this.stop();
-    await Promise.allSettled([stop, this.remote?.close(), this.codex?.close(), job?.done, this.resolving]);
+    await Promise.allSettled([stop, this.remote?.close(), this.codex?.close(),this.agy?.close(), job?.done, this.resolving]);
     this.review = null;
     this.api = this.remote = this.codex = null;
   }

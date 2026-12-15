@@ -1,0 +1,85 @@
+name: macOS preview
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/macos.yml'
+      - 'desktop/**'
+      - 'src/**'
+      - 'package*.json'
+      - 'tsconfig*.json'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/macos.yml'
+      - 'desktop/**'
+      - 'src/**'
+      - 'package*.json'
+      - 'tsconfig*.json'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Native package and smoke (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-26
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x64
+    env:
+      ARCH: ${{ matrix.arch }}
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          architecture: ${{ matrix.arch }}
+      - name: Check native architecture and build
+        run: |
+          sw_vers
+          test "$(node -p 'process.platform')" = darwin
+          test "$(node -p 'process.arch')" = "$ARCH"
+          npm ci
+          npm run build
+          npm --prefix desktop ci --ignore-scripts
+          npm --prefix desktop run package:mac
+      - name: Archive the app, compute its digest and unpack a clean copy
+        run: |
+          app="desktop/dist/Foreshadow Agent-darwin-$ARCH/Foreshadow Agent.app"
+          version="$(node -p 'require("./desktop/package.json").version')"
+          archive="Foreshadow-Agent-$version-darwin-$ARCH.zip"
+          mkdir -p "$RUNNER_TEMP/preview" "$RUNNER_TEMP/verify"
+          /usr/bin/ditto -c -k --keepParent "$app" "$RUNNER_TEMP/preview/$archive"
+          cd "$RUNNER_TEMP/preview"
+          shasum -a 256 "$archive" > "$archive.sha256"
+          shasum -a 256 -c "$archive.sha256"
+          /usr/bin/ditto -x -k "$archive" "$RUNNER_TEMP/verify"
+      - name: Launch the extracted app and verify its UI and tools offline
+        timeout-minutes: 7
+        run: |
+          app="$RUNNER_TEMP/verify/Foreshadow Agent.app"
+          exe="$app/Contents/MacOS/Foreshadow Agent"
+          npm --prefix desktop run test:mac -- "$app"
+          node desktop/scripts/smoke-delivery.cjs "$exe"
+          node desktop/scripts/smoke-jobs.cjs "$exe"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: foreshadow-macos-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/preview/*.zip
+            ${{ runner.temp }}/preview/*.zip.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

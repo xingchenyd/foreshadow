@@ -113,7 +113,11 @@ class CodexSession {
           for (const option of list?.data ?? []) {
             const id = option?.model || option?.id;
             if (option?.hidden || typeof id !== 'string' || !id || models.some(m => m.id === id)) continue;
-            models.push({ id, name: typeof option.displayName === 'string' ? option.displayName : id });
+            const efforts=Array.isArray(option.supportedReasoningEfforts)
+              ? option.supportedReasoningEfforts.map(e=>e?.reasoningEffort)
+                .filter(e=>['none','minimal','low','medium','high','xhigh','max','ultra','persistent'].includes(e)) : [];
+            models.push({ id, name: typeof option.displayName === 'string' ? option.displayName : id,
+              ...(efforts.length?{efforts}:{} )});
           }
         } catch (err) {
           if (this.closed) throw err;
@@ -121,6 +125,7 @@ class CodexSession {
         }
       }
       this.ready = known;
+      this.catalog=models;
       return { ready: known, auth: known ? auth : '', models, version };
     } catch (err) {
       await this.close();
@@ -128,7 +133,7 @@ class CodexSession {
     }
   }
 
-  async start({ cwd, model = '', mode = 'read-only', prefetch = DEFAULT_PREFETCH, taskType = 'auto', gitHistory = false, servers = [], habits }) {
+  async start({ cwd, model = '', effort = '', mode = 'read-only', prefetch = DEFAULT_PREFETCH, taskType = 'auto', gitHistory = false, servers = [], habits }) {
     if (!this.ready || this.closed) throw new Error('请先登录并连接 Codex。');
     if (this.starting || this.active) throw new Error('当前会话仍在运行。');
     if (typeof cwd !== 'string' || !path.isAbsolute(cwd) || !fs.statSync(cwd, { throwIfNoEntry: false })?.isDirectory()) {
@@ -136,6 +141,8 @@ class CodexSession {
     }
     if (!['read-only', 'workspace-write'].includes(mode) || !validPrefetch(prefetch, taskType, gitHistory) ||
         typeof model !== 'string') throw new Error('无效的会话设置。');
+    if(effort&&!this.catalog?.find(m=>m.id===model)?.efforts?.includes(effort))
+      throw new Error('该模型未报告所选推理强度。请重新检测模型。');
     this.starting = true;
     let id;
     try {
@@ -160,7 +167,7 @@ class CodexSession {
         dynamicTools: [require('./deliverables.cjs').materialTool,require('./browser.cjs').browserTool],
         // This client only needs local project tools. Limit pre-approval to the
         // three read-only operations of the bundled direct server in this thread.
-        config: { features: { apps: false, plugins: false }, mcp_servers: { ...extras, foreshadow: {
+        config: { ...(effort?{model_reasoning_effort:effort}:{}), features: { apps: false, plugins: false }, mcp_servers: { ...extras, foreshadow: {
           command: this.nodePath,
           args: directArgs(this.cliPath, cwd, prefetch, taskType, gitHistory),
           env: habits?{...this.nodeEnv,FORESHADOW_HABITS:habits}:this.nodeEnv, enabled: true, required: true, startup_timeout_sec: 20,
@@ -170,6 +177,9 @@ class CodexSession {
       });
       id = result?.thread?.id;
       if (!id) throw new Error('Codex 没有返回会话标识。');
+      if(effort && (result.reasoningEffort!==effort || result.model!==model))
+        throw new Error('Codex 未确认所选模型与推理强度，已停止发送。');
+      this.effort=effort;
       const expected = mode === 'read-only' ? 'readOnly' : 'workspaceWrite';
       if (result.sandbox?.type !== expected || result.sandbox.networkAccess || result.approvalPolicy !== 'never') {
         throw new Error('Codex 未应用所选工作区权限。请核对官方沙箱设置，或改用只读模式。');
@@ -184,7 +194,7 @@ class CodexSession {
       this.cwd = cwd;
       this.mode = mode;
       this.lastTotal = null;
-      return { model: result.model || model, mode, tools: [...TOOLS] };
+      return { model: result.model || model, mode, tools: [...TOOLS], ...(effort?{effort:result.reasoningEffort}:{}) };
     } catch (err) {
       if (id && !this.closed) await this._rpc('thread/unsubscribe', { threadId: id }, 3000).catch(() => {});
       throw err;
@@ -207,7 +217,7 @@ class CodexSession {
       };
       this._rpc('turn/start', {
         threadId: this.threadId, cwd: this.cwd, input: [{ type: 'text', text },...pictures.map(url=>({type:'image',url}))], approvalPolicy: 'never', sandboxPolicy,
-        serviceTierForTurn: 'default',
+        serviceTierForTurn: 'default', ...(this.effort?{effort:this.effort}:{}),
       }).then(({ turn }) => {
         if (this.active !== active) return;
         if (!turn?.id) return this._fatal('Codex 没有返回回合标识。');

@@ -23,7 +23,7 @@ function createHarness({$,el,icon,bridge,warn,errorText,focusPrompt}){
   $('composer').prepend(badge);
   const tips=el('div','harness-tips');
   $('composer').parentElement.append(tips);
-  const tip=(key,id)=>{const button=el('button');button.append(el('kbd','',key),el('span'));button.onclick=()=>$(id)?.click();tips.append(button);return button.lastChild;};
+  const tip=(key,id)=>{const button=el('button');button.append(el('kbd','',language.shortcut(key)),el('span'));button.onclick=()=>$(id)?.click();tips.append(button);return button.lastChild;};
   const files=tip('@','mention'),quick=tip('Ctrl K','quickOpen'),queue=tip('Ctrl J','jobsOpen');
   let state,use=false,resetting=false,info;
   function clear(){use=false;badge.hidden=true;}

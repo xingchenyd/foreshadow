@@ -106,6 +106,7 @@ class JobQueue{
     const model=provider==='api'?api?.model:(input.model??'');
     if(provider==='api'&&(!api||input.model&&input.model!==model))throw new Error('请先连接所选 API 模型。');
     if(provider==='codex'&&(!h.active.connection.ready||model&&!h.active.connection.models.some(m=>m.id===model)))throw new Error('请先连接可用的 Codex 模型。');
+    if(provider==='codex'&&input.effort&&!h.active.connection.models.find(m=>m.id===model)?.efforts?.includes(input.effort))throw new Error('请重新选择推理强度。');
     if(team&&input.confirmTeam!==true)throw new Error('双 Agent 需要确认三个模型回合。');
     if(mode==='workspace-write'&&input.confirmWrite!==true)throw new Error('请确认该任务的写入授权。');
     if(input.cwd!==cwd)throw new Error('工作目录已切换，请重新确认。');
@@ -114,6 +115,7 @@ class JobQueue{
        /(?:\bBearer\s+[A-Za-z0-9_.-]{8,}|\bsk-[\w-]{14,}|\b(?:api[_-]?key|password|token|secret)\s*[:=]\s*\S{6,})/i.test(text))
       throw new Error('请移除任务中的密钥或凭据。');
     const item={id:randomUUID(),cwd,rootId:identity(cwd),text,provider,model,mode,prefetch,taskType,gitHistory,
+      ...(provider==='codex'&&input.effort?{effort:input.effort}:{}),
       team,format,status:'waiting',refs:[],created:Date.now(),binding:provider==='api'?apiBinding(api):undefined};
     if(!valid(item))throw new Error('队列任务配置无效。');
     this.items.push(item);
@@ -248,7 +250,7 @@ class JobQueue{
       this.validate(item);
       if(run.cancel||h.closed)throw new Error('已暂停。');
       const {provider,model,mode,prefetch,taskType,gitHistory}=item;
-      lane.run({provider,model,mode,prefetch,taskType,gitHistory,text,format});
+      lane.run({provider,model,mode,prefetch,taskType,gitHistory,text,format,effort:item.effort});
       const task=lane.current;
       task.queueRole=role;
       task.title=({analysis:'分析 · ',review:'复核 · ',summary:'汇总 · ',single:''})[role]+item.text.replace(/\s+/g,' ').slice(0,55);

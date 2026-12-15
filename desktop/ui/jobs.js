@@ -64,7 +64,7 @@ function createJobPanel({$,el,icon,bridge,warn,errorText,prompt,getChoice,getInp
     open.hidden=false;
     label.textContent=tr('任务队列','Task queue');
     const count=queue.items.filter(i=>i.status!=='completed').length;
-    counter.textContent=count?String(count):'Ctrl J';
+    counter.textContent=count?String(count):language.shortcut('Ctrl J');
     open.classList.toggle('job-on',!!count&&queue.armed);
     if(dialog.open)render();
   }
@@ -77,7 +77,7 @@ function createJobPanel({$,el,icon,bridge,warn,errorText,prompt,getChoice,getInp
     const extra=!!(current.materials?.length||current.browserTicket);
     if(source!==key||!text.value)text.value=extra?'':prompt.value;
     source=key;
-    draft={cwd:state.cwd,provider:choice.provider,model:modelId,mode:choice.mode,
+    draft={cwd:state.cwd,provider:choice.provider,model:modelId,effort:choice.effort,mode:choice.mode,
       prefetch:choice.prefetch,gitHistory:!!choice.gitHistory,taskType:choice.taskType||'auto'};
     // Never copy attachment bytes, command approval or web access into a background request.
     type.value=extra?'':current.format||'';
@@ -97,14 +97,14 @@ function createJobPanel({$,el,icon,bridge,warn,errorText,prompt,getChoice,getInp
     const write=draft.mode==='workspace-write'&&!team.box.checked;
     const needs=team.box.checked||write;
     const limit=team.box.checked?3600:11000;
-    const valid=draft.cwd && draft.provider!=='local';
+    const valid=draft.cwd && ['codex','api'].includes(draft.provider);
     consent.field.hidden=!needs;
     consent.span.textContent=team.box.checked?tr('确认额外用量。两位只读 Agent 分别分析与复核，再调用一次模型汇总。','I approve three model turns. Two independent read-only agents analyze and review. A third turn synthesizes the results.'):
       tr('允许此任务在所示目录直接写入。API 任务执行前还会单独确认。','Allow this job to write in the folder shown above. API jobs also ask when they start.');
     add.textContent=running?tr('加入并调度','Queue and run'):tr('加入队列','Add to queue');
     add.disabled=submitting||!valid||!text.value.trim()||text.value.trim().length>limit||(needs&&!consent.box.checked);
     start.disabled=submitting||(!running&&!state.jobs.items.some(i=>i.status==='waiting'));
-    hint.textContent=!valid?tr('先在主页选择模型和工作区。','Choose a model and workspace on the home screen first.'):
+    hint.textContent=draft.provider==='agy'?tr('Antigravity 使用前台只读会话。','Antigravity runs in a read-only foreground session.'):!valid?tr('先在主页选择模型和工作区。','Choose a model and workspace on the home screen first.'):
       text.value.trim().length>limit?tr('文字超出上限，最多 ','Limit exceeded. Maximum characters ')+limit:
       (write?tr('项目写入','Workspace write'):tr('只读','Read-only'))+
       tr(' · 独立会话，不携带对话、附件、额外浏览授权或自定义 MCP。',' · Fresh session without chat context, attachments, browsing grants or custom MCP.');
@@ -194,7 +194,7 @@ function createJobPanel({$,el,icon,bridge,warn,errorText,prompt,getChoice,getInp
     dismiss.ariaLabel=tr('关闭','Close');
     folder.textContent=draft.cwd?.split(/[\\/]/).pop()||tr('未选择工作区','No workspace');
     folder.title=draft.cwd;
-    model.textContent=[draft.provider==='api'?'API':'Codex',draft.model].filter(Boolean).join(' · ');
+    model.textContent=[draft.provider==='api'?'API':draft.provider==='agy'?'Antigravity':'Codex',draft.model,draft.effort].filter(Boolean).join(' · ');
     text.placeholder=tr('描述目标、约束和验收要求…','Describe your goal, constraints and acceptance criteria…');
     text.ariaLabel=tr('队列任务','Queued task');
     type.options[0].text=tr('对话','Chat');

@@ -167,6 +167,7 @@ class Workbench {
     return run?this.jobs.action({action:'stop',id:run.item.id}):this.active.stop();
   }
   reconnect() {return this.active.reconnect();}
+  connectGoogle(){return this.active.connectGoogle();}
   async configureApi(input) {
     if(this.jobs.apiBusy||this.slots.some(s=>s.pending?.task.provider==='api')) throw new Error('请先停止正在使用 API 的任务。');
     await this.exclusive(async()=>{

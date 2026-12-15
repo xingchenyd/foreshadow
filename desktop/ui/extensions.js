@@ -71,6 +71,14 @@ function createExtensions({ $, bridge, el, icon, invoke, panels, review, ranked,
 
   $('modelsTab').onclick = () => setTab(false);
   $('mcpTab').onclick = () => setTab(true);
+  // Restore the top before hiding the dialog. A later shortcut may focus
+  // a specific field after opening, in which case native focus scrolls to it.
+  $('settings').addEventListener('beforetoggle', event => {
+    if (event.newState === 'closed') {
+      $('modelSettings').scrollTop = 0;
+      $('mcpSettings').scrollTop = 0;
+    }
+  });
   $('protocol').onchange = protocolHint;
   $('serverForm').onreset = () => {
     editing = '';

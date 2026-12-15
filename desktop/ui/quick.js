@@ -175,7 +175,7 @@ function createQuickAccess({ $, el, icon, bridge, prompt, panels, examples, choo
       name.append(el('strong','ellipsis',item.title));
       if(item.detail)name.append(el('small','ellipsis',item.detail));
       row.append(icon(item.icon),name);
-      if(item.key)row.append(el('kbd','',item.key));
+      if(item.key)row.append(el('kbd','',language.shortcut(item.key)));
       const arrow=icon('right');arrow.classList.add('quick-enter');row.append(arrow);
       row.onpointermove=()=>{if(cursor!==i) highlight(i,false);};
       row.onmousedown=e=>e.preventDefault();

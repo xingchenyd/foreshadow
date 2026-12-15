@@ -145,10 +145,15 @@
     const { api, connection: c } = state;
     const auth = c.auth === 'chatgpt' ? 'ChatGPT' : c.auth === 'apiKey' ? 'API Key' : c.auth;
     const codex = c.checking ? t('检测中…') : c.ready ? [auth, c.version].filter(Boolean).join(' · ') || t('已连接') : t('未连接');
+    const google=state.google||{};
+    const g=(active||settings).provider==='agy';
     const other = api.ready && ((active || settings).provider === 'api' || !c.ready);
-    $('connectionDot').classList.toggle('online', c.ready || api.ready);
-    $('connectionName').textContent = other ? t('模型 API') : 'Codex';
-    $('connectionState').textContent = other ? api.model : codex;
+    $('connectionDot').classList.toggle('online', g?!!google.ready:c.ready || api.ready);
+    $('connectionName').textContent = g?'Antigravity':other ? t('模型 API') : 'Codex';
+    $('connectionState').textContent = g?(google.ready?(active||settings).model:t('未连接')):other ? api.model : codex;
+    $('googleStatus').textContent=google.checking?t('检测中…'):google.ready?
+      google.models.length+' · '+t('已列出模型，实际可用性以发送结果为准。'):google.error||t('在官方 agy 完成 Google 登录后，点此检测可用模型。');
+    $('googleStatus').classList.toggle('problem',!!google.error);
     $('connections').title = t('模型连接与设置');
     $('accountStatus').textContent = c.checking ? t('正在检测 Codex 登录状态…')
       : c.ready ? t('已连接 · ') + codex : t('未连接。请在 Codex 中登录后重新检测。');
@@ -220,7 +225,7 @@
         : time.toLocaleDateString(document.documentElement.lang, { month: 'short', day: 'numeric' });
       row.classList.toggle('running', item.status === 'running');
       const status = { running: t('进行中'), draft: t('已恢复'), interrupted: t('已停止'), error: t('出错') }[item.status] || date;
-      const meta = [item.checkpoint ? t('检查点') : item.provider === 'local' ? '' : item.provider === 'api' ? item.model : 'Codex',
+      const meta = [item.checkpoint ? t('检查点') : item.provider === 'local' ? '' : item.provider === 'agy' ? 'Antigravity' : item.provider === 'api' ? item.model : 'Codex',
         status, drafts.has(item.id) ? (en?'Draft':'草稿') : ''].filter(Boolean).join(' · ');
       open.append(el('span', 'ellipsis', title), el('span', 'task-meta ellipsis',meta));
       open.addEventListener('click', () => {
@@ -454,22 +459,28 @@
       [t('已完成缓存命中'), tools.length ? completed : null],
       [t('进行中读取复用'), tools.length ? joined : null],
       [t('本轮缓存输入 Token'), usage?.cached],
+      ...(active?.provider==='agy'?[
+        [t('已记录模型回复步骤'),usage?.responses],[t('思考 Token'),usage?.thinking],[t('服务报告总 Token'),usage?.total]
+      ]:[]),
       ...(context ? [
         [t('模型请求次数'), context.requests], [t('请求正文总字节数'), context.payloadBytes], [t('单次正文字数峰值'), context.peakChars],
         [t('丢弃的历史记录'), context.historyDropped], [t('工具结果字符'), context.toolChars],
         [t('裁剪字符'), context.trimmedChars], [t('重复调用去重'), context.deduplicated], [t('工具结果复用'), context.cacheHits]
       ] : [])
     ]) cells.push(el('dt', null, name), el('dd', null, number(value)));
-    $('usageNote').textContent = context ? t('字符、字节和重复调用数量仅描述本轮处理过程，无法直接换算为额度节省。') : '';
+    $('usageNote').textContent = active?.provider==='agy'?t('回复步骤不等于模型请求数。缓存和思考用量按 agy 原样展示，不重复累计。'):context ? t('字符、字节和重复调用数量仅描述本轮处理过程，无法直接换算为额度节省。') : '';
     $('counts').replaceChildren(...cells);
   }
 
   function renderModels(choice) {
-    const selected = choice.provider === 'codex' ? 'codex:' + (choice.model || '') : choice.provider;
+    const selected = ['codex','agy'].includes(choice.provider) ? choice.provider+':' + (choice.model || '') : choice.provider;
     const options = [new Option(t('Codex 默认模型'), 'codex:')];
     for (const item of state.connection.models) {
       if (item.id) options.push(new Option(item.name || item.id, 'codex:' + item.id));
     }
+    if(state.google?.ready){
+      for(const item of state.google.models)options.push(new Option('AGY · '+item.name,'agy:'+item.id));
+    } else options.push(new Option(t('检测 Antigravity…'),'detectGoogle'));
     if (state.api.ready || choice.provider === 'api') {
       options.push(new Option('API · ' + (choice.provider === 'api' ? choice.model : state.api.model), 'api'));
     }
@@ -479,7 +490,14 @@
       model.replaceChildren(...options);
     }
     model.value = selected;
-    $('modelPicker').title = $('modelText').textContent = model.selectedOptions[0].text;
+    const allowed=choice.provider==='codex'?state.connection.models.find(m=>m.id===choice.model)?.efforts||[]:[];
+    const effort=$('effort'),names={xhigh:t('极高'),high:t('高'),medium:t('中'),low:t('低')};
+    const levels=[new Option(t('模型默认'),''),...allowed.map(k=>new Option(names[k]&&names[k].toLowerCase()!==k?names[k]+' · '+k:k,k))];
+    if(levels.length!==effort.length||levels.some((o,i)=>o.text!==effort[i].text||o.value!==effort[i].value))effort.replaceChildren(...levels);
+    effort.value=choice.effort||'';
+    $('effortRow').hidden=!allowed.length;
+    $('effortHelp').hidden=!!allowed.length||choice.provider!=='codex';
+    $('modelPicker').title = $('modelText').textContent = model.selectedOptions[0].text+(choice.provider==='codex'&&choice.effort?' · '+(names[choice.effort]||choice.effort):'');
     mode.value = choice.provider === 'local' ? 'read-only' : choice.mode;
     $('modeText').textContent = mode.selectedOptions[0].text;
     $('modePicker').classList.toggle('write', mode.value === 'workspace-write');
@@ -505,6 +523,8 @@
     $('resumeTask').disabled = disabled;
     $('resumeNotice').hidden = active?.status !== 'draft';
     $('reconnect').disabled = disabled || !!state.connection.checking;
+    $('connectGoogle').disabled=disabled||!!state.google?.checking||!!(active?.provider==='agy'&&state.canContinue&&state.google?.ready);
+    $('effort').disabled=fixed;
     for (const button of document.querySelectorAll('#history button')) button.disabled = navigating;
     for (const input of $('apiForm').elements) if (!input.hasAttribute('data-close')) input.disabled = fixed;
     $('clearApi').disabled = fixed;
@@ -515,7 +535,7 @@
     $('keys').hidden = archived || local;
     $('keys').textContent = state.busy ? t('Enter 换行 · Esc 停止') : t('Enter 发送 · Shift + Enter 换行');
     model.disabled = fixed;
-    mode.disabled = fixed || local;
+    mode.disabled = fixed || local || choice.provider==='agy';
     prefetch.disabled = fixed || local;
     prompt.disabled = pending || state.resolving || local || archived;
     prompt.placeholder = state.busy ? t('可以先写追问，本轮结束后手动发送…') : local ? t('用两个临时文件验证预读效果，无需模型或项目。')
@@ -529,6 +549,7 @@
     quick.sync(state);
     trail.sync(state);
     $('scope').textContent = active?.checkpoint ? t('本地检查点 · 仅查看差异不会修改文件') : local ? t('本地验证 · 不调用模型')
+      : choice.provider==='agy'?t('Antigravity · 隔离的只读文字任务')
       : choice.provider === 'api' ? (choice.mode==='workspace-write'? t('API · 将直接修改文件，材料会发往所选服务'): t('模型 API · 项目内容可能发送到所选地址'))
       : choice.mode === 'workspace-write' ? t('改动直接写入项目。仅部分小文本改动可在本轮审查或撤销。')
       : t('Codex · 只读访问');
@@ -652,13 +673,14 @@
   function send() {
     if (state?.busy) return stop();
     if (locked() || (active && !state.canContinue)) return;
-    const { provider, model, mode, prefetch, taskType = 'auto', gitHistory = false } = active || settings;
+    const { provider, model, effort, mode, prefetch, taskType = 'auto', gitHistory = false } = active || settings;
     if (provider === 'local') return demo();
     if (tasks.loading())return;
     const text = prompt.value.trim();
     if (!text) return focusPrompt();
     if (provider === 'codex' && state.connection.checking) return warn(t('正在检测 Codex 登录状态，请稍后发送。'));
     if (provider === 'codex' && !state.connection.ready) return openSettings();
+    if (provider === 'agy' && !state.google?.ready) return openSettings();
     if (provider === 'api' && !state.api.ready) return openSettings(true);
     review.beforeRun(() => {
       const original = prompt.value;
@@ -672,7 +694,7 @@
       invoke(async () => {
         try {
           if(autoFolder)await bridge.createFolder();
-          await bridge.run({ text, provider, model, mode, prefetch, taskType, gitHistory: ranked(prefetch) && gitHistory,...data });
+          await bridge.run({ text, provider, model, effort, mode, prefetch, taskType, gitHistory: ranked(prefetch) && gitHistory,...data });
           clear();
           browserDesk.clear();
           harness.sent();
@@ -709,6 +731,8 @@
   });
   $('connections').onclick = () => openSettings();
   $('reconnect').onclick = () => invoke(() => bridge.reconnect());
+  $('connectGoogle').onclick=()=>invoke(()=>bridge.connectGoogle());
+  $('effort').onchange=()=>{if(!active){settings.effort=$('effort').value;renderModels(settings);}};
   $('clearApi').onclick = () => invoke(() => bridge.clearApi(), () => $('apiForm').reset());
   $('settings').addEventListener('close', () => $('apiForm').reset());
   $('apiForm').onsubmit = event => {
@@ -734,14 +758,20 @@
   };
 
   function setModel(value) {
+    if(value==='detectGoogle'){
+      renderModels(settings);
+      openSettings();
+      $('connectGoogle').focus();
+      return;
+    }
     if (value === 'configure') {
       renderModels(settings);
       return openSettings(true);
     }
-    const provider = value.startsWith('codex:') ? 'codex' : value;
+    const provider = value.startsWith('codex:') ? 'codex' : value.startsWith('agy:')?'agy':value;
     settings = {
       ...settings, provider, mode: 'read-only',
-      model: provider === 'codex' ? value.slice(6) : provider === 'api' ? state.api.model : ''
+      effort:'',model: provider === 'codex' ? value.slice(6) : provider==='agy'?value.slice(4):provider === 'api' ? state.api.model : ''
     };
     if (provider === 'local') {
       if (prompt.value) drafts.set(draftKey(state), prompt.value);

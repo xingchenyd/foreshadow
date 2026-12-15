@@ -2,12 +2,40 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const { Resvg } = require('@resvg/resvg-js');
 const manifest = require('./package.json');
 
+async function makeIcons(stage,source,mac) {
+  const svg = fs.readFileSync(path.join(source,'ui','logo.svg'));
+  const raster = value => new Resvg(svg,{fitTo:{mode:'width',value}}).render().asPng();
+  fs.writeFileSync(path.join(source,'ui','logo.png'),raster(512));
+  if(!mac){
+    const {default: makeIco} = await import('png-to-ico');
+    const icon = path.join(stage,'Foreshadow-'+manifest.version+'.ico');
+    fs.writeFileSync(icon,await makeIco([16,24,32,48,64,128,256].map(raster)));
+    return icon;
+  }
+  const set=path.join(stage,'agent.iconset');
+  fs.mkdirSync(set);
+  for(const size of [16,32,128,256,512]){
+    const base=path.join(set,'icon_'+size+'x'+size);
+    fs.writeFileSync(base+'.png',raster(size));
+    fs.writeFileSync(base+'@2x.png',raster(size*2));
+  }
+  const icon=path.join(stage,'agent.icns');
+  execFileSync('/usr/bin/iconutil',['--convert','icns','--output',icon,set]);
+  return icon;
+}
+
 async function build() {
+  const platform=process.argv[2]||process.platform;
+  const mac=platform==='darwin';
+  const arch=process.arch;
+  if(platform!==process.platform || !(mac?['arm64','x64'].includes(arch):platform==='win32'&&arch==='x64')){
+    throw new Error('Use a native Windows x64 or macOS arm64/x64 host with matching Node.js and desktop dependencies.');
+  }
   const {packager} = await import('@electron/packager');
-  const {default: makeIco} = await import('png-to-ico');
   const runtime = path.resolve(__dirname,'..','dist');
   if (!fs.existsSync(path.join(runtime,'cli.js'))) throw new Error('Run npm run build in the repository root first.');
   const stage = fs.mkdtempSync(path.join(os.tmpdir(),'fs-agent-pkg-'));
@@ -15,7 +43,7 @@ async function build() {
     const source = path.join(stage,'app');
     const dist = path.join(stage,'dist');
     fs.mkdirSync(source);
-    for (const file of ['anticipation.cjs','path-forecast.cjs','evidence.cjs','recall.cjs','jobs.cjs','browser.cjs','focus.cjs','api.cjs','api-files.cjs','deliverables.cjs','web-preview.cjs','providers.cjs','context.cjs','codex.cjs','demo.cjs','main.cjs','preload.cjs','prefetch.cjs',
+    for (const file of ['anticipation.cjs','path-forecast.cjs','evidence.cjs','recall.cjs','jobs.cjs','browser.cjs','focus.cjs','api.cjs','api-files.cjs','deliverables.cjs','web-preview.cjs','providers.cjs','context.cjs','codex.cjs','agy.cjs','demo.cjs','main.cjs','preload.cjs','prefetch.cjs',
       'review.cjs','workspace.cjs','project.cjs','storage.cjs','workbench.cjs','ui']) {
       fs.cpSync(path.join(__dirname,file),path.join(source,file),{recursive:true});
     }
@@ -31,26 +59,47 @@ async function build() {
       '@tesseract.js-data/chi_sim/4.0.0_best_int/chi_sim.traineddata.gz','@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz']){
       fs.copyFileSync(path.join(__dirname,'node_modules',resource),path.join(ocr,path.basename(resource)));
     }
-    packages.push('node_modules/@napi-rs/canvas-win32-x64-msvc');
+    packages.push('node_modules/@napi-rs/canvas-'+(mac?'darwin-'+arch:'win32-x64-msvc'));
     fs.cpSync(path.join(__dirname,'node_modules','pdfjs-dist','cmaps'),path.join(agents,'cmaps'),{recursive:true});
     for (const file of ['materials.cjs','exports.cjs','exports','THIRD-PARTY-NOTICES.txt',...packages.filter(p=>!p.includes('tesseract'))]) {
       fs.cpSync(path.join(__dirname,file),path.join(agents,file),{recursive:true});
     }
     const {scripts,devDependencies,...production} = manifest;
     fs.writeFileSync(path.join(source,'package.json'),JSON.stringify(production));
-    const icon = path.join(stage,'agent.ico');
-    const svg = fs.readFileSync(path.join(source,'ui','logo.svg'));
-    const frames = [16,24,32,48,64,128,256].map(value =>
-      new Resvg(svg,{fitTo:{mode:'width',value}}).render().asPng());
-    fs.writeFileSync(icon,await makeIco(frames));
+    const icon=await makeIcons(stage,source,mac);
+    // No developer account or provisioning profile is used in this public preview.
+    const entitlements=path.join(stage,'preview.plist');
+    if(mac)fs.writeFileSync(entitlements,'<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict/></plist>');
     const folders = await packager({
       dir:source, name:manifest.productName, electronVersion:devDependencies.electron,
-      out:path.resolve(__dirname,'dist'), platform:'win32',arch:'x64',icon,
+      out:path.resolve(__dirname,'dist'), platform,arch,icon,
       asar:true,overwrite:true,prune:false,appVersion:manifest.version,
-      extraResource:[dist,agents,path.join(__dirname,'..','LICENSE')],
-      win32metadata:{CompanyName:manifest.author,ProductName:manifest.productName}
+      extraResource:[dist,agents,path.join(__dirname,'..','LICENSE'),...(mac?[]:[icon])],
+      ...(mac ? {
+        appBundleId:'dev.foreshadow.agent', appCategoryType:'public.app-category.productivity',
+        extendInfo:{CFBundleIconFile:'Foreshadow.icns'},
+        // The Mac archive only contains the .app. Keep notices shipped beside
+        // Electron's original bundle inside our signed Resources as well.
+        afterExtract:[async({buildPath})=>{
+          fs.copyFileSync(path.join(__dirname,'node_modules','electron','LICENSE'),path.join(agents,'LICENSE.electron.txt'));
+          const chromium=path.join(buildPath,'LICENSES.chromium.html');
+          if(fs.existsSync(chromium))fs.copyFileSync(chromium,path.join(agents,'LICENSES.chromium.html'));
+        }],
+        darwinDarkModeSupport:true,
+        osxSign:{
+          identity:'-',identityValidation:false,continueOnError:false,
+          preAutoEntitlements:false,preEmbedProvisioningProfile:false,
+          optionsForFile:()=>({timestamp:'none',hardenedRuntime:false,entitlements})
+        }
+      } : {win32metadata:{CompanyName:manifest.author,ProductName:manifest.productName}})
     });
-    console.log('Windows x64:', folders.join(', '));
+    if(mac){
+      const app=path.join(folders[0],manifest.productName+'.app');
+      const installedIcon=path.join(app,'Contents','Resources','Foreshadow.icns');
+      if(!fs.readFileSync(installedIcon).equals(fs.readFileSync(icon)))throw new Error('Packaged app icon mismatch.');
+      execFileSync('/usr/bin/codesign',['--verify','--deep','--strict',app],{stdio:'inherit'});
+    }
+    console.log(platform,arch,folders.join(', '));
   } finally {
     if (path.dirname(stage) === os.tmpdir() && path.basename(stage).startsWith('fs-agent-pkg-')) {
       fs.rmSync(stage,{recursive:true,force:true});

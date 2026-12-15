@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="./harness.css">
   <script src="./harness.js" defer></script>
   <link rel="stylesheet" href="./anticipation.css">
+  <link rel="stylesheet" href="./glass.css">
   <script src="./anticipation.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
@@ -292,10 +293,20 @@
       <div class="account-row"><h3>Codex</h3><button id="reconnect" class="text-button"><svg class="icon" aria-hidden="true"><use href="#i-reload"/></svg>重新检测</button></div>
       <p id="accountStatus"></p>
       <p id="accountError" class="problem" hidden></p>
+      <div class="account-row" id="effortRow" hidden>
+        <label for="effort">推理强度</label>
+        <select id="effort" aria-label="推理强度"></select>
+      </div>
+      <p id="effortHelp">先在输入框下选择具体的 Codex 模型，即可在这里设置推理强度。</p>
+    </section>
+    <section class="account">
+      <div class="account-row"><h3>Google Antigravity</h3><button id="connectGoogle" class="text-button">检测 agy</button></div>
+      <p id="googleStatus" role="status"></p>
+      <p>使用本机官方 agy。前台只读，仅提供本轮文字附件与明确引用的文件副本。使用所选服务的账号额度。</p>
     </section>
     <section class="account">
       <div class="account-row">
-        <h3>其他模型 API</h3>
+          <h3>其他模型 API</h3>
         <button id="clearApi" class="text-button danger" hidden>断开连接</button>
       </div>
       <p id="apiSummary" hidden></p>

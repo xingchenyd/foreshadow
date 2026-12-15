@@ -4,6 +4,23 @@
 // User messages, paths, model replies and file contents never go through it.
 const language = (() => {
   const dictionary = {
+    "推理强度":"Reasoning effort",
+    "已记录模型回复步骤":"Reported response steps",
+    "思考 Token":"Thinking tokens",
+    "服务报告总 Token":"Provider-reported total tokens",
+    "回复步骤不等于模型请求数。缓存和思考用量按 agy 原样展示，不重复累计。":"Response steps do not measure model requests. Cache and thinking counts are shown as reported by agy, without adding them twice.",
+    "检测 agy":"Check agy",
+    "先在输入框下选择具体的 Codex 模型，即可在这里设置推理强度。":"Choose a specific Codex model below the prompt to set its reasoning effort here.",
+    "使用本机官方 agy。前台只读，仅提供本轮文字附件与明确引用的文件副本。使用所选服务的账号额度。":"Uses the official agy CLI. Foreground read-only tasks receive text attachments and snapshots of explicitly referenced files. Usage counts against the selected service.",
+    "检测 Antigravity…":"Check Antigravity…",
+    "Antigravity · 隔离的只读文字任务":"Antigravity · Isolated read-only text task",
+    "在官方 agy 完成 Google 登录后，点此检测可用模型。":"Sign in with the official agy CLI, then check available models here.",
+    "已列出模型，实际可用性以发送结果为准。":"Models listed. Availability is confirmed on the first real response.",
+    "模型默认":"Model default",
+    "极高":"Extra high",
+    "低":"Low",
+    "中":"Medium",
+    "高":"High",
     "工作记忆":"Memory",
     "工作习惯":"Reading habits",
     "描述任务，拖入材料，或用 @ 引用工作区文件…":"Describe your task, drop in files, or type @ to reference the workspace…",
@@ -371,7 +388,22 @@ const language = (() => {
   const key = 'foreshadow.uiLanguage';
   let english = false;
   try { english = localStorage.getItem(key) === 'en'; } catch { /* session only */ }
-  const text = value => english && Object.hasOwn(dictionary, value) ? dictionary[value] : value;
+  // Keep Control + backtick on macOS. Command + backtick cycles native windows.
+  const mac = /^Mac/.test(globalThis.navigator?.platform || '');
+  const shortcut = label => mac ? label.replace(/\bCtrl[+ ](?=[A-Z]\b)/g, '⌘') : label;
+  const text = value => {
+    if (!Object.hasOwn(dictionary, value)) return value;
+    const label = english ? dictionary[value] : value;
+    return mac ? shortcut(label).replace('PowerShell', '/bin/sh') : label;
+  };
+  if (mac) {
+    for (const node of document.querySelectorAll('kbd')) node.textContent = shortcut(node.textContent);
+    for (const node of document.querySelectorAll('[aria-keyshortcuts]')) {
+      node.setAttribute('aria-keyshortcuts', node.getAttribute('aria-keyshortcuts').replace('Control+', 'Meta+'));
+    }
+    document.querySelector('#consolePane .panel-heading strong').textContent = '/bin/sh';
+    document.getElementById('serverCommand').placeholder = '/usr/local/bin/server';
+  }
   const bindings = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
@@ -403,6 +435,6 @@ const language = (() => {
     apply();
     document.dispatchEvent(new Event('ui-language-changed'));
   };
-  return { text };
+  return { text, shortcut };
 })();
 const t = language.text;
