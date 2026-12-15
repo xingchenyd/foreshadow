@@ -76,9 +76,11 @@ class Workspace {
       api: {ready:Boolean(this.api), endpoint:this.api?.endpoint || '', model:this.api?.model || '',
         protocol:this.api?.protocol || 'openai',contextBudget:this.api?.contextBudget || 32000},
       context:t?.context || null,
+      anticipation:t?.anticipation||null,
+      requests:t?.requests??null,
       elapsedMs:t?.elapsedMs ?? null,
       checkpointActive:t && this.review?.taskId === t.id ? this.review.checkpointId || null : null,
-      sessions: this.history.tasks.map(({messages,usage,...info}) => info),
+      sessions: this.history.tasks.map(({messages,usage,anticipation,...info}) => info),
       activeId: t?.id || null,
       messages:t?.messages || [],
       usage:t?.usage || null,
@@ -227,7 +229,8 @@ class Workspace {
       this.notify();
     }
     const job = this.pending;
-    if (!job || provider !== job.task.provider || job.cancelled) return;
+    // The API finalizer still reports attempted requests after cancellation.
+    if (!job || provider !== job.task.provider || (job.cancelled && e.type!=='context')) return;
     const task = job.task;
     const hide = text => this.api?.apiKey ? String(text).replaceAll(this.api.apiKey,'[已隐藏]') : String(text);
     if (e.type === 'delta') {
@@ -247,6 +250,7 @@ class Workspace {
       if (e.prediction && Number.isFinite(e.prediction.score)) info.prediction = e.prediction;
       if (existing) Object.assign(existing,info);
       else task.messages.push(info);
+      if(e.status==='done')job.planner?.observe(info);
     } else if (e.type==='plan' && Array.isArray(e.steps)) {
       const steps=e.steps.filter(item=>item && typeof item.step==='string' && ['completed','inProgress','pending'].includes(item.status))
         .slice(0,24).map(item=>({step:hide(item.step).slice(0,280),status:item.status}));
@@ -257,6 +261,10 @@ class Workspace {
       }
     } else if (e.type === 'context') {
       task.context = Object.fromEntries(Object.entries(e).filter(([,v])=>Number.isFinite(v)));
+      if(provider==='api'&&Number.isSafeInteger(e.requests)){
+        task.requests=e.requests;
+        if(task.anticipation)task.anticipation.requests=e.requests;
+      }
     } else if (e.type === 'usage') {
       task.usage ??= {};
       for (const field of ['input','output','cached']) {
@@ -307,7 +315,7 @@ class Workspace {
     const options = {cwd,provider,mode,prefetch,taskType,gitHistory:ranked(prefetch) && gitHistory,
       apiOrigin:provider==='api'? new URL(this.api.endpoint).origin : undefined,model:provider === 'api' ? this.api.model : model || ''};
     const format = request.format || '';
-    const inputs = prepareTurn(request.materials,format,provider,this.api?.apiKey,text);
+    const inputs = prepareTurn(request.materials,format,provider,this.api?.apiKey,text,request.anticipate===true);
     const prefs=this.memory?.context(cwd,this.history.tasks,request.useNotes===true)||{};
     if(prefs.content && this.api?.apiKey && prefs.content.includes(this.api.apiKey)) throw new Error('本轮偏好中包含已配置的密钥。');
     let prompt=text+inputs.instructions;
@@ -329,7 +337,7 @@ class Workspace {
     if(prefs.habits&&ranked(prefetch)&&(!resume||draft))task.personalized=true;
     if(!resume && provider==='api' && mode==='workspace-write' && request.commandApproval===true) task.commandApproval=true;
     task.messages.push({role:'user',text,...(inputs.attachments.length?{attachments:inputs.attachments}:{}),...(format?{format}:{})});
-    this.begin(task, !resume || draft, prompt,{...inputs,format,browsePage,habits:prefs.habits});
+    this.begin(task, !resume || draft, prompt,{...inputs,format,browsePage,habits:prefs.habits,query:text});
   }
 
   demo() {
@@ -347,6 +355,8 @@ class Workspace {
     task.usage = null;
     task.elapsedMs = null;
     task.context = null;
+    task.anticipation=null;
+    task.requests=task.provider==='api'?0:null;
     const job = {key:randomUUID(),task,cancelled:false,streamed:false,signal:new AbortController()};
     this.pending = job;
     this.notify();
@@ -374,6 +384,17 @@ class Workspace {
           this.remote = session;
         }
         const engine = job.engine = task.provider === 'api' ? this.remote : this.codex;
+        if(inputs.pool){
+          const {Planner}=require('./anticipation.cjs');
+          const planner=job.planner=new Planner({task,inputs,history:this.history.tasks,memory:this.memory,
+            secret:this.api?.apiKey,signal:job.signal.signal});
+          task.anticipation=planner.trace;
+          this.notify();
+          const bundle=await planner.prepare(text);
+          job.signal.signal.throwIfAborted();
+          if(bundle){text=bundle.prompt;inputs.readMaterial=bundle.readMaterial;}
+          this.notify();
+        }
         if (fresh) {
           const {cwd,model,mode,prefetch} = task;
           const extra=ranked(prefetch) ? {taskType:task.taskType || 'auto',gitHistory:!!task.gitHistory} : {};
@@ -434,6 +455,7 @@ class Workspace {
       for (const m of task.messages) if (m.status === 'running') m.status = 'error';
       if (task.messages.length > MAX_MESSAGES) task.messages = task.messages.slice(-MAX_MESSAGES);
       task.elapsedMs = Math.max(0,Date.now()-task.updatedAt);
+      job.planner?.finish();
       task.updatedAt = Date.now();
       this.pending = null;
       try { this.save(); }

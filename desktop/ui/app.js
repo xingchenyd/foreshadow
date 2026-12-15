@@ -51,6 +51,7 @@
   const jobs=createJobPanel({$,el,icon,bridge,warn,errorText,prompt,getChoice:()=>active||settings,
     getInput:()=>({...tasks.collect().data,browserTicket:browserDesk.ticket()}),openTask:id=>navigate(()=>bridge.openTask(id))});
   const harness=createHarness({$,el,icon,bridge,warn,errorText,focusPrompt});
+  const anticipation=createAnticipation({$,el,icon,bridge,warn});
   const quick = createQuickAccess({ $, el, icon, bridge, prompt, panels, examples, chooseProject,
     openProject, errorText, openTask: id => navigate(() => bridge.openTask(id)) });
   const trail = createReadTrail({ $, el, icon, openFile: panels.preview, reference: path => quick.reference(path) });
@@ -524,6 +525,7 @@
     browserDesk.sync(state,choice,disabled);
     jobs.sync(state);
     harness.sync(state,choice);
+    anticipation.sync(state,choice);
     quick.sync(state);
     trail.sync(state);
     $('scope').textContent = active?.checkpoint ? t('本地检查点 · 仅查看差异不会修改文件') : local ? t('本地验证 · 不调用模型')
@@ -664,6 +666,7 @@
       const {data,clear}=tasks.collect();
       data.browserTicket=browserDesk.ticket();
       data.useNotes=harness.useNotes();
+      data.anticipate=anticipation.enabled();
       const autoFolder=!state.cwd;
       prompt.value = '';
       invoke(async () => {

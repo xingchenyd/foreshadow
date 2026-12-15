@@ -34,7 +34,7 @@ function createHarness({$,el,icon,bridge,warn,errorText,focusPrompt}){
     close.ariaLabel=tr('关闭','Close');
     learn.textContent=tr('在本机学习跨项目的读取顺序','Learn reading habits locally across projects');
     check.checked=data.learn;
-    intro.textContent=tr('从最近 40 项任务中统计文件类型的先后关系。至少 3 个已完成任务重复出现的关系才可能影响新任务的预读排序。','Learn file-type transitions from 40 recent tasks. Only patterns repeated in at least three completed tasks can influence the next session’s ranking.');
+    intro.textContent=tr('从最近 40 项任务中统计文件类型与工具的先后关系。至少 3 个已完成任务重复出现的关系才可能影响预测排序。','Learn file-type and tool transitions from 40 recent tasks. Only patterns seen across at least three completed tasks may affect ranking.');
     stat.textContent=data.used+tr(' 项历史任务提供了可用的读取顺序',' tasks with usable file transitions');
     const groups=tr(['实现','测试','类型','入口','界面','数据'],['Source','Tests','Types','Entry','UI','Data']);
     flow.replaceChildren();

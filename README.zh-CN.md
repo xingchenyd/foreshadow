@@ -4,11 +4,11 @@
 
 **把目标交给 Agent，随时查看它正在读什么、改什么，下一步准备做什么。**
 
-Foreshadow 是一款通用桌面 Agent 运行环境（Agent Harness）。你选择工作区和模型，说明目标及验收条件。模型决定如何拆解任务，Foreshadow 管理工具权限、任务队列和工作记忆，记录执行过程，并在本机提前读取可能用到的文件。
+Foreshadow 是一款通用桌面 Agent 运行环境（Agent Harness）。你选择工作区和模型，说明目标及验收条件。模型决定如何拆解任务，Foreshadow 管理工具权限、任务队列和工作记忆，记录执行过程，并在本机提前准备相关段落、表格统计和可能用到的文件。
 
-**[下载 Windows x64 版 0.7.0](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.7.0/Foreshadow-Agent-0.7.0-win32-x64.zip)** · [校验文件](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.7.0/Foreshadow-Agent-0.7.0-win32-x64.zip.sha256) · [发布说明](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.7.0) · [实机演示](https://xingchenyd.github.io/foreshadow/#demo) · [录屏 MP4](site/demos/agent-0.7.0.mp4)
+**[下载 Windows x64 版 0.8.0](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.8.0/Foreshadow-Agent-0.8.0-win32-x64.zip)** · [校验文件](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.8.0/Foreshadow-Agent-0.8.0-win32-x64.zip.sha256) · [发布说明](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.8.0) · [实机演示](https://xingchenyd.github.io/foreshadow/#demo) · [录屏 MP4](site/demos/agent-0.8.0.mp4) · [实测对照](https://xingchenyd.github.io/foreshadow/#trials)
 
-[![Foreshadow Agent 0.7.0 的工作区、模型选择和任务输入区](site/screenshots/harness.png)](site/screenshots/harness.png)
+[![Foreshadow Agent 的工作区、模型选择和任务输入区](site/screenshots/harness.png)](site/screenshots/harness.png)
 
 ## 从目标到可检查的结果
 
@@ -18,6 +18,32 @@ Foreshadow 是一款通用桌面 Agent 运行环境（Agent Harness）。你选�
 4. **检查成果。** 查看工具记录、读取轨迹与文件差异，预览静态页面，或确认启动本地 npm 服务。可导出模型回复，或为支持的文件改动保存加密检查点。审查范围有限，重要工作请保留版本记录。
 
 [![桌面端任务队列与运行状态](site/screenshots/queue.png)](site/screenshots/queue.png)
+
+## 预测上下文
+
+在输入框下方点「预测上下文」，核对发送范围后启用。默认关闭，本机按工作区记住选择。试着附上一份会议纪要，用 `@records.csv` 引用明细，再让模型按部门核对合计、指出差异并写出依据。
+
+1. **提前准备只读工具结果。** 在本机提取文档大纲、定位相关段落、统计表格或索引代码符号。长附件可提前准备下一页，等模型请求时再复用。
+2. **按任务选择证据。** 从本轮附件和问题中明确 `@` 引用的受支持文本里挑选片段，连同来源和统计一起交给模型。可用 `@notes.md#L4-L12` 限定自动摘录范围。摘录受预算限制，可能增加首轮输入，也可能省去后续查找。
+3. **更新任务路径。** 点「预测路径」查看候选工具、实际带入的内容量、命中与未用结果。预测随工具记录更新。预测到复核、导出等步骤不会自动写文件、执行命令或发起网络请求。
+
+[![预测路径与本轮证据来源](site/screenshots/path.png)](site/screenshots/path.png)
+
+### 真实任务对照
+
+用 Codex `gpt-6.3-astra` 分别完成客运数据汇总、简报撰写、跨附件核对和源码查证。每项做两组配对，文件预读均设为自适应，只切换「预测上下文」。开启后，8 对中有 7 对用时更短。
+
+| 8 对任务合计 | 关闭 | 开启 |
+| --- | ---: | ---: |
+| 通过关键值检查 | 8/8 | 8/8 |
+| 耗时 | 93.798 秒 | 50.350 秒（减少 46.32%） |
+| 记录到的工具调用 | 6 | 0 |
+| 输入与输出 Token 合计 | 329,721 | 132,416（减少 59.84%） |
+| 未缓存输入 Token | 139,094 | 131,736（减少 5.29%） |
+
+本组未命中任何预备附件页。工具调用降至 0 时，模型仍需回答，Codex 未提供底层模型请求数。Token 合计含缓存输入，不能直接换算为费用或订阅额度。关键值检查只覆盖指定事实。另一次 Qwen 对照有失败和超时，这些小样本无法说明不同模型的整体回答质量或稳定提速幅度。
+
+[实测方法与局限](docs/HARNESS.md) · [逐轮记录](docs/harness-codex.jsonl) · [预测上下文使用说明](desktop/README.zh-CN.md#预测上下文)
 
 ## 模型与工具权限
 
@@ -35,11 +61,11 @@ Foreshadow 是一款通用桌面 Agent 运行环境（Agent Harness）。你选�
 预览包尚未签名。将 ZIP 和同名校验文件放在一起，在该目录打开 PowerShell。以下命令核对 SHA-256 后再解压到新目录。
 
 ```powershell
-$zip = '.\Foreshadow-Agent-0.7.0-win32-x64.zip'
+$zip = '.\Foreshadow-Agent-0.8.0-win32-x64.zip'
 $expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw).Trim() -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash -ne $expected) { throw 'SHA-256 mismatch' }
-Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.7.0
-& ".\Foreshadow-0.7.0\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
+Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.8.0
+& ".\Foreshadow-0.8.0\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
 ```
 
 ## 提前准备下一次读取

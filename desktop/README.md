@@ -1,16 +1,18 @@
-# Foreshadow Agent 0.7.0
+# Foreshadow Agent 0.8.0
 
-**English** · [简体中文](README.zh-CN.md) · [Install and connect](#install-and-connect) · [Permissions and commands](#permissions-and-commands) · [Build](#build) · [Standalone MCP](../docs/DIRECT_MCP.md)
+**English** · [简体中文](README.zh-CN.md) · [Install and connect](#install-and-connect) · [Predictive context](#predictive-context) · [Permissions and commands](#permissions-and-commands) · [Build](#build) · [Standalone MCP](../docs/DIRECT_MCP.md)
 
-Foreshadow is a general-purpose desktop agent harness. You supply the goal and context. Your chosen model interprets the request, plans, calls tools and produces the answer. Foreshadow manages workspaces, permissions, context and task progress. It uses relationships between project files to prepare likely next reads. Vision, tool use and reasoning quality depend on the model and service you connect.
+Foreshadow is a general-purpose desktop agent harness. You supply the goal and context. Your chosen model interprets the request, plans, calls tools and produces the answer. Foreshadow manages workspaces, permissions, context and task progress. It can prepare relevant passages, table statistics and referenced files, updating its forecast as tools run. Vision, tool use and reasoning quality depend on the model and service you connect.
+
+[Watch 0.8.0 in action](../site/demos/agent-0.8.0.mp4) · [Cross-task comparison](../docs/HARNESS.md)
 
 ![Foreshadow workspace and prompt composer](../site/screenshots/harness.png)
 
 ## Install and connect
 
-[Download the Windows x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.7.0/Foreshadow-Agent-0.7.0-win32-x64.zip) · [0.7.0 release notes and checksum](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.7.0)
+[Download the Windows x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.8.0/Foreshadow-Agent-0.8.0-win32-x64.zip) · [0.8.0 release notes and checksum](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.8.0)
 
-Run `Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.7.0-win32-x64.zip` in PowerShell in the download directory and compare the hash with the release checksum. The preview build is unsigned. Extract the entire archive into a new folder and run `Foreshadow Agent.exe` alongside its DLLs, `resources` and `locales`. Language and theme controls are at the lower left.
+Run `Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.8.0-win32-x64.zip` in PowerShell in the download directory and compare the hash with the release checksum. The preview build is unsigned. Extract the entire archive into a new folder and run `Foreshadow Agent.exe` alongside its DLLs, `resources` and `locales`. Language and theme controls are at the lower left.
 
 - **Codex** Install the official client separately and sign in. Open **Models** at the lower left and click **Check again**. Foreshadow connects through the local Codex App Server. If discovery fails, set `FORESHADOW_CODEX_PATH` to the absolute path of `codex.exe` and restart the app.
 - **Other model APIs** Start a new task and open **Models → Other model APIs**. Choose a protocol, enter the full endpoint, a model ID with tool support and a key, then click **Use this API**. Supported paths include OpenAI-compatible `/chat/completions`, Anthropic `/v1/messages` and Gemini `/models/MODEL_ID:generateContent`. The Gemini path must match the model ID. Remote endpoints require HTTPS and a key. Only `localhost` and `127.0.0.1` may use HTTP or omit the key.
@@ -19,9 +21,41 @@ Run `Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.7.0-win32-
 ## Start a task
 
 1. Press **Ctrl+O** to open a folder or choose **New workspace**. Check the path and choose your model, permissions and prefetch strategy. Keep **Read only** for questions, analysis and exports.
-2. Describe the goal, constraints and how to verify the result. Use `@` to mention a project file or select lines in a preview and click **Mention**. This adds a path and line range for the model to locate. To provide material directly, drop or paste files or use the paperclip. Click an attachment name to review the extracted content.
+2. Describe the goal, constraints and how to verify the result. Use `@` to mention a project file or select lines in a preview and click **Mention**. By default the model receives a path and line range. With **Predictive context** on, the request may also include excerpts from those lines. To provide material directly, drop or paste files or use the paperclip. Click an attachment name to review the extracted content.
 3. Keep **Chat** to ask a question or let the model work in the project within its permissions. Select an export format for a separate file. Press **Enter** to send or **Shift+Enter** for a new line. Try “Cross-check the claims in the attachment against the project records. Cite evidence for each claim and flag any gaps.”
 4. Follow the tool activity and results. When Codex supplies a plan, the conversation displays its pending, active and completed steps. Other turns show the actual tools and replies. Click a name under **Files this turn** to inspect text or use **Review** to check changes. Open a file or show it in its folder from the export card. You can also click **Export** on an existing reply.
+
+## Predictive context
+
+Click **Predictive context** below the composer in a foreground chat, check what may be shared and click **Enable**. The switch starts off. Your choice is saved locally per workspace. Without a folder it applies only to the current draft. Click again to disable it for subsequent turns. The separate **Adaptive prefetch** control governs file read-ahead. Queued jobs do not inherit predictive context.
+
+**Try a task across sources.** Attach a CSV of bookings with column headers and a set of meeting notes. Check both previews. Open a workspace containing the policy document, mention a passage and send a request like this one.
+
+> Compare the booking records and meeting notes against @guides/rules.md#L8-L17 for this month. Calculate attendance by venue and identify missing data. Explain discrepancies in two paragraphs, citing the sources and counting rules.
+
+### Choose your sources
+
+- **Attachments** Foreshadow can extract outlines, passages, table statistics and source symbols locally. Where headers and types are clear, it can calculate totals, averages, missing counts and grouped summaries. Check units, filters and original rows. Truncated sources and explicit line selections skip whole-table aggregates.
+- **Workspace mentions** Up to four eligible references in the current prompt can be selected. Use relative paths and forward slashes. Examples include `@notes.md`, `@notes.md#L12`, `@notes.md#L12-L26` and `@"meeting notes.md"#L2-L9`. Both ends are inclusive and lines start at 1. You can also press Ctrl+P, preview the file, select lines and click **Mention**. Only the first 256 KiB of the UTF-8 preview is available for each file. Out-of-range or unsupported references and unavailable previews may be skipped. Attach Office files and PDFs directly.
+- **Sharing** Only current attachments and supported text files you explicitly mention in the current prompt can enter the predictive excerpts. Mentions inside materials, replies and memory notes cannot expand the selection. Check that the model may receive the content. A selected line range limits automatic extraction only. The model may still request other reads within existing permissions. Standard attachment excerpts and approved tool calls remain available when prediction is off.
+
+### Read the forecast and actual activity
+
+![Forecast, sources, selected evidence and actual hits](../site/screenshots/path.png)
+
+When a question asks about a maximum or minimum in a supported table, the panel can show the locally calculated value and whether the answer mentions it. The other matches identify numbers in the shared passages, local calculations or your prompt. A matching string alone cannot verify the column, unit or reasoning. No extra model call is made and the original answer stays visible.
+
+After sending, open **Forecast** at the top of the conversation for the latest turn. The app updates candidates using the goal, source types, export format and observed tool activity. Stages and scores rank likely next steps. A candidate such as verification or export cannot initiate writes, commands or network requests. Any execution plan from the model appears separately.
+
+| Display | Meaning |
+| --- | --- |
+| Included chars | Text, indexes and statistics packaged with this turn. They can reduce later lookups or increase input tokens. Some steps refer to the same passage, so avoid adding the per-step sizes. |
+| Prepared, Hit, Unused | The app may prepare up to 3,000 UTF-16 code units ahead of an attachment read. A hit requires an actual request covered by the prepared page. Unused results are discarded at the end of the turn. See **Read trail** separately for workspace file reuse. |
+| API requests | In compatible API mode this counts model requests attempted in the turn. A response may contain several tool calls, and their results may lead to another request. The Codex App Server does not expose an equivalent model-request count here. A dash means unavailable. Tool calls and user messages are separate counts. |
+
+**Budgets and continuation.** Each source gets up to about 1,700 UTF-16 code units within a shared preparation budget of up to 6,200. The evidence block including its wrapper is capped at 6,600 units. Prompt length and request limits can reduce that allowance. Recognized full-text or verbatim requests and insufficient budgets fall back to standard attachment handling. Check truncation notices, split files and ask the model to read further if needed. Prediction cannot recover pages or cells that were never extracted.
+
+**Compare like for like.** Start new conversations with the same model, permissions, file prefetch strategy, prompt and materials. Toggle only **Predictive context**. Compare correctness before looking at time, requests or tokens. See [test method and results](../docs/HARNESS.md).
 
 ## Task queue and two agents
 
@@ -33,9 +67,9 @@ Run `Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.7.0-win32-
 - **Compare answers** Open **Compare** after a pair finishes. A local check highlights numeric strings in both independent answers that are absent from the summary. It makes no extra model request. A change of units or notation can trigger a warning. Check the original evidence.
 - **Pause and recover** **Pause queue** holds new starts. **Stop** interrupts an individual task and leaves prior changes in place. Pending jobs are encrypted locally in `queue.bin` when system encryption is available, otherwise they stay in memory. Nothing restarts automatically. For API jobs, reconnect the same protocol, endpoint and model. Inspect the files, click **Requeue read-only** and start the queue. Recovery starts a fresh read-only session with up to 2,200 characters from earlier results. The old process and write access are gone. Start a new task to authorize further edits. **Remove** deletes only the queue entry.
 
-**Why is one answer wrong in the recording?** The app used a local Qwen3-0.6B server via the compatible API. At 00:30, the reviewer adds 82 and 74 kWh correctly to get 156. The analyst and summary say 74. The interface flags 82 as missing from the summary. This is a literal comparison and cannot decide which response is right. Open Review for the source. Prediction and comparison require no extra model calls. Paired review does.
+**Why is one answer wrong in the [0.7.0 recording](../site/demos/agent-0.7.0.mp4)?** The app used a local Qwen3-0.6B server via the compatible API. At 00:30, the reviewer adds 82 and 74 kWh correctly to get 156. The analyst and summary say 74. The interface flags 82 as missing from the summary. This is a literal comparison and cannot decide which response is right. Open Review for the source. Prediction and comparison require no extra model calls. Paired review does.
 
-[![Foreshadow Agent · 00:30](../site/screenshots/compare.png)](https://xingchenyd.github.io/foreshadow/#demo)
+[![Foreshadow Agent · 00:30](../site/screenshots/compare.png)](../site/demos/agent-0.7.0.mp4)
 
 ## Attachments and exports
 
@@ -45,7 +79,7 @@ Run `Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.7.0-win32-
 | Extraction | The app extracts text, cell values and slide text. Excel uses cached values without evaluating formulas. Encrypted files, embedded images and original layouts may be unavailable. |
 | Images | PNG, JPEG or WebP, up to three per turn and 5 MiB each. Images count toward the six-file limit. Sending images directly requires a vision-capable Codex model. Click **OCR** on an image to replace it with locally recognized text for a text model. |
 | PDF and OCR | Extraction first checks the text layer of up to 200 pages. If no text is found and the PDF has at most 200 pages, automatic OCR covers up to the first eight pages. Split longer scans. Scanned pages in mixed PDFs may be skipped. Local OCR supports Simplified Chinese and English. Verify page coverage, names and numbers before sending. |
-| Long files | Extraction stops at 160,000 UTF-16 code units per file. The model receives opening excerpts and, when available, passages matching the query. It can use `read_material` during that turn to read up to 3,000 units per call, subject to tool limits. If the preview reports truncation, split the original or attach key sections separately. Reattach files if a follow-up needs fresh access. |
+| Long files | Extraction stops at 160,000 UTF-16 code units per file. With standard attachment handling, the model receives opening excerpts and, when available, passages matching the query. It can use `read_material` during that turn to read up to 3,000 units per call, subject to tool limits. If the preview reports truncation, split the original or attach key sections separately. Reattach files if a follow-up needs fresh access. |
 | Export | Word supports headings, lists and tables. For PowerPoint, use `#` for the cover title and `##` for sections. For Excel, supply Markdown tables or CSV / TSV with headers. Formulas are saved as text. Markdown preserves the original reply. |
 
 Foreshadow creates a separate file locally under `Foreshadow\Exports` in your system Documents folder. This works with read-only project access. **Open** uses your system’s associated app. If export fails, save as Markdown first, then adjust the table or shorten individual sections.
@@ -84,7 +118,7 @@ API command requests accept a single visible line up to 800 characters. The manu
 - **Review** **Files this turn** and **Review** cover eligible small text changes and may include concurrent edits. **Keep** ends that file’s undo option. Click **Undo** and confirm to attempt to restore the earlier contents. Keep backups or use Git. Choose **Save checkpoint** to preserve eligible undo actions across turns. Temporary snapshots may expire at the next turn or on exit.
 - **Git** Open the repository root and click the branch button at the top to inspect changes. Before switching or creating a local branch, finish project tasks and terminal commands, resolve reviews and ensure the working tree and index are clean. Start a fresh model session after switching.
 - **Sharing** Attachments are parsed locally. Once you send, the selected service can receive prompts, relevant context, file names, excerpts, requested ranges, attached images and tool results. Check what you may share first. The API key is held for the running session.
-- **Local records** `%APPDATA%\Foreshadow Agent\history.json` stores paths, messages, attachment metadata, tool summaries and file names in plain text. It omits the original attachments, though replies may quote them. `servers.json` stores plugin settings in plain text. Checkpoints are encrypted separately. Deleting a task removes its local record. Manage workspaces, exports, saved checkpoints and provider records separately.
+- **Local records** `%APPDATA%\Foreshadow Agent\history.json` stores paths, messages, attachment metadata, tool summaries, forecast traces, source labels and file names in plain text. It omits the original attachments, though replies may quote them. `servers.json` stores plugin settings in plain text. Checkpoints are encrypted separately. Deleting a task removes its local record. Manage workspaces, exports, saved checkpoints and provider records separately.
 
 ## Workspace memory and prefetch
 
@@ -92,7 +126,8 @@ Open **Workspace memory** in the sidebar. Notes and reading statistics work inde
 
 - **Notes** Enter up to 900 characters each under **Across projects** and **This workspace**. **Save** stores encrypted notes locally. Click **Use once** to include them in your next prompt. Click × to cancel before sending. Switching tasks or folders clears this selection. Keep secrets out of notes. Sent content may appear in plain-text history.
 - **Reading habits** Learning is off by default. Enable it and save to count file-type transitions in completed non-demo tasks among the 40 most recent tasks. The six categories are source, tests, types, entry, UI and data. Each pair counts once per task. For example, source → tests can promote existing test candidates only when observed in at least three tasks and accounting for at least 60% of transitions from source. The predictor receives 36 category counts without file names or contents from other projects.
-- **Reset** Confirm **Reset all** to erase the notes, turn learning off and ignore earlier signals. Manage conversation history separately.
+- **Task paths** The same learning switch allows the forecast to use similar completed tasks among the latest 40. Each contributes at most one vote. A tool transition can promote an existing candidate when it receives at least three votes and at least 60% of relevant votes. The counts stay local. Enabling learning does not automatically send prior task contents to the model.
+- **Reset** Confirm **Reset all** to erase the notes, turn learning off and ignore earlier signals. Manage conversation history separately. To stop predictive extraction for the workspace, turn off **Predictive context** below the composer.
 
 Before sending, use **Prefetch and task options** to choose Adaptive, Smart, Balanced or Off. You can also enable local Git history for ranking. Adaptive prefetch uses imports, search results and recent hits to decide whether to read ahead. The trail covers reads through Foreshadow tools only. Prediction itself makes no model requests. Check your provider’s records for actual usage. [Read-ahead details](../docs/PREDICTION.md) · [API context budget](../docs/CONTEXT.md)
 

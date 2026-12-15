@@ -28,7 +28,7 @@ function resetCopy() {
 function language(en) {
   english = en;
   html.lang = en ? 'en' : 'zh-CN';
-  document.title = en ? 'Foreshadow · An agent harness that reads ahead' : 'Foreshadow · 带预测式预读的本地 Agent 底座';
+  document.title = en ? 'Foreshadow · An agent harness that reads ahead' : 'Foreshadow · 预测式上下文与本地 Agent 底座';
   $('#themeToggleBtn').ariaLabel = en ? 'Toggle theme' : '切换配色';
   $('#navToggle').ariaLabel = en ? 'Menu' : '菜单';
   document.querySelectorAll('a.lab').forEach(link => {
@@ -39,6 +39,7 @@ function language(en) {
   });
   $('#recording').poster = './screenshots/harness'+(en?'-en':'')+'.png';
   renderCapture();
+  window.renderTrials?.();
   selectStep(stage);
   resetCopy();
 }

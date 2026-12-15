@@ -4,11 +4,11 @@
 
 **Give an agent a goal. See what it reads, what it changes and what it prepares next.**
 
-Foreshadow is a general-purpose desktop agent harness. Choose a workspace and a model, then describe the outcome and how to check it. The model plans the work. Foreshadow manages tool permissions, queued tasks and workspace memory, records what happened, and reads likely next files ahead of time on your machine.
+Foreshadow is a general-purpose desktop agent harness. Choose a workspace and a model, then describe the outcome and how to check it. The model plans the work. Foreshadow manages tool permissions, queued tasks and workspace memory, records what happened, and prepares relevant passages, table statistics and likely next files on your machine.
 
-**[Download Agent 0.7.0 for Windows x64](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.7.0/Foreshadow-Agent-0.7.0-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.7.0/Foreshadow-Agent-0.7.0-win32-x64.zip.sha256) · [Release notes](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.7.0) · [Watch the demo](https://xingchenyd.github.io/foreshadow/#demo) · [Recording (MP4)](site/demos/agent-0.7.0.mp4)
+**[Download Agent 0.8.0 for Windows x64](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.8.0/Foreshadow-Agent-0.8.0-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.8.0/Foreshadow-Agent-0.8.0-win32-x64.zip.sha256) · [Release notes](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.8.0) · [Watch the demo](https://xingchenyd.github.io/foreshadow/#demo) · [Recording (MP4)](site/demos/agent-0.8.0.mp4) · [Live trials](https://xingchenyd.github.io/foreshadow/?lang=en#trials)
 
-[![Foreshadow Agent 0.7.0 workspace, model selection and task composer](site/screenshots/harness-en.png)](site/screenshots/harness-en.png)
+[![Foreshadow Agent workspace, model selection and task composer](site/screenshots/harness-en.png)](site/screenshots/harness-en.png)
 
 ## From a goal to a result you can check
 
@@ -18,6 +18,32 @@ Foreshadow is a general-purpose desktop agent harness. Choose a workspace and a 
 4. **Verify the result.** Inspect the read trail, tool calls and diffs. Preview a static page or approve a local npm service. Export an answer or save an encrypted checkpoint for supported edits. Review has size and file limits, so keep important work in version control.
 
 [![Task queue in the Chinese desktop interface](site/screenshots/queue.png)](site/screenshots/queue.png)
+
+## Predictive context
+
+Click **Predictive context** below the composer and review what may be shared before enabling it. The switch starts off and remembers your choice locally per workspace. Try attaching meeting notes, mentioning `@records.csv` and asking the model to check totals by department, flag discrepancies and cite its sources.
+
+1. **Prepare read-only results.** Foreshadow can extract outlines, locate passages, summarize tables and index code symbols locally. It can also prepare the next page of a long attachment for a later request.
+2. **Select evidence for the task.** Passages, sources and statistics from this turn’s attachments and explicitly mentioned text files may travel directly with the prompt. Use `@notes.md#L4-L12` to limit automatic extraction. Bounded excerpts can add input tokens upfront and save later lookups.
+3. **Update the forecast.** Open **Forecast** to see tool candidates, included characters, hits and unused results. The path updates as tools run. Predicting a step such as verification or export cannot trigger writes, commands or network requests.
+
+[![Predicted path and sources for the current turn](site/screenshots/path.png)](site/screenshots/path.png)
+
+### Paired live tasks
+
+Codex `gpt-6.3-astra` summarized passenger data, drafted a brief, checked two attachments and inspected source code. Each task ran in two pairs with adaptive file prefetch held constant. We toggled only **Predictive context**. Seven of eight pairs finished sooner with it enabled.
+
+| Totals across eight pairs | Off | On |
+| --- | ---: | ---: |
+| Passed key-value checks | 8/8 | 8/8 |
+| Elapsed | 93.798 s | 50.350 s (46.32% less) |
+| Observed tool calls | 6 | 0 |
+| Input plus output tokens | 329,721 | 132,416 (59.84% less) |
+| Uncached input tokens | 139,094 | 131,736 (5.29% less) |
+
+There were no prepared attachment page hits in this sample. The model still answered when tool calls fell to zero. Codex did not expose the underlying model request count. Totals include cached input and cannot establish billing or quota savings. The checks covered specific facts only. A separate Qwen comparison included failures and timeouts. These small samples cannot establish overall answer quality or consistent speedups across models.
+
+[Method and limitations](docs/HARNESS.md) · [Per-turn records](docs/harness-codex.jsonl) · [Predictive context guide](desktop/README.md#predictive-context)
 
 ## Models and tool permissions
 
@@ -35,11 +61,11 @@ Grant browser access for one turn at a time. The model may read visible text, fi
 The preview is unsigned. Download the ZIP and matching checksum to the same folder. Open PowerShell there to check SHA-256 before extracting into a new folder.
 
 ```powershell
-$zip = '.\Foreshadow-Agent-0.7.0-win32-x64.zip'
+$zip = '.\Foreshadow-Agent-0.8.0-win32-x64.zip'
 $expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw).Trim() -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash -ne $expected) { throw 'SHA-256 mismatch' }
-Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.7.0
-& ".\Foreshadow-0.7.0\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
+Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.8.0
+& ".\Foreshadow-0.8.0\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
 ```
 
 ## How Foreshadow prepares the next read
