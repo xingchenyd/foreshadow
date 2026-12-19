@@ -1,0 +1,188 @@
+{
+  "source": "https://raw.githubusercontent.com/nyu-mll/quality/main/data/v1.0.1/QuALITY.v1.0.1.zip",
+  "sha256": "58552970c3dc4fe199654579e9f74139becd90fca61ddc2eb0b0d82cbb437341",
+  "member": "QuALITY.v1.0.1.htmlstripped.dev",
+  "license": "CC BY 4.0 articles",
+  "articles": [
+    {
+      "id": "Q99905",
+      "title": "Going off track",
+      "author": "Christopher Beanland",
+      "url": "https://thelongandshort.org/machines/whither-british-maglev",
+      "sha256": "384c88f2d651ae8d8b3442e8086bf8654f2b23a0ed479fa96843217971d3a01b",
+      "chars": 12770,
+      "questions": [
+        "99905_QYORRUOH_2",
+        "99905_QYORRUOH_6",
+        "99905_QYORRUOH_9",
+        "99905_QYORRUOH_10",
+        "99905_RJIO1V5X_1",
+        "99905_RJIO1V5X_2",
+        "99905_RJIO1V5X_3",
+        "99905_RJIO1V5X_6",
+        "99905_RJIO1V5X_8",
+        "99905_RJIO1V5X_9"
+      ],
+      "hard": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1
+      ],
+      "prompts": [
+        "e73523881b487e2099a44388817284b8ae793513f11acf8655b92c53d1ab0c92",
+        "45768765a7f51e87dd64797893521f7a1f86898c80895fd3a6af760849f62c94",
+        "cd66fd4fa16e6d052f457306a2e7f8003f0a4d545f0bdad7cb25fdb8b144a465",
+        "e4ec8ab13d3bcefeb594c14f2bd82c2c02f9524d04e634fd1e7103caced89319",
+        "ee02ab4966b3f28ab588218b6ac7582d79b7003bb15d65b9235c2df54d85163b",
+        "9873356a8c343f8294d997b9376d08d103e55943ecc910bc5e960811db19c62d",
+        "f55ac88ab49d14d143a20ad99d4db82baa306f426a36b04ccd1581ce50aa6771",
+        "3515a990d445565ca4b8e6e6f5845e60fd4cd2ba26221034d9633255b2508659",
+        "33da7754a895b332ebb8fe82d417af4e151e73e6d77765c631165521e3d0e436",
+        "a5862dba5c184edd1a4d5ff958e412cde180c520c52e97f6e822c9a237a40ff6"
+      ],
+      "labelDigest": "fa16fb25995f17deb897878303e2ec24b60491f772aef8e8a8cadecd72ea81a5"
+    },
+    {
+      "id": "Q99919",
+      "title": "Women on the march",
+      "author": "Geraldine Bedell",
+      "url": "https://thelongandshort.org/society/can-women-do-politics-differently",
+      "sha256": "5a37903bb6d10c82b7a35a1df987c8b61c357602f8e2fd8f897560a00168cbdc",
+      "chars": 15668,
+      "questions": [
+        "99919_OU3CCO1D_5",
+        "99919_OU3CCO1D_8",
+        "99919_OU3CCO1D_9",
+        "99919_N8V2WS3L_1",
+        "99919_N8V2WS3L_3",
+        "99919_N8V2WS3L_5",
+        "99919_N8V2WS3L_6",
+        "99919_N8V2WS3L_7",
+        "99919_N8V2WS3L_9",
+        "99919_N8V2WS3L_10"
+      ],
+      "hard": [
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "prompts": [
+        "963bec6898aee5ac89941d10e3603ee4eaa2f1f5db42acd88dd2783095dad8d0",
+        "b7481f7b88cecc47a2367528f8a6645d2f474c0057519d5b30c9af569642623f",
+        "a1045641ce47145fee1ee3557ad37a6e753358e9a874b78fe9505555b83cec8e",
+        "c766fc1c8662d94f00381bc5058896c6f98a71f7dfb023bd3c9587101a74020d",
+        "4bb6cade74c14fe4f278522672a175ec9686336ae4dd8c9f6d3baadfb1f0d871",
+        "51af6f7a5a600efa15dafc798a8b3cc18f5845bfe8972d353d13ec0427badc9e",
+        "db7405526536dbfbf5c0bedf212e9d15d59ba91c719ddd9f7a0e333d7d0fb16d",
+        "87c98e7a283644bf5659d13b6ffb8750f66436a82b5a6c20dd0221cb00464004",
+        "e9010d0cd346604f9a3cc8cd017dba653fd003b26acac7d9fbd2d28b7c8ab792",
+        "d3102bb02d2342e1cad6320f6cf2a345c1190815c55b98d5b7a6a80af3dade4f"
+      ],
+      "labelDigest": "2820b72ff6d3f2b65429db03cb6748e5df12e581a78bae23fc421f1d1f8f930b"
+    },
+    {
+      "id": "Q99922",
+      "title": "Participative Pedagogy for a Literacy of Literacies",
+      "author": "Howard Rheingold",
+      "url": "https://freesouls.cc/essays/03-howard-rheingold-participative-pedagogy-for-a-literacy-of-literacies.html",
+      "sha256": "f9eaa22b5f542e5335ce812a88d5348e20c75dc716ed888e7f9580ab500e1b73",
+      "chars": 15831,
+      "questions": [
+        "99922_8K2STYPN_1",
+        "99922_8K2STYPN_2",
+        "99922_8K2STYPN_4",
+        "99922_8K2STYPN_5",
+        "99922_8K2STYPN_6",
+        "99922_8K2STYPN_7",
+        "99922_ELKW21SF_3",
+        "99922_ELKW21SF_4",
+        "99922_ELKW21SF_6",
+        "99922_ELKW21SF_7"
+      ],
+      "hard": [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1
+      ],
+      "prompts": [
+        "8130092f2e14524b5a092a59c4a3f8d4c8cd79ceda9ee668b3c5b65c281a1b7f",
+        "5c98ccaa4a1c7af4f26e5dcada5359e570dbb46b1f2f74d8166c5851b5c04924",
+        "cba0840bd6eb1f239a465cc17b76a51baf9d6efe5e6731d1110a4a1bd12421ec",
+        "95027056747bc43f69257e0381b46efbdd4cca211e63b02525da9dc4035b7ab3",
+        "7a2f1a4cb8da1b79c77741e28424138165d5a299515d7e23c68157eb2cbc8d63",
+        "ffc184b25ddbb8f589b8f96d4e3b354b2b5806d9b081d6229e0eb40175b73db8",
+        "d88ab72f55bdeb70e6d0e696d25f629063da1a6df625aafccb71c0b9cd0b9164",
+        "aa204aa33ee246e3ccae1263ac415783cd53eb3b6dbbf086f4d59d324152ca1f",
+        "15d9bfe202f5dc785515e1c718dd250c8e731616b9ec858e35ad9d2b2098709e",
+        "966aed4cd233c9186e5692c630084f3b53a146466b6c594a436e896202bfe7f1"
+      ],
+      "labelDigest": "87b5bc644d0922db68904b3ede1da0054dfea1b99b78e3d22d6491b405680bb6"
+    },
+    {
+      "id": "Q99930",
+      "title": "Open Access: Casualties",
+      "author": "Peter Suber",
+      "url": "https://openaccesseks.mitpress.mit.edu/pub/abbd2v1a/release/2",
+      "sha256": "f32dab097e9e21c9dfcbf177597d29a50ce9658c7d672e5bdfe6d22568a91c53",
+      "chars": 15653,
+      "questions": [
+        "99930_RTKM04NA_1",
+        "99930_RTKM04NA_3",
+        "99930_RTKM04NA_4",
+        "99930_RTKM04NA_5",
+        "99930_RTKM04NA_6",
+        "99930_RTKM04NA_10",
+        "99930_89JAO8MF_2",
+        "99930_89JAO8MF_3",
+        "99930_89JAO8MF_6",
+        "99930_89JAO8MF_7"
+      ],
+      "hard": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0
+      ],
+      "prompts": [
+        "39f9acf6c6833e4e62b2d227fb6e46e75dc1a567bffa06c4bc8e415ef81a96c5",
+        "dad24bc5cb668a83bd05e00af69e9527177fd3d8fc7052f7cbd8fcc4d67a543d",
+        "82721c27adb89473e5a646b2d33e9bf7fbe39c03bd8f1e7222204b39dbf398fc",
+        "b5a1cf0e49ee28f86ad00ab6fc9c17186465c3a928ec10cda03c8ae6975c049d",
+        "159265855201e5b157eb90eca8a23b91ed5558e9901e55f12dad30f0995cdd4b",
+        "758bf181c5477945cc9b2958f3a1c7ba01ed43fec54b96a28c01dfc07adbd5a8",
+        "52e483f768ad78e28d3d90a92cb756161ad4f3ece219032e02afc2b1dd1f2050",
+        "a1eb2fdda5e9716cd6cabf28e8667be6a8df2fe289b70387973e0eff16137ef3",
+        "c571e8ba956d8cafcc30bb4d4d30c96172fa17b07581e9db7d8ec9f2aa6801d3",
+        "64eb0d8a9ba3a6b90f0eff22846834c945ba390048e69b577395d1113fdeb0bb"
+      ],
+      "labelDigest": "afb39647a945de930dc54df46e116e46a53b69ec70fae164a6ff0c36978cf2a9"
+    }
+  ]
+}

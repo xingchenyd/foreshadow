@@ -5,20 +5,24 @@ const assert=require('node:assert/strict');
 const {collect}=require('./live.cjs');
 const threads=require('./threads.cjs');
 const {lines,turnCount}=threads;
-const arms=['off','rank','on'];
+const extra=require('./quality-additional.json').articles;
+const additional=extra.map(a=>a.id);
+assert(!additional.some(id=>lines.includes(id)));
+const armsFor=id=>additional.includes(id)?['off','on']:['off','rank','on'];
 const providers=['codex'];
 let data;
 function pair(id){
-  const i=lines.indexOf(id);
+  const i=(additional.includes(id)?additional:lines).indexOf(id);
   assert(i>=0);
-  const order=arms.slice(i%3).concat(arms.slice(0,i%3));
+  const arms=armsFor(id);
+  const order=arms.slice(i%arms.length).concat(arms.slice(0,i%arms.length));
   return [order,[...order].reverse()].flatMap((a,k)=>a.map(label=>id+'-'+label+'-'+(k+1)));
 }
 function assigned(spec){
   const [id,arm,r]=spec.split('-');
   const ix=pair(id).indexOf(spec);
   assert(ix>=0);
-  return {id,arm,rep:Number(r),position:1+ix%3};
+  return {id,arm,rep:Number(r),position:1+ix%armsFor(id).length};
 }
 function advance(spec,answers){
   const {id,arm}=assigned(spec);
@@ -37,12 +41,14 @@ function advance(spec,answers){
   };
 }
 const study={assigned,pair,lines,providers,advance,turnCount,predict:arm=>arm!=='off'};
-module.exports=study;
+module.exports={...study,additional:{...study,lines:additional}};
 if(require.main===module){
-  const [provider,...specs]=process.argv.slice(2);
-  data=threads.preload();
+  const more=process.argv[2]==='--additional';
+  const selected=more?module.exports.additional:study;
+  const [provider,...specs]=process.argv.slice(more?3:2);
+  data=threads.preload(more?extra:undefined);
   if(provider==='--plan'){
-    for(const id of lines){
+    for(const id of selected.lines){
       const specs=pair(id);
       for(let i=0;i<turnCount();i++){
         const entries=specs.map(s=>advance(s,Array(i).fill('A')));
@@ -55,6 +61,7 @@ if(require.main===module){
     }
   }else{
     assert(providers.includes(provider));
-    collect(provider,specs,study).catch(e=>{console.error(e);process.exitCode=1;});
+    for(const s of specs)assert(selected.lines.includes(assigned(s).id));
+    collect(provider,specs,selected).catch(e=>{console.error(e);process.exitCode=1;});
   }
 }

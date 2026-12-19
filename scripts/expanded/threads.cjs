@@ -26,9 +26,9 @@ function assigned(spec){
 }
 
 let loaded;
-function preload(){
+function preload(sources=articles){
   const data=JSON.parse(fs.readFileSync('input.json','utf8'));
-  for(const source of articles){
+  for(const source of sources){
     const {text,questions}=data[source.id];
     assert.equal(digest(text),source.sha256);
     assert.deepEqual(questions.map(q=>q.id),source.questions);
