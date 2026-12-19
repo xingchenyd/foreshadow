@@ -27,14 +27,14 @@ import {
   subsumesGrep,
   subsumesListDir,
   subsumesRead,
-  WideReadMaterial,
+  ReadMaterial,
 } from './projections.js';
 
 interface CachedReadEntry {
   expanded?: boolean;
   generation: number;
   op: NormalizedReadOp;
-  material: WideReadMaterial;
+  material: ReadMaterial;
   executionDurationMs: number;
 }
 
@@ -98,7 +98,7 @@ export class SwanContainmentLattice {
   private grepCache: CachedGrepEntry[] = [];
   private verifyCache: CachedVerifyEntry[] = [];
 
-  private inFlightReads = new Map<number, InFlightTask<NormalizedReadOp, WideReadMaterial>>();
+  private inFlightReads = new Map<number, InFlightTask<NormalizedReadOp, ReadMaterial>>();
   private inFlightLists = new Map<number, InFlightTask<NormalizedListDirOp, ListDirResult>>();
   private inFlightGreps = new Map<number, InFlightTask<NormalizedGrepOp, GrepSearchResult>>();
   private inFlightVerifies = new Map<
@@ -293,7 +293,7 @@ export class SwanContainmentLattice {
     // 2. Check In-Flight tasks (W ⊇ N) and coalesce onto running Promise!
     for (const task of this.inFlightReads.values()) {
       if (!task.invalidated && subsumesRead(task.op, normOp)) {
-        let material: WideReadMaterial;
+        let material: ReadMaterial;
         try {
           material = await task.promise;
         } catch (error) {
@@ -325,7 +325,7 @@ export class SwanContainmentLattice {
     // 3. Execute underlying read (registering in-flight so concurrent requests coalesce onto this one!)
     const taskId = this.nextTaskId++;
     const genAtStart = this.workspaceGeneration;
-    const taskRecord: InFlightTask<NormalizedReadOp, WideReadMaterial> = {
+    const taskRecord: InFlightTask<NormalizedReadOp, ReadMaterial> = {
       id: taskId,
       speculativeRead: isSpeculativePrefetch,
       generationAtStart: genAtStart,
@@ -333,16 +333,17 @@ export class SwanContainmentLattice {
       invalidated: false,
       startedAtMs: t0,
       executionDurationMs: 0,
-      promise: Promise.resolve(null as unknown as WideReadMaterial),
+      promise: Promise.resolve(null as unknown as ReadMaterial),
     };
 
-    const execPromise = (async (): Promise<WideReadMaterial> => {
+    const execPromise = (async (): Promise<ReadMaterial> => {
       const execStart = performance.now();
       if (this.hooks.onUnderlyingExecution) {
         await this.hooks.onUnderlyingExecution('read_file', normOp.canonicalPath);
       }
-      const retain = isSpeculativePrefetch ? false : this.expandWindows ? 'expanded' : true;
-      const mat = await executeReadMaterial(normOp, prefetchLimit, retain);
+      const mat = this.expandWindows
+        ? await executeReadMaterial(normOp, prefetchLimit, 'indexed')
+        : await executeReadMaterial(normOp, prefetchLimit, !isSpeculativePrefetch);
       taskRecord.executionDurationMs = performance.now() - execStart;
       return mat;
     })();
@@ -724,7 +725,7 @@ export class SwanContainmentLattice {
    * Verifies `(mtimeMs, size)` and SHA-256 fallback against live filesystem so external out-of-band
    * edits on disk can never return stale bytes.
    */
-  private async verifyReadMaterialFreshness(material: WideReadMaterial): Promise<boolean> {
+  private async verifyReadMaterialFreshness(material: ReadMaterial): Promise<boolean> {
     try {
       const stat = await fs.promises.stat(material.absPath);
       if (stat.size !== material.size) {

@@ -27,6 +27,39 @@ async function withTempWorkspace(
 }
 
 describe('Pillar 2: SWAN Containment Lattice, Lossless Projections & In-Flight Coalescer', () => {
+  it('direct line indexes match ordinary decoding, preserve every boundary and respect retention limits', async () => {
+    await withTempWorkspace(async ws => {
+      const file = path.join(ws, 'text.py');
+      const wide = {kind:'read_file' as const,absPath:file,canonicalPath:'text.py',startLine:1,endLine:Infinity};
+      for (const text of ['', '\n', '\r', '\r\n', '\n\n\n', '🐈\r\nβ\r\n', 'a\n二\r\n\nZ',
+        '\ufeff🚀x\rstandalone\r', '\r\r\n\r', Buffer.from([0x0a,0x80,0xff,13,10,97])]) {
+        await fs.promises.writeFile(file,text);
+        const ref = await executeReadMaterial(wide);
+        for (const limit of [undefined,Buffer.byteLength(text)]) {
+          const indexed = await executeReadMaterial(wide,limit,'indexed');
+          assert('offsets' in indexed);
+          assert.equal(indexed.offsets.length,ref.totalLines+1);
+          assert.equal(indexed.sha256,ref.sha256);
+          for(let i=1;i<=ref.totalLines+1;i++) for (const endLine of [i,i+1,Infinity]) {
+            const request = {...wide,startLine:i,endLine};
+            assert.deepEqual(projectReadFile(indexed,request),projectReadFile(ref,request));
+          }
+        }
+      }
+      const first = {...wide,endLine:1};
+      for(const [text,allow] of [['\n'.repeat(16384),true],['\n'.repeat(16384)+'z',false],
+        ['a'.repeat(512*1024),true],['a'.repeat(512*1024+1),false]] as const) {
+        await fs.promises.writeFile(file,text);
+        const material=await executeReadMaterial(first,undefined,'indexed');
+        assert.equal('offsets' in material,allow);
+        assert.equal(material.endLine,allow?Infinity:1);
+        assert.deepEqual(projectReadFile(material,first),projectReadFile(await executeReadMaterial(first),first));
+        const partial = await executeReadMaterial(first,Buffer.byteLength(text),'indexed');
+        assert.equal(partial.endLine,1);
+      }
+    });
+  });
+
   it('reuses disjoint small-file windows, even after an empty range, without expanding replies', async () => {
     await withTempWorkspace(async ws => {
       const file = path.join(ws, 'example.ts');

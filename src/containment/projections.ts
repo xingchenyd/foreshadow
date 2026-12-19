@@ -154,14 +154,56 @@ export function smallReadWindow(bytes: number, lines: number): boolean {
   return bytes <= MAX_REUSE_BYTES && lines <= MAX_REUSE_LINES;
 }
 
+// A bounded direct read can keep one decoded string and line boundaries.
+// For ordinary library callers retain the original segmentsSlice contract.
+type IndexedRead = Omit<WideReadMaterial, 'segmentsSlice'> & {
+  text: string;
+  offsets: Uint32Array;
+};
+export type ReadMaterial = WideReadMaterial | IndexedRead;
+
+function indexLines(text: string) {
+  const starts = [0];
+  let crlf = false, lf = false;
+  let start = 0;
+  while (start < text.length) {
+    if (starts.length > 16384) return;
+    const end = text.indexOf('\n', start);
+    if (end === -1) {
+      starts.push(text.length);
+      break;
+    }
+    if (end > start && text.charCodeAt(end - 1) === 13) crlf = true;
+    else lf = true;
+    starts.push(start = end + 1);
+  }
+  const lineEnding: WideReadMaterial['lineEnding'] = crlf ? lf ? 'MIXED' : 'CRLF' : 'LF';
+  return { text, offsets: Uint32Array.from(starts), totalLines: starts.length - 1, lineEnding };
+}
+
+export function executeReadMaterial(
+  op: NormalizedReadOp, prefetchLimit: number | undefined, retain: 'indexed'
+): Promise<ReadMaterial>;
+export function executeReadMaterial(
+  op: NormalizedReadOp, prefetchLimit?: number, retain?: boolean | 'expanded'
+): Promise<WideReadMaterial>;
 export async function executeReadMaterial(
-  op: NormalizedReadOp, prefetchLimit?: number, retain: boolean | 'expanded' = false
-): Promise<WideReadMaterial> {
+  op: NormalizedReadOp, prefetchLimit?: number, retain: boolean | 'expanded' | 'indexed' = false
+): Promise<ReadMaterial> {
   const [rawBuffer, stat] = prefetchLimit === undefined
     ? await Promise.all([fs.promises.readFile(op.absPath), fs.promises.stat(op.absPath)])
     : await boundedMaterial(op.absPath, prefetchLimit);
   const sha256 = crypto.createHash('sha256').update(rawBuffer).digest('hex');
   const rawContent = rawBuffer.toString('utf8');
+  const base = {
+    canonicalPath: op.canonicalPath, absPath: op.absPath,
+    mtimeMs: stat.mtimeMs, ctimeMs: stat.ctimeMs, size: stat.size, sha256,
+  };
+  if (retain === 'indexed' && stat.isFile() && rawBuffer.length === stat.size && rawBuffer.length <= 512 * 1024 &&
+      (prefetchLimit === undefined || (op.startLine === 1 && op.endLine === Infinity))) {
+    const index = indexLines(rawContent);
+    if (index) return { ...base, ...index, startLine: 1, endLine: Infinity };
+  }
   const { segments, lineEnding } = partitionPreservingLineEndings(rawContent);
   const totalLines = segments.length;
   const keepAll = retain && prefetchLimit === undefined && stat.isFile() && rawBuffer.length === stat.size &&
@@ -176,22 +218,17 @@ export async function executeReadMaterial(
   const segmentsSlice = keepAll ? segments : segments.slice(sliceStartIdx, sliceEndIdx);
 
   return {
-    canonicalPath: op.canonicalPath,
-    absPath: op.absPath,
+    ...base,
     startLine: keepAll ? 1 : op.startLine,
     endLine: keepAll ? Infinity : op.endLine,
     segmentsSlice,
     totalLines,
     lineEnding,
-    mtimeMs: stat.mtimeMs,
-    ctimeMs: stat.ctimeMs,
-    size: stat.size,
-    sha256,
   };
 }
 
 export function projectReadFile(
-  wide: WideReadMaterial,
+  wide: ReadMaterial,
   narrow: Pick<NormalizedReadOp, 'canonicalPath' | 'startLine' | 'endLine'>
 ): ReadFileResult {
   const totalLines = wide.totalLines;
@@ -226,7 +263,9 @@ export function projectReadFile(
 
   const offsetStart = reqStart - wide.startLine;
   const offsetEnd = clampedEnd - wide.startLine + 1;
-  const content = wide.segmentsSlice.slice(offsetStart, offsetEnd).join('');
+  const content = 'offsets' in wide
+    ? wide.text.slice(wide.offsets[offsetStart], wide.offsets[offsetEnd])
+    : wide.segmentsSlice.slice(offsetStart, offsetEnd).join('');
 
   return {
     path: narrow.canonicalPath,
