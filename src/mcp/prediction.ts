@@ -318,6 +318,8 @@ interface Trial {
   age: number;
 }
 
+export const MAX_UNUSED_BYTES = 512 * 1024;
+
 export class AdaptiveAdmission {
   private readonly trials = new Map<string, Trial>();
   private readonly debt = new Map<Task, number>();
@@ -399,12 +401,13 @@ export class AdaptiveAdmission {
     // work across tasks. Near-term exposure per task falls from 128 to 32 KiB
     // with misses. Old trials still count toward the session limit, and only
     // real reuse or cancellation releases their bytes.
-    if (bytes + this.stats.unusedBytes > 512 * 1024) return 'budget';
+    if (bytes + this.stats.unusedBytes > MAX_UNUSED_BYTES) return 'budget';
     let outstanding = 0;
     for (const trial of this.trials.values()) {
       if (trial.task === task && trial.age < 2) outstanding += trial.bytes;
     }
-    if (outstanding + bytes > (128 - penalty * 2) * 1024) {
+    const firstPath = reasons.includes('task-path') && penalty === 0 && this.trials.size === 0;
+    if (!firstPath && outstanding + bytes > (128 - penalty * 2) * 1024) {
       this.debt.set(task, Math.max(0, penalty - 4));
       return 'budget';
     }

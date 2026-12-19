@@ -32,6 +32,7 @@ export function parseTaskHints(raw = ''): TaskFileHint[] {
 export function initialPaths(request: string): TaskFileHint[] {
   if (typeof request !== 'string') return [];
   const text = request.slice(0, 32_000).replaceAll('\\', '/');
+  if (!text.includes('.')) return [];
   const refs: TaskFileHint[] = [];
   const stack: TaskFileHint[] = [];
   const add = (file: string, source: TaskFileHint['source'], list = refs) => {
@@ -39,13 +40,14 @@ export function initialPaths(request: string): TaskFileHint[] {
   };
   // GitHub links and traceback lines are frequent in bug reports. Strip the
   // fixed source prefix and reject absolute filesystem paths and arbitrary URLs.
-  for (const m of text.matchAll(/(?:https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:blob|raw)\/[\w.-]+\/|\/site-packages\/|(?:^|[\s("'：\[\x60])@?(?:\.\/)?)([\w-][\w.\/-]{1,199}\.(?:[cm]?[jt]sx?|py|rs|go|java|cs|c|cc|cpp|h|hpp))(?=$|[^\w./-]|\.(?!\w))/gim)) {
+  for (const m of text.matchAll(/(?:https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:blob|raw)\/[\w.-]+\/|\/site-packages\/|(?:^|[\s("'：，、（“\[\x60]|(?<=\p{Script=Han})(?=@))@?(?:\.\/)?)([\w-][\w.\/-]{1,199}\.(?:[cm]?[jt]sx?|py|rs|go|java|cs|c|cc|cpp|h|hpp))(?=$|[^\w./-]|\.(?!\w))/gimu)) {
     if (m[1].includes('/') || m[0].includes('@')) {
       // A user's own path carries more evidence than an installed wrapper.
       // Within a conventional Python traceback the innermost frame is last.
       const suffix = text.slice(m.index + m[0].length, m.index + m[0].length + 24);
-      const frame = m[0].startsWith('/site-packages/') && /^["'],\s+line\s+\d+/.test(suffix);
-      add(m[1], 'path', frame ? stack : refs);
+      const frame = m[0].includes('/site-packages/') && /^["'],\s+line\s+\d+/.test(suffix);
+      const file = frame ? m[1].split('/site-packages/').at(-1)! : m[1];
+      add(file, 'path', frame ? stack : refs);
     }
   }
   for (const frame of stack.reverse()) add(frame.path, frame.source);

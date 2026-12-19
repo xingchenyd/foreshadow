@@ -13,6 +13,10 @@ it('derives bounded source-only hints without copying user text', () => {
   assert(!JSON.stringify(data).includes(tag));
   assert.deepEqual(initialPaths('https://github.com/owner/project/blob/main/core/x.rs#L7'),[{path:'core/x.rs',source:'path'}]);
   assert.deepEqual(initialPaths('from alpha.beta import c'),[]);
+  assert.deepEqual(initialPaths('排查@src/orders.ts问题，以及“lib/pay.js”'),data);
+  assert.deepEqual(initialPaths('orders.forms.LineItem'),[]);
+  assert.deepEqual(initialPaths('orders.forms.LineItem and users.forms.User'),[]);
+  assert.deepEqual(initialPaths('https://hosts.orders.forms/A and x@staff.forms.User'),[]);
   assert.equal(initialPaths('from alpha.beta.gamma import Example')[0].source,'module');
   assert.deepEqual(initialPaths('from alpha.beta.gamma import C\nfrom pkg.alpha.delta import F'),[]);
   assert.deepEqual(initialPaths('C:\\private\\x.py /temp/user/x.py ../a.ts ./x/.hidden/y.ts node_modules/foo/bar.ts data/secrets.py'),[]);
@@ -30,6 +34,7 @@ it('prioritizes explicit references, then innermost Python frames, and rejects a
   ].join('\n');
   assert.deepEqual(initialPaths(traceback).map(h => h.path), ['storage/sql.py','storage/query.py','wrappers/io.py']);
   assert.equal(initialPaths(traceback + '\n@src/store/data.py')[0].path, 'src/store/data.py');
+  assert.equal(initialPaths('File "env/lib/python3/site-packages/store/items.py", line 26')[0].path, 'store/items.py');
   for (const text of ['\x60app.shop.forms\x60','[app.shop.forms]','app.shop.forms.LineItem']) {
     assert.deepEqual(initialPaths(text)[0], {path:'app/shop/forms.py', source:'module'});
   }

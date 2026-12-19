@@ -27,6 +27,26 @@ async function withTempWorkspace(
 }
 
 describe('Pillar 2: SWAN Containment Lattice, Lossless Projections & In-Flight Coalescer', () => {
+  it('matches existing targets asynchronously and refuses to speculate through aliases or missing parents', async () => {
+    await withTempWorkspace(async dir => {
+      const workspace = path.join(dir, 'project');
+      const inner = path.join(workspace, 'lib');
+      await fs.promises.mkdir(inner, { recursive: true });
+      await fs.promises.writeFile(path.join(inner, 'run.ts'), 'source');
+      const guard = new PathGuard(workspace);
+      const absent = 'missing/dir/file.ts';
+      assert.equal(guard.resolve(absent).canonicalRel, absent);
+      await assert.rejects(guard.resolveExistingUnaliased(absent), { code: 'ENOENT' });
+      const target = 'lib/run.ts';
+      assert.deepEqual(await guard.resolveExistingUnaliased('lib\\run.ts'), guard.resolve(target));
+      await fs.promises.symlink(inner, path.join(workspace, 'mirror'), 'junction');
+      assert.equal(guard.resolve('mirror/run.ts').canonicalRel, 'mirror/run.ts');
+      for (const file of ['mirror/run.ts', '../x.ts', 'bad\0.ts']) {
+        await assert.rejects(guard.resolveExistingUnaliased(file), { code: 'ERR_PATH_CONTAINMENT' });
+      }
+    });
+  });
+
   it('direct line indexes match ordinary decoding, preserve every boundary and respect retention limits', async () => {
     await withTempWorkspace(async ws => {
       const file = path.join(ws, 'text.py');

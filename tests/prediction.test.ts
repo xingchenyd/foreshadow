@@ -48,7 +48,7 @@ function session(t: TestContext, workspaceRoot: string, options: Partial<DirectM
     return reply?.result as ToolResponse;
   };
   return {
-    stats, rankings, invoke, finish,
+    stats, rankings, invoke, finish, ready: () => peer.waitForPrefetch(),
     read: (file: string, range: object = {}) => invoke('read_file', { path: file, ...range }),
   };
 }
@@ -476,6 +476,37 @@ it('adaptive keeps task feedback separate and never admits more than 8 MiB', asy
   assert.equal(summary.predictionHits, 64);
   assert.equal(summary.admittedBytes, 8 * 1024 * 1024);
   assert.equal(summary.adaptive?.unusedBytes, 0);
+});
+
+it('allows a single large request path while enforcing both byte caps and excluding module guesses', async t => {
+  const files: Record<string, string> = { 'one.ts': 'a\n' + 'x'.repeat(512 * 1024 - 2) };
+  files['too-big.ts'] = files['one.ts'] + '!';
+  for (let i = 0; i < 61; i++) {
+    files['start' + i + '.ts'] = 'import { a } from "./dep' + i + '.ts"; a();';
+    files['dep' + i + '.ts'] = 'a\n' + 'x'.repeat(128 * 1024 - 2);
+  }
+  const root = await fixture(t, files);
+  for (const hint of [{ path: 'too-big.ts', source: 'path' }, { path: 'one.ts', source: 'module' }] as const) {
+    const denied = session(t, root, { prefetch:'adaptive', taskPaths:[hint] });
+    await denied.ready();
+    assert.equal((await denied.finish()).admittedBytes, 0);
+  }
+  const p = session(t, root, { prefetch:'adaptive',taskType:'debug',taskPaths:[{path:'one.ts',source:'path'}] });
+  await p.ready();
+  const first = await p.read('one.ts', {endLine:1});
+  assert.equal(first.structuredContent.prediction?.reasons[0], 'task-path');
+  assert.doesNotMatch(first.content[0].text,/xx/);
+  for (let i=0;i<61;i++) {
+    await p.read('start' + i + '.ts');
+    const r = await p.read('dep' + i + '.ts',{endLine:1});
+    assert.equal(!!r.structuredContent.prediction,i<60);
+  }
+  const stats = await p.finish();
+  assert.equal(stats.predictionHits,61);
+  assert.equal(stats.admittedBytes,8 * 1024 * 1024);
+  assert.equal(stats.adaptive!.unusedBytes,0);
+  assert.equal(stats.adaptive!.peakUnusedBytes,512 * 1024);
+  assert.ok(stats.adaptive!.budget);
 });
 
 it('adaptive auto probes only the entry module companion and limits its size', async t => {

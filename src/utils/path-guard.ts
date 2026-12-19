@@ -38,6 +38,22 @@ export class PathGuard {
   }
 
   public resolve(inputPath: string = ''): ResolvedWorkspacePath {
+    return this.normalize(inputPath, 'foreground');
+  }
+
+  /** Read-ahead needs a real, existing, non-aliased path. A failed probe
+   * ends here, without synchronously walking nonexistent ancestors. */
+  public async resolveExistingUnaliased(inputPath: string): Promise<ResolvedWorkspacePath> {
+    const result = this.normalize(inputPath, 'existing');
+    const real = await fs.promises.realpath(result.absPath);
+    const relative = path.relative(this.rootReal, real);
+    if (path.isAbsolute(relative) || relative.split(path.sep).join('/') !== result.canonicalRel) {
+      throw new PathContainmentError(inputPath, 'Speculative target must match its real workspace path');
+    }
+    return result;
+  }
+
+  private normalize(inputPath: string, mode: 'foreground' | 'existing'): ResolvedWorkspacePath {
     if (typeof inputPath !== 'string') {
       throw new PathContainmentError(String(inputPath), 'Path must be a string');
     }
@@ -79,8 +95,8 @@ export class PathGuard {
       throw new PathContainmentError(inputPath);
     }
 
-    // Symlink / junction escape check against nearest existing ancestor
-    this.verifyRealAncestorContainment(absTarget, inputPath);
+    // Foreground access may create missing paths, so check the parent too.
+    if (mode === 'foreground') this.verifyRealAncestorContainment(absTarget, inputPath);
 
     const canonicalRel =
       relToRoot === ''

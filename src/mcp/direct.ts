@@ -6,12 +6,13 @@ import { ForeshadowRuntime } from '../runtime.js';
 import type { GrepSearchRequest, GrepSearchResult, ReadFileResult } from '../types.js';
 import { ForeshadowMcpServer } from './mcp-server.js';
 import {
-  AdaptiveAdmission, type AdaptiveStats, SmartPredictor, SOURCE, SKIP_DIR, taskTypes, type PredictionInfo, type RankedCandidate, type TaskType,
+  AdaptiveAdmission, MAX_UNUSED_BYTES, type AdaptiveStats, SmartPredictor, SOURCE, SKIP_DIR, taskTypes, type PredictionInfo, type RankedCandidate, type TaskType,
 } from './prediction.js';
 export type { AdaptiveStats, PredictionInfo, RankedCandidate, TaskType } from './prediction.js';
 
 const MAX_FILE = 128 * 1024;
 const MAX_READS = 64;
+const SESSION_BYTES = MAX_READS * MAX_FILE;
 const MAX_PROBES = 4;
 
 export interface DirectMcpOptions {
@@ -208,12 +209,19 @@ class DirectRuntime extends ForeshadowRuntime {
       }
       if (this.stopping || !SOURCE.test(candidate) || candidate.split('/').some(part => SKIP_DIR.test(part))) continue;
       try {
-        const { canonicalRel, absPath } = this.pathGuard.resolve(candidate);
+        const { canonicalRel, absPath } = await this.pathGuard.resolveExistingUnaliased(candidate);
+        if (this.stopping) return;
         if (this.attemptedFiles.has(canonicalRel) || this.recentlyRead.has(canonicalRel)) continue;
         const stat = await fs.lstat(absPath);
-        if (!stat.isFile() || stat.size > MAX_FILE || (this.smart && stat.nlink !== 1)) continue;
-        const actual = await fs.realpath(absPath);
-        if (path.relative(this.pathGuard.rootReal, actual).split(path.sep).join('/') !== canonicalRel) continue;
+        // Only an explicit path at session start may spend the existing
+        // unused-work budget at once. Never extend the lifetime byte cap.
+        const explicit = prediction?.reasons.includes('task-path') && !this.attemptedFiles.size;
+        if (!stat.isFile() || stat.size > (explicit ? MAX_UNUSED_BYTES : MAX_FILE) ||
+            (this.smart && stat.nlink !== 1)) continue;
+        if (this.admittedBytes + stat.size > SESSION_BYTES) {
+          if (this.adaptive) this.adaptive.stats.budget++;
+          return;
+        }
         if (this.stopping || this.recentlyRead.has(canonicalRel)) return;
         if (this.adaptive && prediction) {
           const decline = this.adaptive.reason(prediction, choices as RankedCandidate[], stat.size);
