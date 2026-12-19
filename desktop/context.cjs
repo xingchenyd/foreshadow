@@ -319,6 +319,13 @@ function clip(text, limit = MAX_RESULT) {
     return largestPrefix(chars.length, limit, n => render(chars.slice(0, n).join(''), 1, true)) || OMITTED;
   }
   if (text.length <= limit) return text;
+  if (Array.isArray(result?.matches) && Array.isArray(result.context)) {
+    // Drop optional neighboring lines before shrinking the caller's match list.
+    delete result.context;
+    result.contextTruncated = true;
+    const plain=JSON.stringify(result);
+    if(plain.length<=limit)return plain;
+  }
   const field = Array.isArray(result?.matches) ? 'matches' : 'entries';
   if (!Array.isArray(result?.[field])) return OMITTED;
   const rows = result[field];

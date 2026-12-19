@@ -489,7 +489,12 @@ export class SwanContainmentLattice {
   ): Promise<ResolvedToolEnvelope<GrepSearchResult>> {
     const t0 = performance.now();
     const resolvedDir = this.pathGuard.resolve(req.path ?? '');
+    const contextLines = req.contextLines ?? 0;
+    if (!Number.isSafeInteger(contextLines) || contextLines < 0 || contextLines > 12) {
+      throw new Error('contextLines must be an integer between 0 and 12');
+    }
     const normOp: NormalizedGrepOp = {
+      ...(contextLines ? {contextLines} : {}),
       kind: 'grep_search',
       canonicalDir: resolvedDir.canonicalRel,
       absDir: resolvedDir.absPath,
@@ -534,6 +539,7 @@ export class SwanContainmentLattice {
       (_, result) => projectGrepSearch(result, normOp),
       () => this.search(normOp),
       entry => {
+        if (entry.op.contextLines) return;
         this.grepCache.push(entry);
         if (this.grepCache.length > 64) this.grepCache.shift();
       }

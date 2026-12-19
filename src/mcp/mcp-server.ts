@@ -10,6 +10,7 @@ export interface ForeshadowMcpOptions {
   output?: 'compact' | 'full';
   /** Restrict discovery and invocation. Also disables command prefetch on this runtime. */
   tools?: 'read-only' | 'all';
+  searchContext?: boolean;
 }
 
 export interface JsonRpcRequest {
@@ -180,11 +181,13 @@ const READ_ONLY_TOOLS = MCP_TOOLS_MANIFEST.filter(tool =>
 export class ForeshadowMcpServer {
   private readonly runtime: ForeshadowRuntime;
   private readonly compact: boolean;
+  private readonly searchContext: boolean;
   private readonly tools: ReadonlyArray<(typeof MCP_TOOLS_MANIFEST)[number]>;
 
   constructor(runtime: ForeshadowRuntime, options: ForeshadowMcpOptions = {}) {
     this.runtime = runtime;
     this.compact = options.output === 'compact';
+    this.searchContext = options.searchContext === true;
     if (options.tools !== undefined && options.tools !== 'all' && options.tools !== 'read-only') {
       throw new Error('Invalid MCP tool selection');
     }
@@ -235,7 +238,12 @@ export class ForeshadowMcpServer {
             jsonrpc: '2.0',
             id: req.id ?? null,
             result: {
-              tools: this.tools,
+              tools: this.searchContext ? this.tools.map(t => t.name === 'grep_search' ? {
+                ...t, inputSchema: { ...t.inputSchema, properties: { ...t.inputSchema.properties,
+                  contextLines: { type: 'integer', minimum: 0, maximum: 12,
+                    description: 'Include up to this many adjacent lines on each side of selected matches (4 windows, 3200 characters total). Useful to inspect definitions without another read.' },
+                } },
+              } : t) : this.tools,
             },
           };
 
@@ -401,7 +409,12 @@ export class ForeshadowMcpServer {
         if (typeof args.pattern !== 'string') {
           throw new Error('grep_search requires string parameter "pattern"');
         }
+        const near = args.contextLines;
+        if (near !== undefined && (!this.searchContext || typeof near !== 'number' || !Number.isSafeInteger(near) || near < 0 || near > 12)) {
+          throw new Error('Invalid or unsupported contextLines');
+        }
         return this.runtime.grepSearch({
+          ...(typeof near === 'number' && near ? { contextLines: near } : {}),
           pattern: args.pattern,
           path: typeof args.path === 'string' ? args.path : '',
           isRegex: typeof args.isRegex === 'boolean' ? args.isRegex : false,

@@ -92,7 +92,7 @@ async function collect(provider,specs,study={assigned,turnCount,advance}){
   const base=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),'fs-public-')));
   const historyFile=path.join(base,'history.json'),cwd=path.join(base,'empty');
   fs.mkdirSync(cwd);
-  let answer,chars,sha,observed,start;
+  let answer,chars,sha,observed,start,activeArm;
   function observe(emit){
     return event=>{
       if(observed){
@@ -104,6 +104,14 @@ async function collect(provider,specs,study={assigned,turnCount,advance}){
   }
   function capture(Session){
     return class extends Session{
+      async start(options){
+        if(study.offerContext)this.nodeEnv.FORESHADOW_TRIAL_CONTEXT=study.offerContext(activeArm)?'1':'0';
+        return super.start(options);
+      }
+      _tool(item,running){
+        if(!running&&observed&&study.recordTool)study.recordTool(observed.search,item);
+        return super._tool(item,running);
+      }
       async send(text,args){
         chars=text.length;sha=hash(text);
         observed.readyMs=elapsed(start);
@@ -120,6 +128,7 @@ async function collect(provider,specs,study={assigned,turnCount,advance}){
     createAgy:emit=>new Google({emit:observe(emit),turnTimeout:420000})});
   async function run(spec){
     const {id,arm,rep,position}=study.assigned(spec);
+    activeArm=arm;
     const file=path.join(provider,spec+'.json');
     if(fs.existsSync(file)){
       const record=read(file);
@@ -146,7 +155,7 @@ async function collect(provider,specs,study={assigned,turnCount,advance}){
       }
       assert(index<limit&&item.text?.trim());
       answer='';chars=0;sha=null;
-      observed={usageEvents:0};
+      observed={usageEvents:0,...(study.offerContext?{search:{requested:0,delivered:0,chars:0}}:{})};
       const materials=item.materials||[];
       const anticipate=study.predict?study.predict(arm):arm==='on'&&!history;
       if(item.restart){ws.newTask();ws.history.tasks.length=0;}

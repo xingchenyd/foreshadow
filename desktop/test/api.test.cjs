@@ -462,3 +462,13 @@ test('respect Connection close and never repeat a failed POST even on a reused c
   assert.equal(calls.length,4);
   assert.doesNotMatch(JSON.stringify(calls[3].payload.messages),/inspect/);
 });
+
+test('an oversized search drops requested excerpts before exact matches',()=>{
+  const {clip}=require('../context.cjs');
+  const matches=[['main.ts',1,4,'const year = 2026;'],['src/year.ts',32,5,'export function year() {']];
+  const packet=JSON.stringify({matches,context:[{file:'main.ts',content:'data'.repeat(300)}]});
+  const result=JSON.parse(clip(packet,200));
+  assert.deepEqual(result.matches,matches);
+  assert.equal(result.contextTruncated,true);
+  assert(!result.context);
+});

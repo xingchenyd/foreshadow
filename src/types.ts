@@ -85,6 +85,15 @@ export interface GrepSearchRequest {
   caseSensitive?: boolean;
   includeGlob?: string;
   maxResults?: number;
+  /** When explicitly requested, capture up to 12 adjacent lines on each side. */
+  contextLines?: number;
+}
+
+export interface GrepWindow {
+  file: string;
+  startLine: number;
+  endLine: number;
+  content: string;
 }
 
 export interface GrepSearchResult {
@@ -94,6 +103,7 @@ export interface GrepSearchResult {
   caseSensitive: boolean;
   includeGlob?: string;
   matches: GrepMatch[];
+  context?: GrepWindow[];
   totalMatches: number;
   isTruncated: boolean;
 }

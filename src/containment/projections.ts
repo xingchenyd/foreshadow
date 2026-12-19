@@ -9,6 +9,7 @@ import {
   ReadFileResult,
 } from '../types.js';
 import { PathGuard } from '../utils/path-guard.js';
+import { SearchContext } from './search-context.js';
 
 const IGNORED_SCAN_DIRS = new Set([
   '.git',
@@ -72,6 +73,7 @@ export interface NormalizedGrepOp {
   caseSensitive: boolean;
   includeGlob?: string;
   maxResults: number;
+  contextLines?: number;
 }
 
 /**
@@ -502,6 +504,9 @@ export function subsumesGrep(
   wideResult: GrepSearchResult,
   narrowOp: NormalizedGrepOp
 ): boolean {
+  // A narrow query can have different best excerpts. Never transfer
+  // nearby lines from another query, or claim that a plain scan has them.
+  if (wideOp.contextLines || narrowOp.contextLines) return false;
   // SWAN Soundness Condition 1: A truncated wide grep cannot guarantee completeness
   if (wideResult.isTruncated) {
     return false;
@@ -582,6 +587,7 @@ export async function executeGrepPass(
   // without retaining its line or allocating records for the rest of the file.
   const slots = Math.min(8, candidateFiles.length);
   const queries = ops.map(q => ({
+    context: q.contextLines ? new SearchContext(q.contextLines) : undefined,
     q, literal: q.caseSensitive ? q.pattern : q.pattern.toLowerCase(),
     totalMatches: 0, lanes: Array.from({length: slots}, () => [] as GrepMatch[]),
   }));
@@ -612,19 +618,23 @@ export async function executeGrepPass(
           query.totalMatches++;
           const matches = query.lanes[slot];
           if (matches.length < q.maxResults) {
-            matches.push({file: file.canonicalRel, lineNumber, column, lineText});
+            const match = {file: file.canonicalRel, lineNumber, column, lineText};
+            query.context?.capture(match, matches.length, text, end - lineText.length, start);
+            matches.push(match);
           }
         }
       }
     }
   }
   await Promise.all(Array.from({length: slots}, (_, i) => worker(i)));
-  return queries.map(({q, totalMatches, lanes}) => {
+  return queries.map(({q, totalMatches, lanes, context}) => {
     const sorted = lanes.flat().sort((a, b) => a.file === b.file ? a.lineNumber - b.lineNumber : a.file < b.file ? -1 : 1);
+    const matches = sorted.slice(0, q.maxResults);
     return {
       pattern: q.pattern, path: q.canonicalDir, isRegex: q.isRegex,
       caseSensitive: q.caseSensitive, includeGlob: q.includeGlob,
-      matches: sorted.slice(0, q.maxResults), totalMatches, isTruncated: totalMatches > q.maxResults,
+      matches, ...(context ? {context: context.select(matches)} : {}),
+      totalMatches, isTruncated: totalMatches > q.maxResults,
     };
   });
 }

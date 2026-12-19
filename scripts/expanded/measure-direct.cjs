@@ -23,6 +23,7 @@ async function main(args){
   const file=trace(workspaceRoot);
   const fd=fs.openSync(file,'ax',0o600);
   const session=createDirectMcp({workspaceRoot,prefetch,taskType:'auto',gitHistory:false,
+    searchContext:process.env.FORESHADOW_TRIAL_CONTEXT==='1',
     taskPaths:parseTaskHints(process.env.FORESHADOW_SOURCE_HINTS),
     onStats({attempted,completed,failed,admittedBytes}){
       fs.writeSync(fd,[attempted,completed,failed,admittedBytes].join(' ')+'\n');
