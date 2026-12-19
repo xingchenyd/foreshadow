@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <title>Foreshadow</title>
+  <defs>
+    <linearGradient id="lead" gradientUnits="userSpaceOnUse" x1="14" y1="81" x2="66" y2="10">
+      <stop stop-color="#1652E7"/><stop offset=".55" stop-color="#296DFF"/><stop offset="1" stop-color="#699DFF"/>
+    </linearGradient>
+    <linearGradient id="echo" gradientUnits="userSpaceOnUse" x1="42" y1="81" x2="78" y2="40">
+      <stop stop-color="#2945DE"/><stop offset=".57" stop-color="#3473FA"/><stop offset="1" stop-color="#54CBFF"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#lead)" d="M4 81 41 15H93L81 36H50L25 81Z"/>
+  <path fill="#C9F5FF" fill-opacity=".38" d="M4 81 41 15H93L46 22Z"/>
+  <path fill="#0738BC" fill-opacity=".45" d="M46 22 50 36 25 81Z"/>
+  <path fill="#1655EB" fill-opacity=".35" d="M46 22 93 15 81 36Z"/>
+  <path fill="url(#echo)" d="M31 81 52 43H80L69 62H62L51 81Z"/>
+  <path fill="#C5F3FF" fill-opacity=".46" d="M31 81 52 43H80L57 49Z"/>
+  <path fill="#133FC5" fill-opacity=".38" d="M57 49 62 62 51 81Z"/>
+</svg>
