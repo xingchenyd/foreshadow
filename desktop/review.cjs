@@ -31,7 +31,7 @@ function child(root, rel) {
   return target;
 }
 
-async function gitInventory(root) {
+async function gitInventory(root, signal) {
   let dir = root;
   for (;;) {
     try { await fsp.lstat(path.join(dir, '.git')); break; }
@@ -52,7 +52,7 @@ async function gitInventory(root) {
   const { stdout } = await promisify(execFile)(git, [
     '--no-optional-locks', '--no-pager', '-c', 'core.fsmonitor=false', '-C', root,
     'ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', '.',
-  ], { env, windowsHide: true, timeout: 6000, maxBuffer: 2 * 1024 * 1024, encoding: 'buffer' });
+  ], { env, signal, windowsHide: true, timeout: 6000, maxBuffer: 2 * 1024 * 1024, encoding: 'buffer' });
   if (!isUtf8(stdout)) throw new Error('Git 路径编码不支持。');
   const files = new Set(), dirs = new Set();
   for (const rel of stdout.toString().split('\0')) {
@@ -93,16 +93,48 @@ async function readText(target, stat) {
   } finally { await fd.close(); }
 }
 
-async function scan(root, rootId) {
-  const git = await gitInventory(root);
+async function scan(root, rootId, signal) {
+  signal?.throwIfAborted();
+  const git = await gitInventory(root, signal);
   const data = {
     git: Boolean(git), names: new Set(), complete: new Set(), dirs: new Map(), files: new Map(),
     ids: new Set(), skipped: 0, limited: false,
   };
   const queue = [''];
   let bytes = 0, checked = 0, visited = 0;
-  while (queue.length) {
-    const rel = queue.shift();
+  // Allow bounded parallel I/O, but assign the existing byte budget in
+  // enumeration order. A later small file must never race past an earlier
+  // large file, even if its metadata or contents are available sooner.
+  const pending = [];
+  async function flush() {
+    if (!pending.length) return;
+    signal?.throwIfAborted();
+    const batch = pending.splice(0);
+    const metadata = await Promise.all(batch.map(async file => {
+      try {
+        const target = child(root, file);
+        const item = await fsp.lstat(target, statOptions);
+        if (regular(item) && !path.relative(target, await fsp.realpath(target))) return { target, item };
+      } catch { /* Uncertain entries are skipped, never counted as absent. */ }
+    }));
+    signal?.throwIfAborted();
+    const records = await Promise.all(metadata.map(entry => {
+      if (!entry) return null;
+      const size = Number(entry.item.size);
+      if (bytes + size > MAX_BYTES) { data.limited = true; return false; }
+      bytes += size;
+      return readText(entry.target, entry.item).catch(() => null);
+    }));
+    for (const [i,record] of records.entries()) {
+      if (record) {
+        data.files.set(batch[i], record);
+        data.ids.add(record.identity);
+      } else if (record !== false) data.skipped++;
+    }
+  }
+  walk: for (let i=0; i<queue.length; i++) {
+    signal?.throwIfAborted();
+    const rel = queue[i];
     const dir = rel ? child(root, rel) : root;
     let handle;
     try {
@@ -112,7 +144,7 @@ async function scan(root, rootId) {
       data.dirs.set(rel, identity(stat));
       handle = await fsp.opendir(dir);
       for await (const entry of handle) {
-        if (++visited > MAX_ENTRIES) { data.limited = true; return data; }
+        if (++visited > MAX_ENTRIES) { data.limited = true; break walk; }
         const file = rel ? rel + '/' + entry.name : entry.name;
         data.names.add(key(file));
         if (!safeName(entry.name) || PRIVATE.test(entry.name) || entry.isSymbolicLink()) { data.skipped++; continue; }
@@ -124,25 +156,17 @@ async function scan(root, rootId) {
         }
         if (!entry.isFile() || (git && !git.files.has(key(file)))) { data.skipped++; continue; }
         if (++checked > MAX_FILES) { data.limited = true; continue; }
-        try {
-          const target = child(root, file);
-          const item = await fsp.lstat(target, statOptions);
-          if (!regular(item) || path.relative(target, await fsp.realpath(target))) { data.skipped++; continue; }
-          if (bytes + Number(item.size) > MAX_BYTES) { data.limited = true; continue; }
-          bytes += Number(item.size);
-          const record = await readText(target, item);
-          if (record) {
-            data.files.set(file, record);
-            data.ids.add(record.identity);
-          } else data.skipped++;
-        } catch { data.skipped++; }
+        pending.push(file);
+        if (pending.length === 8) await flush();
       }
       data.complete.add(key(rel));
     } catch (err) {
-      if (!rel) throw err;
+      if (!rel || signal?.aborted) throw err;
       data.skipped++;
     }
   }
+  await flush();
+  signal?.throwIfAborted();
   return data;
 }
 
@@ -309,7 +333,8 @@ function restore(root, entry, dirs) {
   }
 }
 
-async function beginReview(cwd, saved = null) {
+async function beginReview(cwd, saved = null, signal) {
+  signal?.throwIfAborted();
   const root = path.resolve(cwd);
   const info = await fsp.lstat(root, statOptions);
   if (!info.isDirectory() || info.isSymbolicLink() || path.relative(root, await fsp.realpath(root))) {
@@ -319,7 +344,9 @@ async function beginReview(cwd, saved = null) {
   if (saved && (saved.root !== root || saved.rootId !== rootId || saved.version !== 1)) {
     throw new Error('项目目录已被移动或替换，不能加载此检查点。');
   }
-  let before = saved ? null : await scan(root, rootId);
+  // Stop initial work promptly. Once a write could have started we must
+  // still compare on cancellation so partially written files can be reviewed.
+  let before = saved ? null : await scan(root, rootId, signal);
   let dirs, finishing, note = '正在比较本轮工作区文件。';
   const entries = saved?.entries || new Map();
   if (saved) {

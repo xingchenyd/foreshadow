@@ -210,3 +210,22 @@ test('a moved file is never automatically removed, and absent parent directories
   assert.equal(read('renamed.txt'), 'existing');
   assert.equal(fs.existsSync(file('sub')), false);
 });
+
+test('cancelling preflight stops a scan, cancelling later still reviews all pending batches',async t=>{
+  const {cwd,put}=fixture(t);
+  for(let i=0;i<23;i++)put('notes/'+i+'.txt','item '+i+'\n');
+  const first=new AbortController();
+  first.abort();
+  await assert.rejects(beginReview(cwd,null,first.signal),{name:'AbortError'});
+  const second=new AbortController();
+  const pending=beginReview(cwd,null,second.signal);
+  setImmediate(()=>second.abort());
+  await assert.rejects(pending,{name:'AbortError'});
+  const live=new AbortController();
+  const active=await beginReview(cwd,null,live.signal);
+  for(let i=0;i<23;i++)put('notes/'+i+'.txt','updated '+i+'\n');
+  live.abort();
+  const result=await active.finish();
+  assert.equal(result.files.length,23);
+  assert(result.files.every(f=>f.status==='pending'&&f.canUndo));
+});

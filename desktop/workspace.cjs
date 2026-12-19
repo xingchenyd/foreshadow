@@ -515,7 +515,7 @@ class Workspace {
         }
         if (task.mode === 'workspace-write') {
           try {
-            job.snapshot = await beginReview(task.cwd);
+            job.snapshot = await beginReview(task.cwd, null, job.signal.signal);
           } catch {
             throw new Error('无法建立本轮文件快照，尚未发送写入任务。请检查项目目录或切换为只读。');
           }
