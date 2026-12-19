@@ -11,3 +11,16 @@ Use the dev snapshots of [C-MTEB T2Reranking](https://huggingface.co/datasets/C-
 5. Keep the change if both budgets gain at least five percentage points on T2 whole-passage hits and improve macro recall. Require no loss of macro recall on mMARCO and at most three fewer hits there. At neither budget on either source may average coverage fall by over two points. The public recount uses 32 query-hash groups per source and `node scripts/expanded/han.cjs --check`. No raw queries or articles are included.
 
 中文测试把 C-MTEB 中每个问题的候选段落按内容摘要排序，按 Word 导入时的单换行方式排成一份材料。只给选段器看问题与正文。评分时根据原始位置检查是否完整带入至少一段相关原文，并统计每题相关段落的平均召回率和部分覆盖率。每份材料最多 40 万个 UTF-16 单元。数据源、预算和两组验证分别报告。该实验衡量选段质量，无法直接推断回答正确率、模型调用或节省的额度。
+
+## Held results · 留出数据
+
+| Source | Budget | At least one complete positive | Mean recall | Serialized bytes |
+| --- | ---: | ---: | ---: | ---: |
+| T2 | 1,800 | 1,964 → 2,986 / 3,678 | 11.75% → 27.33% | +11.91% |
+| T2 | 5,600 | 3,189 → 3,543 / 3,678 | 38.62% → 59.13% | −0.17% |
+| mMARCO | 1,800 | 6 → 24 / 100 | 6.00% → 24.00% | +4.89% |
+| mMARCO | 5,600 | 19 → 28 / 100 | 18.33% → 27.33% | −50.27% |
+
+The change passed the prespecified criteria in [def1434](https://github.com/xingchenyd/foreshadow/commit/def1434). Keep the original full reading path. With about a thousand competing passages per mMARCO question, even the larger budget missed all complete positives in 72 of 100 questions. The selector limits how many short paragraphs it will combine. At the smaller budget, improved coverage requires more bytes on both sources. [Recount data](../../docs/han.json)
+
+两组测试均达到事先设定的门槛。小预算下，增加内容覆盖也增加了序列化字节数。每题接近一千段候选材料的 mMARCO 最难，在 5,600 字符预算下仍有 72 题没有完整选中任何相关段落。必须保留补读原文的途径。
