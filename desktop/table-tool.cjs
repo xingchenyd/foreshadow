@@ -1,6 +1,6 @@
 'use strict';
 
-const {grid,numeric,identifier,total,scaled,decimal}=require('./table-grid.cjs');
+const {grid,numeric,identifier,total,scaled,decimal,scale,resolution,divide}=require('./table-grid.cjs');
 const actions=['rows','count','distinct','sum','mean','min','max','median'];
 const operators=['eq','ne','contains','lt','le','gt','ge'];
 const label={type:'string',minLength:1,maxLength:64};
@@ -26,15 +26,11 @@ function validObject(o,keys) {
     Object.keys(o).every(k=>keys.includes(k));
 }
 const fieldError='Use a single existing column header exactly as shown.';
-const numberError='Use plain decimals only, up to 12 integer and 6 fractional digits. Blanks are omitted.';
+const numberError='Use plain decimals only, up to 12 integer and 18 fractional digits. Blanks are omitted.';
 function asNumber(s){
   check(numeric.test(s),numberError);
   return scaled(s);
 }
-function round(n,d){
-  return (n+(n<0n?-1n:1n)*(d/2n))/d;
-}
-
 function run(table,request){
   const {keys,rows,start,visible}=table;
   check(validObject(request,Object.keys(spec.inputSchema.properties)));
@@ -122,36 +118,42 @@ function run(table,request){
     check(groups.size<=512,'More than 512 groups. Filter first.');
     groups.get(key).push(n);
   }
+  const unit=action==='mean'||action==='median'?
+    resolution(indices.map(i=>rows[i][col]),action==='median'?1:0):1n;
   let rounded=false;
   const summary=[...groups].map(([key,ids])=>{
     const cells=col<0?[]:ids.map(i=>rows[i][col]).filter(Boolean);
     const nonempty=col<0?ids.length:cells.length;
-    let value=null;
-    if(action==='count')value=BigInt(nonempty)*1000000n;
-    else if(action==='distinct')value=BigInt(new Set(cells).size)*1000000n;
+    let value=null,denominator=1n;
+    if(action==='count')value=BigInt(nonempty)*scale;
+    else if(action==='distinct')value=BigInt(new Set(cells).size)*scale;
     else if(cells.length){
       const ns=cells.map(asNumber);
       if(action==='min'||action==='max')value=ns.reduce((x,y)=>(action==='min'?x<y:x>y)?x:y);
       else{
-        let sum,denom;
         if(action==='median'){
           ns.sort((x,y)=>x===y?0:x<y?-1:1);
           const mid=ns.length>>1;
-          sum=ns[mid]+ns[(ns.length-1)>>1];denom=2n;
+          value=ns[mid]+ns[(ns.length-1)>>1];denominator=2n;
         }else{
-          sum=ns.reduce((x,y)=>x+y,0n);
-          denom=action==='mean'?BigInt(nonempty):1n;
+          value=ns.reduce((x,y)=>x+y,0n);
+          if(action==='mean')denominator=BigInt(nonempty);
         }
-        rounded||=sum%denom!==0n;
-        value=round(sum,denom);
       }
     }
-    return {key,value,nonempty,count:ids.length};
+    const display=value===null?null:divide(value,denominator,unit);
+    if(value!==null&&value!==display*denominator)rounded=true;
+    return {key,value,denominator,display,nonempty,count:ids.length};
   });
-  summary.sort((x,y)=>x.value===y.value?0:x.value===null?1:y.value===null?-1:x.value>y.value?-1:1);
-  if(rounded)result.rounding='nearest 0.000001';
+  // Compare unrounded ratios, even when the displayed values coincide.
+  summary.sort((x,y)=>{
+    if(x.value===null||y.value===null)return x.value===y.value?0:x.value===null?1:-1;
+    const delta=x.value*y.denominator-y.value*x.denominator;
+    return delta>0n?-1:delta<0n?1:0;
+  });
+  if(rounded)result.rounding='nearest '+decimal(unit);
   result.fields=[...(group>=0?['group']:[]),'result','nonempty','rows'];
-  return page(summary,s=>[...(group>=0?[s.key]:[]),s.value===null?null:decimal(s.value),s.nonempty,s.count]);
+  return page(summary,s=>[...(group>=0?[s.key]:[]),s.display===null?null:decimal(s.display),s.nonempty,s.count]);
 }
 
 // One capability per turn. Defer parsing until the model asks, then reuse

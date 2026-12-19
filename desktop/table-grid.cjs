@@ -1,7 +1,7 @@
 'use strict';
 // The same strict reader backs projected evidence and explicit table calls.
 // Rows always come from the supplied text. No formula or link is evaluated.
-const numeric = /^[+-]?(?:0|[1-9]\d{0,11})(?:\.\d{1,6})?$/;
+const numeric = /^[+-]?(?:0|[1-9]\d{0,11})(?:\.\d{1,18})?$/;
 const identifier = /编号|序号|编码|代码|号码|手机|电话|邮编|身份证|学号|工号|年份|月份|日期|时间|季度|百分|比率|占比|汇率|率$|单价|均价|均值|平均|版本|排名|[%％]|(?:^|[^a-z])(?:id|identifier|idx|index|code|sku|uuid|key|serial|no|zip|tel|phone|postal|date|time|year|month|quarter|day|week|rate|pct|percent|ratio|average|mean|price|rank|version)(?:$|[^a-z])|(?:code|date|year|time|price|rate)$/i;
 const total = /^(?:合计|总计|小计|汇总|总和|subtotal|sub total|total|grand total|overall|all)$/i;
 
@@ -114,15 +114,27 @@ function grid(name,lines){
 
 // Decimal sums are exact to the supported input precision; averages explicitly
 // mark rounding. Empty cells do not contribute to either sum or denominator.
-const scale=1000000n;
+const digits=18,scale=10n**BigInt(digits);
 function scaled(s){
   const [whole,fraction='']=s.replace(/^[+-]/,'').split('.');
-  return (s.startsWith('-')?-1n:1n)*(BigInt(whole)*scale+BigInt(fraction.padEnd(6,'0')));
+  return (s.startsWith('-')?-1n:1n)*(BigInt(whole)*scale+BigInt(fraction.padEnd(digits,'0')));
 }
 function decimal(v){
   const sign=v<0n?'-':'',n=v<0n?-v:v;
-  const tail=String(n%scale).padStart(6,'0').replace(/0+$/,'');
+  const tail=String(n%scale).padStart(digits,'0').replace(/0+$/,'');
   return sign+String(n/scale)+(tail?'.'+tail:'');
+}
+function resolution(cells,extra=0){
+  let precision=6;
+  for(const cell of cells){
+    const dot=cell.indexOf('.');
+    if(dot>=0)precision=Math.max(precision,cell.length-dot-1+extra);
+  }
+  return 10n**BigInt(Math.max(0,digits-precision));
+}
+function divide(sum,count,unit){
+  const denominator=count*unit;
+  return (sum+(sum<0n?-1n:1n)*(denominator/2n))/denominator*unit;
 }
 function measure(cells){
   let count=0n,sum=0n;
@@ -133,8 +145,8 @@ function measure(cells){
   }
   if(!count)return null;
   const missing=cells.length-Number(count);
-  const mean=(sum+(sum<0n?-1n:1n)*(count/2n))/count;
-  return 'sum='+decimal(sum)+' mean'+(sum%count?'≈':'=')+decimal(mean)+' n='+count+' missing='+missing;
+  const mean=divide(sum,count,resolution(cells));
+  return 'sum='+decimal(sum)+' mean'+(sum!==mean*count?'≈':'=')+decimal(mean)+' n='+count+' missing='+missing;
 }
 
-module.exports={grid,scaled,decimal,numeric,identifier,total,measure};
+module.exports={grid,scaled,decimal,numeric,identifier,total,measure,scale,resolution,divide};

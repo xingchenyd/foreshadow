@@ -25,3 +25,13 @@ Keep automatic field selection on a measured provider only with no fewer correct
 3. Count successful and failed table queries, raw read calls and usage reports separately. Provider usage reports do not disclose hidden inference counts. Keep all model output and provider logs outside source control.
 
 固定使用 DataBench 六张完整原表，每张各抽取五种答案类型中的一题，按原顺序在同一会话中连续提问。模型之间不作横向排名。主对照具备同样的工具权限。另用旧版测量 Codex 增加按需查表后的实际效果。Google 只使用原生快照读取。每组成绩按官方比较器判定，计时包括本机筛选与补读。自动选列未能同时通过准确性、耗时、Token 及适用的额度条件时，回退到常规预览。该样本不代表完整官方排行。
+
+## Second question set and decimal support
+
+During the first Astra pass on the original set (U, revision `c33658f`), several queries on U034 were declined because columns contained numbers with more than six decimal places. Keep that experiment unchanged for both providers and retain all results. The revised reader uses scaled integers for plain decimals with up to 18 fractional places and sorts by exact ratios. It continues to reject ambiguous formats.
+
+Before collecting answers with the new reader, freeze [set V](tables-next.json). Take the second-smallest hash instead of the first for each table and type. Check that none of the 30 questions occurred in U. The tables are the same, so this checks other questions on familiar sources. Do not infer the causal effect of a code change from differences across sets. Run Off and On with the new reader for both repetitions under the same schedule. The optional tool in Codex is present for both arms. No Plain run in V. Run the Python commands with `--additional` and insert `--additional` before the provider in the Node command.
+
+Report the two sets separately. Apply the same four acceptance criteria for automatic field selection to V for the current reader. Treat a failure in U as evidence against enabling that earlier implementation. Retain the original Plain comparison to assess the optional tool separately.
+
+第二组仍用原来的六张表，换成每种题型按哈希排序的第二题，共 30 道新题。首组部分查表因小数位过多被拒绝，原始结果全部保留。新版本按第二组的组内对照决定是否自动选列。两组题目不同，不能用组间分差推断精度修正的作用。

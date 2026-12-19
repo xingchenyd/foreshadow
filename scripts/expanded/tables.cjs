@@ -14,9 +14,11 @@ const formats={
   'list[number]':'Answer only with a JSON array of numbers.',
   'list[category]':'Answer only with a JSON array of the values as written in the table.'
 };
-function study(provider){
+function study(provider,additional=false){
+  const catalog=additional?require('./tables-next.json').tables:tables;
+  const lines=catalog.map(item=>item.id);
   assert(['codex','agy'].includes(provider));
-  const sequence=provider==='codex'?['plain','off','on']:['off','on'];
+  const sequence=provider==='codex'&&!additional?['plain','off','on']:['off','on'];
   function pair(id){
     const i=lines.indexOf(id);
     assert(i>=0);
@@ -33,7 +35,7 @@ function study(provider){
   function advance(spec,answers){
     const {id}=assigned(spec);
     if(answers.length===5)return {done:true,pass:null};
-    const meta=tables.find(item=>item.id===id),question=meta.items[answers.length];
+    const meta=catalog.find(item=>item.id===id),question=meta.items[answers.length];
     const data=JSON.parse(fs.readFileSync(id+'.input.json','utf8'));
     const {text,questions}=data;
     assert.equal(hash(text),meta.csv);assert.equal(text.length,meta.chars);
@@ -47,10 +49,11 @@ function study(provider){
   return {tableStudy:true,turnCount:()=>5,lines,pair,assigned,advance,providers:[provider]};
 }
 async function main(){
-  const [provider,...args]=process.argv.slice(2);
-  const test=study(provider);
+  const additional=process.argv[2]==='--additional';
+  const [provider,...args]=process.argv.slice(additional?3:2);
+  const test=study(provider,additional);
   if(args[0]==='--plan'){
-    for(const id of lines){
+    for(const id of test.lines){
       for(const spec of test.pair(id)){
         for(let i=0;i<5;i++)assert(test.advance(spec,Array(i)).text.length<5000);
       }

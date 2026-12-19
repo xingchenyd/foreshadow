@@ -85,3 +85,20 @@ test('page bounds preserve UTF-16 and table reads spend the same per-turn budget
   const next=read(prepare({name:'new.csv',text:'x,y\na,b'}));
   assert.equal(next({action:'count'}).matched,1);
 });
+
+test('high-precision exports retain signed values, exact threshold comparisons and unrounded group order',()=>{
+  const query=read(prepare({name:'precise.csv',text:'region,amount\nA,0.000000000000000001\nA,0\nA,0\nB,0.000000000000000001\nB,0\nC,-0.000000001'}));
+  assert.equal(query({action:'sum',column:'amount'}).data[0][0],'-0.000000000999999998');
+  const means=query({action:'mean',column:'amount',groupBy:'region'});
+  assert.equal(means.rounding,'nearest 0.000000000000000001');
+  assert.deepEqual(means.data,[['B','0.000000000000000001',2,2],['A','0',3,3],['C','-0.000000001',1,1]]);
+  const ties=read(prepare({name:'six.csv',text:'g,x\na,0.000001\na,0\na,0\nb,0.000001\nb,0\nb,0\nb,0\nc,0.000001\nc,0\nc,0\nc,0\nd,0.000002\nd,0\nd,0\nd,0\nd,0'}));
+  const values=ties({action:'mean',column:'x',groupBy:'g'}).data;
+  assert.deepEqual(values.map(r=>r[0]),['d','a','b','c']);
+  assert(values.every(r=>r[1]==='0'));
+  assert.equal(query({action:'count',where:[{column:'amount',op:'lt',value:'0.000000000000000001'}]}).matched,4);
+  assert.equal(query({action:'max',column:'amount'}).data[0][0],'0.000000000000000001');
+  const exact=read(prepare({name:'precise.tsv',text:'a\tb\nX\t-0.0000001\nY\t-0.0000002'}));
+  assert.equal(exact({action:'median',column:'b'}).data[0][0],'-0.00000015');
+  assert.throws(()=>query({action:'count',where:[{column:'amount',op:'le',value:'0.0000000000000000001'}]}));
+});

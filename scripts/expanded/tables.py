@@ -30,7 +30,7 @@ def get(name, filename):
     return dest
 
 
-def load(name):
+def load(name, additional=False):
     import pandas as pd
     raw, labels = (get(name, file) for file in ["all.parquet", "qa.parquet"])
     table = pd.read_parquet(raw)
@@ -42,12 +42,12 @@ def load(name):
     for kind in TYPES:
         candidates = [i for i, val in enumerate(source["type"]) if val == kind]
         key = lambda i: digest(f"fs-table-v1/{name}/{i}")
-        chosen.append(min(candidates, key=key))
+        chosen.append(sorted(candidates, key=key)[int(additional)])
     rows = source.iloc[sorted(chosen)]
     assert len(rows) == 5 and not rows["answer"].isna().any()
     items = [{"index": int(i), "kind": row["type"], "question": str(row["question"]),
               "answer": str(row["answer"])} for i, row in rows.iterrows()]
-    public = {"name": name, "id": "U" + name[:3], "rows": len(table), "columns": len(table.columns), "chars": length,
+    public = {"name": name, "id": ("V" if additional else "U") + name[:3], "rows": len(table), "columns": len(table.columns), "chars": length,
               "table": digest(raw.read_bytes()), "source": digest(labels.read_bytes()), "csv": digest(csv),
               "items": [{**item, "question": digest(item["question"]), "answer": digest(item["answer"])}
                         for item in items]}
@@ -68,18 +68,26 @@ def emit(path, data, replace=False):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--grade", choices=["agy", "codex"])
+    p.add_argument("--additional", action="store_true")
     p.add_argument("--make-manifest", action="store_true")
     args = p.parse_args()
     assert version("pandas") == "2.3.3" and version("pyarrow") == "21.0.0"
     assert not Path.cwd().is_relative_to(Path(__file__).resolve().parents[2])
     with ThreadPoolExecutor(max_workers=3) as workers:
-        data = list(workers.map(load, SUITES))
+        data = list(workers.map(lambda name: load(name, args.additional), SUITES))
     manifest = {"revision": REVISION, "tables": [entry for entry, _, _ in data]}
+    target = MANIFEST.with_name("tables-next.json") if args.additional else MANIFEST
+    if args.additional:
+        original = json.loads(MANIFEST.read_text(encoding="utf8"))
+        for old, (now, _, _) in zip(original["tables"], data):
+            assert now["csv"] == old["csv"]
+            prior = {item["question"] for item in old["items"]}
+            assert not prior.intersection(item["question"] for item in now["items"])
     if args.make_manifest:
         assert not args.grade
-        emit(Path("tables.json"), manifest)
+        emit(Path(target.name), manifest)
     else:
-        assert manifest == json.loads(MANIFEST.read_text(encoding="utf8"))
+        assert manifest == json.loads(target.read_text(encoding="utf8"))
     for entry, source, _ in data:
         emit(Path(entry["id"] + ".input.json"), source)
         print(entry["id"], entry["rows"], entry["chars"], [s["index"] for s in entry["items"]])
@@ -88,7 +96,7 @@ def main():
     assert version("databench-eval") == "4.0.1"
     from databench_eval.eval import Evaluator
     for entry, _, items in data:
-        for arm in (["plain", "off", "on"] if args.grade == "codex" else ["off", "on"]):
+        for arm in (["plain", "off", "on"] if args.grade == "codex" and not args.additional else ["off", "on"]):
             for repetition in (1, 2):
                 name = f"{entry['id']}-{arm}-{repetition}"
                 path = Path(args.grade, name + ".json")
