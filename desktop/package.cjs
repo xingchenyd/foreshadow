@@ -6,6 +6,21 @@ const { execFileSync } = require('node:child_process');
 const { Resvg } = require('@resvg/resvg-js');
 const manifest = require('./package.json');
 
+const appFiles = [
+  'context-policy.cjs', 'held-document.cjs', 'utility.cjs', 'usage.cjs', 'source-windows.cjs',
+  'preparation.cjs', 'task-list.cjs', 'branches.cjs', 'anticipation.cjs', 'path-forecast.cjs',
+  'evidence.cjs', 'recall.cjs', 'jobs.cjs', 'followups.cjs', 'browser.cjs',
+  'focus.cjs', 'api.cjs', 'api-files.cjs', 'deliverables.cjs', 'web-preview.cjs',
+  'providers.cjs', 'context.cjs', 'codex.cjs', 'agy.cjs', 'demo.cjs',
+  'main.cjs', 'stream.cjs', 'preload.cjs', 'prefetch.cjs', 'review.cjs',
+  'workspace.cjs', 'project.cjs', 'storage.cjs', 'workbench.cjs', 'ui'
+];
+const workerFiles = [
+  'prepare-worker.cjs', 'context-policy.cjs', 'evidence.cjs', 'materials.cjs', 'workbook-values.cjs',
+  'exports.cjs', 'exports', 'THIRD-PARTY-NOTICES.txt'
+];
+module.exports={appFiles,workerFiles};
+
 async function makeIcons(stage,source,mac) {
   const svg = fs.readFileSync(path.join(source,'ui','logo.svg'));
   const raster = value => new Resvg(svg,{fitTo:{mode:'width',value}}).render().asPng();
@@ -43,8 +58,7 @@ async function build() {
     const source = path.join(stage,'app');
     const dist = path.join(stage,'dist');
     fs.mkdirSync(source);
-    for (const file of ['context-policy.cjs','held-document.cjs','utility.cjs','usage.cjs','source-windows.cjs','preparation.cjs','task-list.cjs','branches.cjs','anticipation.cjs','path-forecast.cjs','evidence.cjs','recall.cjs','jobs.cjs','followups.cjs','browser.cjs','focus.cjs','api.cjs','api-files.cjs','deliverables.cjs','web-preview.cjs','providers.cjs','context.cjs','codex.cjs','agy.cjs','demo.cjs','main.cjs','stream.cjs','preload.cjs','prefetch.cjs',
-      'review.cjs','workspace.cjs','project.cjs','storage.cjs','workbench.cjs','ui']) {
+    for (const file of appFiles) {
       fs.cpSync(path.join(__dirname,file),path.join(source,file),{recursive:true});
     }
     const lexer='node_modules/marked/lib/marked.umd.js';
@@ -64,7 +78,7 @@ async function build() {
     }
     packages.push('node_modules/@napi-rs/canvas-'+(mac?'darwin-'+arch:'win32-x64-msvc'));
     fs.cpSync(path.join(__dirname,'node_modules','pdfjs-dist','cmaps'),path.join(agents,'cmaps'),{recursive:true});
-    for (const file of ['prepare-worker.cjs','context-policy.cjs','evidence.cjs','materials.cjs','workbook-values.cjs','exports.cjs','exports','THIRD-PARTY-NOTICES.txt',...packages.filter(p=>!p.includes('tesseract'))]) {
+    for (const file of [...workerFiles,...packages.filter(p=>!p.includes('tesseract'))]) {
       fs.cpSync(path.join(__dirname,file),path.join(agents,file),{recursive:true});
     }
     const {scripts,devDependencies,...production} = manifest;
@@ -109,4 +123,4 @@ async function build() {
     }
   }
 }
-build().catch(error => { console.error(error); process.exitCode = 1; });
+if(require.main===module)build().catch(error => { console.error(error); process.exitCode = 1; });
