@@ -82,11 +82,11 @@ function advance(spec,replies,provider,session){
 }
 
 const elapsed=start=>Math.round(performance.now()-start);
-async function collect(provider,specs){
+async function collect(provider,specs,study={assigned,turnCount,advance}){
   const model=models[provider],isCodex=provider==='codex';
   assert(['codex','agy'].includes(provider)&&model&&specs.length);
   assert(!path.resolve(process.cwd()).startsWith(path.resolve(__dirname,'../..')+path.sep));
-  for(const spec of specs)assigned(spec);
+  for(const spec of specs)study.assigned(spec);
   fs.mkdirSync(provider,{recursive:true});
   assert.equal(fs.realpathSync.native(provider),path.resolve(provider));
   const base=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),'fs-public-')));
@@ -119,7 +119,7 @@ async function collect(provider,specs){
       cliPath:path.resolve(__dirname,'../../dist/cli.js'),turnTimeout:420000,emit:observe(emit)}),
     createAgy:emit=>new Google({emit:observe(emit),turnTimeout:420000})});
   async function run(spec){
-    const {id,arm,rep,position}=assigned(spec);
+    const {id,arm,rep,position}=study.assigned(spec);
     const file=path.join(provider,spec+'.json');
     if(fs.existsSync(file)){
       const record=read(file);
@@ -133,10 +133,10 @@ async function collect(provider,specs){
       fs.writeFileSync(file+'.new',JSON.stringify(log),{flag:'wx',mode:0o600});
       fs.renameSync(file+'.new',file);
     };
-    const limit=turnCount(id);
+    const limit=study.turnCount(id);
     for(let index=0;index<=limit;index++){
       const before=performance.now();
-      const item=advance(spec,log.answers,provider,history);
+      const item=study.advance(spec,log.answers,provider,history);
       const environmentMs=elapsed(before);
       if(item.done){
         assert(index===limit||id[0]==='T'&&!item.pass);
@@ -148,10 +148,11 @@ async function collect(provider,specs){
       observed={usageEvents:0};
       const materials=item.materials||[];
       const anticipate=arm==='on'&&!history;
+      if(item.restart){ws.newTask();ws.history.tasks.length=0;}
       const next=ws.current?.messages.length||0;
       // Begin at submission. No simulated user delay and no free worker
       // lead time. Memory selection is included, fixture I/O and scoring aren't.
-      start=history?before:performance.now();
+      start=history||study.timeSelection?before:performance.now();
       ws.run({provider,model,effort:isCodex?'xhigh':'',mode:'read-only',prefetch:'adaptive',
         text:item.text,materials,anticipate});
       await ws.pending?.done;
@@ -197,4 +198,4 @@ if(require.main===module){
     for(const id of order().concat(order(true)))console.log(pair(id).join(' '));
   }else collect(provider,specs).catch(e=>{console.error(e);process.exitCode=1;});
 }
-module.exports={assigned,lines,pair,order,advance,turnCount,armOrder};
+module.exports={assigned,lines,pair,order,advance,turnCount,armOrder,collect};
