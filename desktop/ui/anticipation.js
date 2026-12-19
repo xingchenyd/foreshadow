@@ -263,6 +263,8 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
       }[p.mode];
       const account={
         identical:reason,
+        anchors:tr('按报错位置与相关符号选取原始代码行，可按需补读。','Selected original source lines by error location and symbol. More lines remain available.'),
+        continue:tr('沿用上轮已分享的部分源码，模型仍可按需补读。','Reusing the previous source excerpts. Additional lines remain available.'),
         contiguous:tr('修复需要连贯源码，已带入这份附件的全文。初始输入可能增加，可减少分段补读。','The full attached source is included for this repair. More initial input may reduce follow-up reads.'),
         symbols:tr('优先定位相关符号与附近的源码，保留补读途径。','Prioritized relevant symbols and their surrounding source. Additional ranges remain available.'),
         backoff:tr('上次选段后仍需多次补读，本轮恢复常规预览。','Earlier excerpts required additional reads. Using the original preview now.'),

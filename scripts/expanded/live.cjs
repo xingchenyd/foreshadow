@@ -36,8 +36,8 @@ function assigned(spec){
   return {id,arm,rep,position:armOrder(id,rep).indexOf(arm)+1};
 }
 
-function sourceCase(id,answers){
-  const target=repair.find(r=>r.id.endsWith('-'+id.slice(1)));
+function sourceCase(id,answers,catalog=repair){
+  const target=catalog.find(r=>r.id.endsWith('-'+id.slice(1)));
   const root=path.join('repairs',target.id);
   const issue=fs.readFileSync(path.join(root,'issue.txt'),'utf8');
   const text=fs.readFileSync(path.join(root,'source.txt'),'utf8');
@@ -198,4 +198,4 @@ if(require.main===module){
     for(const id of order().concat(order(true)))console.log(pair(id).join(' '));
   }else collect(provider,specs).catch(e=>{console.error(e);process.exitCode=1;});
 }
-module.exports={assigned,lines,pair,order,advance,turnCount,armOrder,collect};
+module.exports={assigned,lines,pair,order,advance,turnCount,armOrder,collect,sourceCase};

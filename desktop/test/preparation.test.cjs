@@ -158,3 +158,50 @@ test('foreground indexing yields to a cancelled or cleared turn',async()=>{
   const index=await finishIndex(startIndex('多语言资料'.repeat(72000)),()=>cancel);
   assert.equal(index,undefined);
 });
+
+test('an attached repair can refer to an earlier partial view once, never a different snapshot or a new symbol',async()=>{
+  const head='// build 88 a normal line\r\n'.repeat(500);
+  const code=head+'function verifyShipment(flag) {\r\n  return flag === 0;\r\n}\r\n'+'// footer line\r\n'.repeat(540);
+  const files=[{name:'shipping.js.txt',text:code}],seen=new Map();
+  const one=await bundle({files,seen,query:'Diagnose the regression in verifyShipment(flag) at shipping.js:501'});
+  assert.equal(one.trace.policy.reason,'anchors');
+  assert(one.prompt.length<one.original.length);
+  assert.match(one.prompt,/verifyShipment/);
+  assert.match(one.prompt,/"line":/);
+  const follow=await bundle({files,seen,query:'Return your patch.',read:false});
+  assert.equal(follow.trace.policy.reason,'continue');
+  assert.match(follow.prompt,/earlier partial/);
+  assert.doesNotMatch(follow.prompt,/complete attachment/);
+  assert.equal([...seen.values()][0].full,false);
+  for(const override of [{},{query:'Return your patch for verify_shipment()'},{files:[{...files[0],text:code+'// changed'}]}]){
+    if(Object.keys(override).length)await bundle({files,seen,query:'Repair verifyShipment, shipping.js:501'});
+    const turn=await bundle({files,seen,query:'Return your patch.',...override});
+    assert.notEqual(turn.trace.policy.reason,'continue');
+  }
+});
+test('source windows preserve exact original lines at any EOL, abstain on weak evidence, never expand a clipped input',()=>{
+  const {sourceWindows}=require('../source-windows.cjs');
+  for(const eol of ['\r','\n','\r\n']){
+    const text=('注记🐱'+eol).repeat(2800)+'export function actualTarget() {'+eol+' return "原样";'+eol+'}'+eol+('inert'+eol).repeat(1000);
+    const options={text,name:'main.ts',budget:3100,query:'Debug main.ts:2801'};
+    const result=sourceWindows(options);
+    assert(result.excerpts.some(s=>s.text.includes('export function actualTarget()')));
+    assert(result.excerpts.reduce((n,s)=>n+s.text.length,0)<=options.budget);
+    for(const {text:part,offset,line} of result.excerpts){
+      assert.equal(part,text.slice(offset,offset+part.length));
+      assert.equal(line,text.slice(0,offset).split(eol).length);
+      assert(part.isWellFormed());
+    }
+    assert.equal(sourceWindows({...options,query:'Fix an unrelated module'}),undefined);
+    const plan=planSource({item:{id:'M1',text,truncated:true},query:options.query,kind:'source',provider:'codex',budget:34000,previewBudget:12000});
+    assert.notEqual(plan.reason,'anchors');
+  }
+});
+
+test('a long matching line leaves no room for an oversized leading block',()=>{
+  const {sourceWindows}=require('../source-windows.cjs');
+  const text='function save() {\n// '+'.'.repeat(360)+'\n'+'x'.repeat(700)+' matchHere\n}\n'+'// tail\n'.repeat(320);
+  const view=sourceWindows({name:'index.js',text,query:'Fix index.js:3',budget:1500});
+  assert(view.excerpts.some(s=>s.text.includes('matchHere')));
+  assert(view.excerpts.reduce((n,s)=>n+s.text.length,0)<=1500);
+});

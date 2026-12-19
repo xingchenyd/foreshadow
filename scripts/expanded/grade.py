@@ -13,7 +13,8 @@ import subprocess
 import time
 
 CONFIG = json.loads(Path(__file__).with_name('selection.json').read_bytes())
-CASES = {'W' + entry['id'].rsplit('-', 1)[1]: entry for entry in CONFIG['repair']}
+ADDITIONAL = json.loads(Path(__file__).with_name('repairs.json').read_bytes())
+CASES = {'W' + entry['id'].rsplit('-', 1)[1]: entry for entry in CONFIG['repair'] + ADDITIONAL}
 
 
 def digest(data):

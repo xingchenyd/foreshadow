@@ -24,6 +24,20 @@ function planSource({item,query,budget,previewBudget,ratio,previous,provider,kin
     p.mode='full';p.limit=text.length;p.reason='fits';return p;
   }
   if(kind==='source'){
+    if(provider==='codex'&&!item.truncated){
+      // A short handoff may refer to an earlier diagnosis. Never present
+      // partial context as a complete source, and always keep the tool live.
+      const continuation=query.length<600&&
+        /据此|照此|沿用|按照(?:刚才|上面)|继续(?:修改|修复)|\b(?:(?:your|previous|proposed|suggested) (?:patch|fix|changes?|solution)|go ahead|proceed with)\b/i.test(query)&&
+        !/[\x60@]|(?:#L|:)\d+|\b\w+\(|\b[A-Za-z]\w*_\w+\b|\b[a-z]+\w*[a-z][A-Z]\w*\b/.test(query);
+      if(previous?.sourceWindow&&previous.age===0&&continuation){
+        p.mode='reuse';p.partial=true;p.reason='continue';return p;
+      }
+      p.mode='structured';
+      p.limit=Math.min(budget,Math.floor(previewBudget*.76));
+      p.reason='anchors';
+      return p;
+    }
     // For bounded repairs, a coherent source can cost fewer round trips
     // than a succession of 3000-unit reads. Never expand an @ reference.
     const missing=Math.max(0,text.length-previewBudget);

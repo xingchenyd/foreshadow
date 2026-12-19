@@ -95,8 +95,15 @@ def environments():
         ensure(TASKS / ('file' + str(spec['i'])), url, spec['sha'])
 
 
-def issues():
-    spec = {r['id']: r for r in CONFIG['repair']}
+def issues(extra=False):
+    catalog = CONFIG['repair']
+    root = DATA
+    if extra:
+        catalog = catalog + json.loads((HERE / 'repairs.json').read_bytes())
+        root = BASE / 'anchors'
+        if root.is_symlink() or root.resolve().parent != BASE:
+            raise ValueError('Invalid staging root')
+    spec = {r['id']: r for r in catalog}
     local = BASE / 'replay' / 'swe.json'
     if local.exists():
         rows = json.loads(local.read_bytes())
@@ -115,7 +122,7 @@ def issues():
         issue = row['problem_statement'].encode()
         assert digest(issue) == meta['issue'] and digest(row['test_patch'].encode()) == meta['tests']
         assert digest((row['FAIL_TO_PASS'] + row['PASS_TO_PASS']).encode()) == meta['targets']
-        prompt = DATA / 'repairs' / key
+        prompt = root / 'repairs' / key
         save(prompt / 'issue.txt', issue)
         save(BASE / 'grading' / (key + '.json'), json.dumps({
             f: row[f] for f in ['test_patch', 'PASS_TO_PASS', 'FAIL_TO_PASS']
@@ -131,9 +138,14 @@ def issues():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--cached', action='store_true', help='Reuse previously prepared pinned environment inputs')
+    ap.add_argument('--source', action='store_true', help='Prepare only the eight additional source trials')
     opt = ap.parse_args()
     if BASE == BASE.parent or BASE.is_relative_to(SCRIPTS.parent) or (not opt.cached and any(BASE.iterdir())):
         raise ValueError('Use an empty private directory outside the checkout')
+    if opt.source:
+        issues(True)
+        print('Additional source checks passed')
+        return
     for p in (DATA, TASKS):
         if p.is_symlink() or p.resolve().parent != BASE:
             raise ValueError('Invalid staging root')

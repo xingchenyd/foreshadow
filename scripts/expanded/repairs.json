@@ -1,0 +1,50 @@
+[
+  {
+    "id": "astropy__astropy-14508",
+    "base": "a3f4ae6cd24d5ecdf49f213d77b3513dd509a06c",
+    "repo": "astropy/astropy",
+    "file": "astropy/io/fits/card.py",
+    "source": "5c89a2399b2ca5ecb00e92f13483ac823f1127f65219bd8c9bc199f49f831ca9",
+    "issue": "d08eb8c70acd4f003f7f477092385046092d36ff4e4155594b286795e7f9cd9f",
+    "tests": "8075ba64951c59769d135a6c5e531173aff18f9eb613472fbef3b5670a14db62",
+    "targets": "28f154a6fa833df4503ae4055db19f2b53fdc967cfc030df9acdc6d69d39d007",
+    "image": "swebench/sweb.eval.x86_64.astropy_1776_astropy-14508@sha256:1cb2289905723e150cf6b4d0645a10062f27e1c79266d2574e25d7630fe3fe26",
+    "suite": "astropy/io/fits/tests/test_header.py"
+  },
+  {
+    "id": "astropy__astropy-14539",
+    "base": "c0a24c1dc957a3b565294213f435fefb2ec99714",
+    "repo": "astropy/astropy",
+    "file": "astropy/io/fits/diff.py",
+    "source": "269ee2a914a14449c94ac559548613208a25862663a31a61fb9b4dd7d3538be6",
+    "issue": "deeb8ddb329b19eb6de7602db7ffbfb94a0887bedebd68ce49594609b6f4cf1a",
+    "tests": "1e6bf14ee6274a207269ed53d5869cec552d83c1300b82bd450392f87322d586",
+    "targets": "151c14f61c98af05a7fd948ecca6da31b6bc64a8ad955f9c5411ba6cd8fa401f",
+    "image": "swebench/sweb.eval.x86_64.astropy_1776_astropy-14539@sha256:ed6b8fa262a734159bb7171934ad5d03dff520de439555bf3b6f41470a09bc4c",
+    "suite": "astropy/io/fits/tests/test_diff.py"
+  },
+  {
+    "id": "pydata__xarray-7233",
+    "base": "51d37d1be95547059251076b3fadaa317750aab3",
+    "repo": "pydata/xarray",
+    "file": "xarray/core/rolling.py",
+    "source": "6d375a961deadbf04fdd20156713b6fa404414988153a0bfeb68c2e349cc636f",
+    "issue": "ffb9cebf240efb2d4641ad1dc10e0e38951a8c5f8e9f6bb2a2de8e90acf95b07",
+    "tests": "96450f3e612129889ac2d7b9526082f78224896415ecf5f32c42675268199ea8",
+    "targets": "aaccd570b0edf1b61b898b74434142b252de6b36d56a3e1dd16190da61d75eb5",
+    "image": "swebench/sweb.eval.x86_64.pydata_1776_xarray-7233@sha256:c721ae42fdf376c8ad36dcf63e8e63230052f3ae28cf307df4aeae42bd09aa24",
+    "suite": "xarray/tests/test_coarsen.py"
+  },
+  {
+    "id": "sphinx-doc__sphinx-7757",
+    "base": "212fd67b9f0b4fae6a7c3501fdf1a9a5b2801329",
+    "repo": "sphinx-doc/sphinx",
+    "file": "sphinx/util/inspect.py",
+    "source": "da8d71d79d0c0285051db2b560818438e6964f5502c3b04bc951a9927e6b4679",
+    "issue": "3f43b5effb6183c93b07ad0706394845cec8f7306b6fad5d9b60b531bad2328d",
+    "tests": "c41edb3864eadc3ba6c96fe6e5f3a64d42e8ed7780eab2cb6fa5b753a60ceed7",
+    "targets": "00bdd32b19d81f47e41249a840c197224d7220c1603ced6169fd0c86567dcec6",
+    "image": "swebench/sweb.eval.x86_64.sphinx-doc_1776_sphinx-7757@sha256:afdd76c95a6cc039f5f2aa49ba8f66da3eddc72a0c11bbc32666b99496f237c0",
+    "suite": "tests/test_util_inspect.py"
+  }
+]
