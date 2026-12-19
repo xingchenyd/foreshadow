@@ -52,6 +52,45 @@ function visiblePath(cwd, name) {
   return (rel || '.').replaceAll('\\', '/').replace(/[\x00-\x1f]/g, '').slice(0, 240);
 }
 
+// Finder and Start Menu launches can have a different PATH. Both network paths
+// and the Windows package lookup must stay off Electron's event loop.
+async function findCodex(env=process.env,execute=promisify(execFile)) {
+  const win = process.platform === 'win32';
+  const usable = async file => {
+    if(!file||!path.isAbsolute(file))return false;
+    try {
+      if(!win)await fs.promises.access(file,fs.constants.X_OK);
+      return (await fs.promises.stat(file)).isFile();
+    }catch{return false;}
+  };
+  if (env.FORESHADOW_CODEX_PATH) {
+    if (await usable(env.FORESHADOW_CODEX_PATH)) return env.FORESHADOW_CODEX_PATH;
+    throw new Error('请检查 FORESHADOW_CODEX_PATH 指定的程序路径。');
+  }
+  for (const dir of (env.PATH || '').split(path.delimiter)) {
+    if (!path.isAbsolute(dir)) continue;
+    const candidate = path.join(dir,win ? 'codex.exe' : 'codex');
+    if (await usable(candidate)) return candidate;
+  }
+  if(process.platform==='darwin')for(const apps of ['/Applications',path.join(os.homedir(),'Applications')]){
+    const candidate=path.join(apps,'Codex.app','Contents','Resources','codex');
+    if(await usable(candidate))return candidate;
+  }
+  if (win) {
+    // Desktop shortcuts may not inherit the extra PATH entry of the Codex terminal.
+    const powershell = path.join(env.SystemRoot || 'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe');
+    try {
+      const {stdout} = await execute(powershell, ['-NoProfile','-NonInteractive','-Command',
+        '(Get-AppxPackage -Name OpenAI.Codex | Select-Object -First 1).InstallLocation'],
+        {encoding:'utf8', windowsHide:true,timeout:6000});
+      const root=stdout.trim();
+      const candidate = path.join(root,'app','resources','codex.exe');
+      if (await usable(candidate)) return candidate;
+    } catch { /* The Microsoft Store app is optional. */ }
+  }
+  throw new Error('未找到 Codex。请安装官方客户端，或设置 FORESHADOW_CODEX_PATH 后重新启动。');
+}
+
 class CodexSession {
   constructor({ codexPath, nodePath, cliPath, nodeEnv = {}, emit = () => {},
     spawnImpl = spawn, probeWindows = process.platform === 'win32' ? supportsMxc : null,
@@ -478,4 +517,4 @@ class CodexSession {
   }
 }
 
-module.exports = { CodexSession };
+module.exports = { CodexSession, findCodex };

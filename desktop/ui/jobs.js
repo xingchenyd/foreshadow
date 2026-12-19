@@ -97,14 +97,16 @@ function createJobPanel({$,el,icon,bridge,warn,errorText,prompt,getChoice,getInp
     const write=draft.mode==='workspace-write'&&!team.box.checked;
     const needs=team.box.checked||write;
     const limit=team.box.checked?3600:11000;
-    const valid=draft.cwd && (['codex','api'].includes(draft.provider)||draft.provider==='agy'&&draft.mode==='read-only'&&state.google?.ready);
+    const checking=draft.provider==='codex'&&state.connection.checking||draft.provider==='agy'&&state.google?.checking;
+    const valid=draft.cwd && (draft.provider==='codex'&&state.connection.ready||draft.provider==='api'&&state.api.ready||
+      draft.provider==='agy'&&draft.mode==='read-only'&&state.google?.ready);
     consent.field.hidden=!needs;
     consent.span.textContent=team.box.checked?tr('确认额外用量。两位只读 Agent 分别分析与复核，再调用一次模型汇总。','I approve three model turns. Two independent read-only agents analyze and review. A third turn synthesizes the results.'):
       tr('允许此任务在所示目录直接写入。API 任务执行前还会单独确认。','Allow this job to write in the folder shown above. API jobs also ask when they start.');
     add.textContent=running?tr('加入并调度','Queue and run'):tr('加入队列','Add to queue');
     add.disabled=submitting||!valid||!text.value.trim()||text.value.trim().length>limit||(needs&&!consent.box.checked);
     start.disabled=submitting||(!running&&!state.jobs.items.some(i=>i.status==='waiting'));
-    hint.textContent=!valid?tr('先在主页选择模型和工作区。','Choose a model and workspace on the home screen first.'):
+    hint.textContent=checking?tr('正在检测模型连接…','Checking the model connection…'):!valid?tr('先在主页选择模型和工作区。','Choose a model and workspace on the home screen first.'):
       text.value.trim().length>limit?tr('文字超出上限，最多 ','Limit exceeded. Maximum characters ')+limit:
       (write?tr('项目写入','Workspace write'):tr('只读','Read-only'))+
       tr(' · 独立会话，不携带对话、附件、额外浏览授权或自定义 MCP。',' · Fresh session without chat context, attachments, browsing grants or custom MCP.');

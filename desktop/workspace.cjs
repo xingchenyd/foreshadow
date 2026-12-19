@@ -159,9 +159,11 @@ class Workspace {
     try {
       await old?.close();
       if (this.closed) return;
-      const host = this.createCodex(event => {
+      let host = this.createCodex(event => {
         if (host === this.codex) this.event('codex', event);
       });
+      if(typeof host?.then==='function')host=await host;
+      if(this.closed){await host.close();return;}
       this.codex = host;
       const result = await host.connect();
       if (host !== this.codex || this.closed) return;

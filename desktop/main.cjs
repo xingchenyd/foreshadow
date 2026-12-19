@@ -7,7 +7,6 @@ protocol.registerSchemesAsPrivileged([{scheme:'foreshadow-preview',privileges:{s
 const documents=()=>app.getPath('documents');
 const path = require('node:path');
 const fs = require('node:fs');
-const { execFileSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const mac=process.platform==='darwin';
 if(process.platform==='win32')app.setAppUserModelId('dev.foreshadow.agent');
@@ -17,44 +16,8 @@ if(mac){
   process.env.PATH=[...new Set([...paths,'/opt/homebrew/bin','/usr/local/bin'])].join(path.delimiter);
 }
 const { Workbench } = require('./workbench.cjs');
-const { CodexSession } = require('./codex.cjs');
+const { CodexSession, findCodex } = require('./codex.cjs');
 const { ApiSession, validateApi } = require('./api.cjs');
-
-function findCodex() {
-  const win = process.platform === 'win32';
-  const usable = file => {
-    if(!file||!path.isAbsolute(file))return false;
-    try {
-      if(!win)fs.accessSync(file,fs.constants.X_OK);
-      return fs.statSync(file).isFile();
-    }catch{return false;}
-  };
-  if (process.env.FORESHADOW_CODEX_PATH) {
-    if (usable(process.env.FORESHADOW_CODEX_PATH)) return process.env.FORESHADOW_CODEX_PATH;
-    throw new Error('请检查 FORESHADOW_CODEX_PATH 指定的程序路径。');
-  }
-  for (const dir of (process.env.PATH || '').split(path.delimiter)) {
-    if (!path.isAbsolute(dir)) continue;
-    const candidate = path.join(dir,win ? 'codex.exe' : 'codex');
-    if (usable(candidate)) return candidate;
-  }
-  if(mac)for(const apps of ['/Applications',path.join(app.getPath('home'),'Applications')]){
-    const candidate=path.join(apps,'Codex.app','Contents','Resources','codex');
-    if(usable(candidate))return candidate;
-  }
-  if (win) {
-    // Desktop shortcuts may not inherit the extra PATH entry of the Codex terminal.
-    const powershell = path.join(process.env.SystemRoot || 'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe');
-    try {
-      const root = execFileSync(powershell, ['-NoProfile','-NonInteractive','-Command',
-        '(Get-AppxPackage -Name OpenAI.Codex | Select-Object -First 1).InstallLocation'],
-        {encoding:'utf8', windowsHide:true,timeout:6000}).trim();
-      const candidate = path.join(root,'app','resources','codex.exe');
-      if (usable(candidate)) return candidate;
-    } catch { /* The Microsoft Store app is optional. */ }
-  }
-  throw new Error('未找到 Codex。请安装官方客户端，或设置 FORESHADOW_CODEX_PATH 后重新启动。');
-}
 
 let windowRef;
 let workspace;
@@ -113,7 +76,9 @@ function wire() {
       const result = await dialog.showOpenDialog(windowRef, {title:'选择项目目录', properties:['openDirectory']});
       if (!result.canceled && result.filePaths.length) await workspace.selectProject(result.filePaths[0]);
     },
-    newTask: () => workspace.newTask(),
+    // Keep the composer editable while an idle slot discovers the CLI.
+    // Workbench reports readiness and connection errors through onState.
+    newTask: () => {void workspace.newTask();},
     openTask: id => workspace.openTask(id),
     openProjectFromTask: id => workspace.openProjectFromTask(id),
     deleteTask: id => workspace.deleteTask(id),
@@ -251,7 +216,7 @@ function boot() {
     historyFile:path.join(app.getPath('userData'),'history.json'),
     runtimeDir, validateApi,
     createApi: (settings,emit) => new ApiSession({...settings,...launch,emit}),
-    createCodex: emit => new CodexSession({codexPath:findCodex(),...launch,emit}),
+    createCodex: async emit => new CodexSession({codexPath:await findCodex(),...launch,emit}),
     createAgy: emit => new (require('./agy.cjs').AgySession)({emit}),
     update:stream.update,
     stream:stream.text

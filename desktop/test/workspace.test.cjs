@@ -448,3 +448,19 @@ test('each new turn clears the previous snapshot and read-only tasks never offer
   assert.equal(workspace.getState().review, null);
   await assert.rejects(workspace.resolveChange({ id, action: 'undo' }));
 });
+
+test('a Codex discovery finishing after quit cannot open a new provider process',async t=>{
+  const {workspace}=await fixture(t);
+  const started=Promise.withResolvers(),late=Promise.withResolvers();
+  let closes=0,connects=0;
+  workspace.createCodex=async()=>{started.resolve();return late.promise;};
+  const connecting=workspace.reconnect();
+  await started.promise;
+  assert.equal(workspace.connection.checking,true);
+  await workspace.close();
+  late.resolve({close(){closes++;},connect(){connects++;}});
+  await connecting;
+  assert.equal(closes,1);
+  assert.equal(connects,0);
+  assert.equal(workspace.codex,null);
+});

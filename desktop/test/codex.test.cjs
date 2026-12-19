@@ -147,6 +147,30 @@ function fakeServer(scenario) {
 if (process.argv[2] === 'fake-codex') fakeServer(process.argv[3]);
 else {
   const { test } = require('node:test');
+  const { findCodex }=require('../codex.cjs');
+  test('asynchronous Codex discovery respects explicit paths and PATH order without launching a subprocess', async t=>{
+    const root=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'fs-lookup-'));
+    t.after(()=>fs.rmSync(root,{recursive:true,force:true,maxRetries:3}));
+    const bin=path.join(root,process.platform==='win32'?'codex.exe':'codex');
+    fs.writeFileSync(bin,'test file',{mode:0o700});
+    const env={PATH:['.',path.join(root,'absent'),root].join(path.delimiter)};
+    const skip=()=>assert.fail('unexpected package query');
+    assert.equal(await findCodex(env,skip),bin);
+    assert.equal(await findCodex({...env,FORESHADOW_CODEX_PATH:process.execPath},skip),process.execPath);
+    await assert.rejects(findCodex({...env,FORESHADOW_CODEX_PATH:'codex'},skip), /FORESHADOW_CODEX_PATH/);
+    if(process.platform==='win32'){
+      const directory=path.join(root,'app','resources');
+      fs.mkdirSync(directory,{recursive:true});
+      const candidate=path.join(directory,'codex.exe');
+      fs.writeFileSync(candidate,'test');
+      assert.equal(await findCodex({},async(program,args,options)=>{
+        assert.equal(options.windowsHide,true);
+        assert.match(program,/powershell\.exe$/);
+        assert.ok(args.includes('-NonInteractive'));
+        return {stdout:root+'\r\n'};
+      }),candidate);
+    }
+  });
   function fixture(t, scenario = '', settings = {}) {
     const events = [], emitter = new EventEmitter();
     let neutral;
