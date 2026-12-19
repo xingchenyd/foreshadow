@@ -132,7 +132,10 @@
       <div class="breadcrumb">
         <button id="project" class="ellipsis">选择项目</button>
         <svg class="icon" aria-hidden="true"><use href="#i-right"/></svg>
-        <h1 id="title" class="ellipsis">新任务</h1>
+        <h1 class="task-heading">
+          <button id="title" type="button" class="ellipsis" disabled>新任务</button>
+          <input id="titleEdit" maxlength="100" autocomplete="off" spellcheck="false" aria-label="重命名任务 (F2)" placeholder="输入标题后按回车" hidden>
+        </h1>
       </div>
       <button id="openGit" class="text-button" title="分支与工作区" hidden><svg class="icon" aria-hidden="true"><use href="#i-flow"/></svg><span id="branch" class="ellipsis">Git</span><span id="gitCount" hidden></span></button>
       <button type="button" id="toggleTerminal" class="icon-button" aria-label="命令终端 (Ctrl+`)" title="命令终端 (Ctrl+`)"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg></button>

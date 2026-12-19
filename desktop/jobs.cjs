@@ -3,6 +3,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {createHash,randomUUID}=require('node:crypto');
 const {Workspace}=require('./workspace.cjs');
+const {addTask}=require('./task-list.cjs');
 const {projectRoot}=require('./project.cjs');
 const {validPrefetch}=require('./prefetch.cjs');
 
@@ -267,13 +268,7 @@ class JobQueue{
       task.title=({analysis:'分析 · ',review:'复核 · ',summary:'汇总 · ',single:''})[role]+item.text.replace(/\s+/g,' ').slice(0,55);
       item.refs.push({id:task.id,role});
       item.refs=item.refs.slice(-6);
-      const tasks=this.history.tasks;
-      tasks.unshift(task);
-      if(tasks.length>40){
-        const index=tasks.findLastIndex(t=>t.status!=='running'&&!this.reviews.has(t.id)&&!h.followUps?.queues.has(t.id)&&
-          !h.slots.some(s=>s.activeId===t.id||s.liveId===t.id||s.reviewPending===t.id)&&!this.owner(t.id));
-        if(index>=0)tasks.splice(index,1);
-      }
+      addTask(this.history.tasks,task,key=>this.protectedTask(key));
       this.changed();
       try{lane.save();}catch{}
       await lane.pending?.done;
@@ -296,17 +291,18 @@ class JobQueue{
       }else await lane.close();
     }
   }
+  protectedTask(id){
+    return this.reviews.has(id)||this.host.followUps?.queues.has(id)||this.owner(id)||
+      this.host.slots.some(s=>s.activeId===id||s.liveId===id||s.reviewPending===id);
+  }
   maintainReviews(){
-    // A foreground session can rotate the shared 40-item history while a
+    // A foreground session can rotate the shared history while a
     // background write is waiting to be reviewed. Keep that result reachable.
     for(const [id,lane] of this.reviews){
       const tasks=this.history.tasks;
       if(tasks.some(t=>t.id===id))continue;
       if(!lane.reviewPending||lane.review.checkpointId){this.reviews.delete(id);continue;}
-      tasks.unshift(lane.current);
-      const old=tasks.findLastIndex(t=>t.status!=='running'&&!this.reviews.has(t.id)&&!this.host.followUps?.queues.has(t.id)&&
-        !this.host.slots.some(s=>s.activeId===t.id||s.reviewPending===t.id)&&!this.owner(t.id));
-      if(tasks.length>40&&old>=0)tasks.splice(old,1);
+      addTask(tasks,lane.current,key=>this.protectedTask(key));
     }
   }
   async close(){

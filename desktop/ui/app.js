@@ -41,11 +41,15 @@
   let deleteId = null;
   const drafts = new Map();
   const collapsed = new Set();
-  let pinned = new Set();
-  try {
-    const ids = JSON.parse(localStorage.getItem('foreshadow.pinned') || '[]');
-    if (Array.isArray(ids)) pinned = new Set(ids.filter(id => typeof id === 'string').slice(0,40));
-  } catch { /* optional UI preference */ }
+  async function migratePins() {
+    try {
+      const ids = JSON.parse(localStorage.getItem('foreshadow.pinned') || '[]');
+      if (!Array.isArray(ids) || !ids.length) return;
+      await bridge.organizeTask({action:'migrate',ids:ids.filter(id => typeof id === 'string').slice(0,40)});
+      localStorage.removeItem('foreshadow.pinned');
+    } catch { /* Keep legacy pins for the next launch if the write failed. */ }
+  }
+  let editingTitle = null;
   let settings = { ...defaults };
   const draftKey = view => view.activeId || 'draft:' + view.cwd;
   const tasks=createTaskTools({$,el,icon,bridge,panels,warn,errorText,prompt,draftKey,controls,focusPrompt});
@@ -186,7 +190,7 @@
     const groups = new Map();
     const en = document.documentElement.lang === 'en';
     for (const item of [...state.sessions].sort((a,b) => Number(b.status === 'running') - Number(a.status === 'running')
-      || Number(pinned.has(b.id)) - Number(pinned.has(a.id)) || b.updatedAt-a.updatedAt)) {
+      || Number(!!b.bookmarked) - Number(!!a.bookmarked) || b.updatedAt-a.updatedAt)) {
       const group = item.cwd || '';
       if (!groups.has(group)) groups.set(group, []);
       groups.get(group).push(item);
@@ -259,18 +263,12 @@
         $('remove').showModal();
       });
       const pin = el('button','icon-button pin-task');
-      const isPinned = pinned.has(item.id);
+      const isPinned = !!item.bookmarked;
       pin.setAttribute('aria-pressed',String(isPinned));
       pin.title = isPinned ? (en?'Unpin task':'取消置顶') : (en?'Pin task':'置顶任务');
       pin.setAttribute('aria-label',pin.title+' '+title);
       pin.append(icon('bookmark'));
-      pin.onclick = () => {
-        if (isPinned) pinned.delete(item.id); else pinned.add(item.id);
-        pinned = new Set([...pinned].filter(id => state.sessions.some(s => s.id === id)));
-        try { localStorage.setItem('foreshadow.pinned',JSON.stringify([...pinned])); } catch { /* in memory */ }
-        renderHistory();
-        controls();
-      };
+      pin.onclick = () => invoke(() => bridge.organizeTask({action:'pin',id:item.id,value:!isPinned}),undefined,true);
       row.append(open,pin,remove);
       return row;
   }
@@ -484,6 +482,7 @@
     const fixed = disabled || !!active;
     const missingProject = !local && !state.cwd;
     const navigating = !!state.resolving || pending;
+    $('title').disabled = navigating || !active || local;
     const count = state.activeCount ?? state.sessions.filter(s => s.status === 'running').length;
     $('activeCount').hidden = count === 0;
     $('activeCount').textContent = count;
@@ -576,7 +575,10 @@
     $('welcomeProject').title = $('chooseProject').title = $('project').title = state.cwd ? t('切换项目 · ') + state.cwd : t('打开文件夹 (Ctrl+O)');
     $('project').textContent = active?.provider === 'local' && !active.checkpoint ? t('示例项目') : name;
     $('demoLabel').textContent = active?.provider === 'local' && !active.checkpoint ? t('重新验证') : t('本地验证');
-    $('title').title = $('title').textContent = (active?.provider === 'local' ? t(active.title) : active?.title) || t('新任务');
+    if (changed) endRename();
+    const nameText = (active?.provider === 'local' ? t(active.title) : active?.title) || t('新任务');
+    $('title').textContent = nameText;
+    $('title').title = active && active.provider !== 'local' ? nameText+' · '+t('重命名任务 (F2)') : nameText;
     const running = !active && state.sessions.some(s => s.status === 'running' && s.cwd === state.cwd);
     $('hint').textContent = $('projectName').textContent;
     $('projectBusy').hidden = !running;
@@ -593,6 +595,33 @@
     updateScroll();
     if (!before || changed || (before.busy && !state.busy && document.activeElement === document.body)) focusPrompt();
   }
+
+  function endRename() {
+    editingTitle = null;
+    $('titleEdit').hidden = true;
+    $('title').hidden = false;
+  }
+
+  $('title').onclick = () => {
+    if (!active || $('title').disabled) return;
+    editingTitle = active.id;
+    $('title').hidden = true;
+    const field = $('titleEdit');
+    field.hidden = false;
+    field.value = active.title;
+    field.select();
+  };
+  $('titleEdit').onblur = endRename;
+  $('titleEdit').onkeydown = event => {
+    if (event.isComposing || event.keyCode === 229 || !['Enter','Escape'].includes(event.key)) return;
+    event.preventDefault();
+    const id = editingTitle;
+    const value = event.target.value.trim();
+    endRename();
+    if (event.key === 'Enter' && id && id === active?.id && value !== active.title)
+      invoke(() => bridge.organizeTask({action:'title',id,value}), undefined, true);
+    focusPrompt();
+  };
 
   function newTask() {
     navigate(() => bridge.newTask(), () => {
@@ -704,7 +733,7 @@
   $('confirmDelete').onclick = () => {
     const id = deleteId;
     $('remove').close();
-    invoke(() => bridge.deleteTask(id), () => {drafts.delete(id);pinned.delete(id);}, true);
+    invoke(() => bridge.deleteTask(id), () => drafts.delete(id), true);
   };
 
   $('sidebarToggle').onclick = () => {
@@ -825,6 +854,11 @@
   };
   document.addEventListener('keydown', event => {
     if (event.defaultPrevented || event.isComposing || event.repeat || document.querySelector('dialog[open]')) return;
+    if (event.key === 'F2' && !editingTitle && !$('title').disabled && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      $('title').click();
+      return;
+    }
     if (event.key === 'Escape') {
       if (!$('chatSearch').hidden) return chat.close();
       if (panels.isOpen()) panels.close();
@@ -852,6 +886,7 @@
         fail:error=>warn(errorText(error))
       }));
       window.addEventListener('pagehide', () => unsubscribe(), { once: true });
+      await migratePins();
       const first = await bridge.getState();
       if (!state) render(first);
     } catch (error) {

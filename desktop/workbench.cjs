@@ -196,6 +196,11 @@ class Workbench {
     if (!this.active.pending) this.active.openTask(id);
     this.notify();
   }
+  organizeTask(data) {
+    this.navigable();
+    require('./task-list.cjs').organize(this.active,data);
+    this.notify();
+  }
   deleteTask(id) {
     this.navigable();
     if(this.jobs.owner(id)||this.slots.some(s=>s.pending?.task.id===id)) throw new Error('请先停止此任务。');

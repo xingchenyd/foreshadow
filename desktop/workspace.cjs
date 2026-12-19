@@ -9,7 +9,7 @@ const {excerpt,rootBinding,apiBinding}=require('./branches.cjs');
 const { prepareTurn } = require('./deliverables.cjs');
 const { DEFAULT_PREFETCH, ranked, validPrefetch } = require('./prefetch.cjs');
 
-const MAX_TASKS = 40;
+const {addTask,RECENT,MAX_PINS}=require('./task-list.cjs');
 const MAX_MESSAGES = 240;
 const MAX_TEXT = 200000;
 const disconnected = () => ({ ready:false, auth:'', models:[], version:'', error:'' });
@@ -28,7 +28,7 @@ function loadHistory(file) {
     if (task.status === 'draft') task.mode = 'read-only';
     for (const m of task.messages) if (m.status === 'running') m.status = 'error';
   }
-  return {cwd: typeof data.cwd === 'string' ? data.cwd : '', tasks:data.tasks.slice(0,MAX_TASKS)};
+  return {cwd: typeof data.cwd === 'string' ? data.cwd : '', tasks:data.tasks.slice(0,RECENT+MAX_PINS)};
 }
 
 function shortError(error, secret) {
@@ -270,6 +270,7 @@ class Workspace {
     if(old.rootBinding)options.rootBinding=old.rootBinding;
     this.clearDraft();
     const draft=this.makeTask(options,old.title);
+    if(old.renamed) { draft.title=old.title; draft.renamed=true; }
     draft.status='draft';
     draft.messages=turns.map(({role,text})=>({role,text}));
     draft.messages.push({role:'notice',text:'从本机记录恢复。下一次发送会附带最近对话节选（最多 6 组、约 5,000 字符），只读执行。'});
@@ -352,13 +353,9 @@ class Workspace {
   }
 
   makeTask(options, title) {
-    const task = { ...options, id:randomUUID(), title:title.replace(/\s+/g,' ').slice(0,62),
+    const task = { ...options, id:randomUUID(), title:title.replace(/\s+/g,' ').slice(0,62).toWellFormed(),
       messages:[], createdAt:Date.now(), updatedAt:Date.now(), status:'running', usage:null };
-    this.history.tasks.unshift(task);
-    if (this.history.tasks.length>MAX_TASKS) {
-      const last=this.history.tasks.findLastIndex(t=>t.status!=='running'&&t.id!==options.branchOf&&t.id!==options.resumedFrom&&!this.keepTask?.(t.id));
-      if (last>=0) this.history.tasks.splice(last,1);
-    }
+    addTask(this.history.tasks,task,id=>id===options.branchOf||id===options.resumedFrom||this.keepTask?.(id));
     this.activeId = task.id;
     return task;
   }
@@ -419,7 +416,7 @@ class Workspace {
     const browsePage=request.browserTicket?this.bindBrowser?.(request.browserTicket,cwd):undefined;
     if(request.browserTicket&&!browsePage)throw new Error('请重新授权当前网页。');
     const task = resume || this.makeTask(options, text);
-    if(draft&&task.branchOf)task.title=text.replace(/\s+/g,' ').slice(0,62);
+    if(draft&&task.branchOf&&!task.renamed)task.title=text.replace(/\s+/g,' ').slice(0,62).toWellFormed();
     if(prefs.habits&&ranked(prefetch)&&(!resume||draft))task.personalized=true;
     if(!resume && provider==='api' && mode==='workspace-write' && request.commandApproval===true) task.commandApproval=true;
     task.messages.push({role:'user',text,...(inputs.attachments.length?{attachments:inputs.attachments}:{}),...(format?{format}:{})});

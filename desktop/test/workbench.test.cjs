@@ -391,3 +391,67 @@ test('failed turns cannot expose proposed excerpts',async t=>{
   assert.equal(state.sessions[0].status,'error');
   assert.equal(state.excerptPreview,undefined);
 });
+
+test('bookmarks migrate once, survive history rotation and remain separate from messages after restart',async t=>{
+  const {wb,boot,submitted}=await fixture(t);
+  const id=(await run(wb)).activeId;
+  wb.organizeTask({action:'migrate',ids:[id,'expired']});
+  wb.organizeTask({action:'title',id,value:'  核查二季度数据  '});
+  for(let i=0;i<42;i++){
+    await wb.newTask();
+    await run(wb,{...ask,text:'job '+i});
+  }
+  const next=await boot();
+  const rows=next.getState().sessions;
+  assert.equal(rows.length,41);
+  assert.equal(rows.filter(s=>s.bookmarked).length,1);
+  assert.equal(rows.find(s=>s.id===id).title,'核查二季度数据');
+  assert(!rows.some(s=>s.title==='job 1'));
+  next.openTask(id);
+  assert.equal(next.getState().messages[0].text,ask.text);
+  assert(!submitted.some(prompt=>JSON.stringify(prompt).includes('核查二季度数据')));
+  next.organizeTask({action:'pin',id,value:false});
+  next.organizeTask({action:'migrate',ids:[id]});
+  assert.equal(next.active.current.bookmarked,false);
+  await next.newTask();
+  assert.equal((await run(next)).sessions.length,40);
+});
+
+test('invalid or unsaved titles do not rename the task, leak a key, or update activity',async t=>{
+  const {wb}=await fixture(t);
+  const id=(await run(wb)).activeId;
+  const row=wb.active.current;
+  const before={...row};
+  wb.active.api={apiKey:'private-key-for-test'};
+  const rename=value=>wb.organizeTask({action:'title',id,value});
+  for(const v of [null,0,'',' ','x\ny','x\u202eok','\ud800','x'.repeat(101),'a private-key-for-test z'])
+    assert.throws(()=>rename(v),error=>!error.message.includes('private-key-for-test'));
+  wb.active.api=null;
+  assert.throws(()=>wb.organizeTask({action:'title',id:'unknown',value:'x'}));
+  assert.throws(()=>wb.organizeTask({action:'pin',id,value:1}));
+  const save=wb.active.save;
+  wb.active.save=()=>{throw Error('disk full');};
+  assert.throws(()=>rename('after'),/保存失败/);
+  assert.throws(()=>wb.organizeTask({action:'pin',id,value:true}),/保存失败/);
+  assert.deepEqual(row,before);
+  wb.active.save=save;
+  rename('after');
+  assert.equal(row.title,'after');
+  assert.equal(row.updatedAt,before.updatedAt);
+});
+
+test('rotation keeps recently continued work, active reviews and queued follow-ups',()=>{
+  const {addTask,organize}=require('../task-list.cjs');
+  const tasks=Array.from({length:40},(_,i)=>({id:String(i),updatedAt:i?i:1000}));
+  const lane={history:{tasks},save(){}};
+  const pin=id=>organize(lane,{action:'pin',id:String(id),value:true});
+  tasks[1].status='running';
+  addTask(tasks,{id:'40',updatedAt:1001},id=>['2','3'].includes(id));
+  assert.equal(tasks.length,40);
+  assert(!tasks.some(t=>t.id==='4'));
+  for(const t of tasks)pin(t.id);
+  addTask(tasks,{id:'41',updatedAt:1002});
+  assert.throws(()=>pin('41'),/40/);
+  assert.equal(tasks[0].bookmarked,undefined);
+  assert.equal(tasks.filter(t=>t.bookmarked).length,40);
+});

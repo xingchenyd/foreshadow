@@ -211,3 +211,21 @@ test('handoff search handles partial sentences, keeps speaker labels, and clips 
   assert(fruit.length<=5000&&fruit.isWellFormed());
   assert.equal(byTopic([{role:'error',text:'kiwi'},{role:'tool',text:'kiwi'}],'kiwi'),'');
 });
+
+test('a title on a draft survives the first send and recovery but is never forwarded', async t=>{
+  const {w,calls,boot}=await fixture(t);
+  const parent=await run(w);
+  const id=create(w,preview(w));
+  const name='private '.repeat(9).trim();
+  w.organizeTask({action:'title',id,value:name});
+  await w.active.connecting;
+  await run(w,{text:'new investigation'});
+  assert.equal(w.active.current.title,name);
+  assert.equal(parent.title,ask.text);
+  const next=await boot();
+  next.openTask(id);
+  next.resumeTask();
+  assert.equal(next.active.current.title,name);
+  await run(next,{text:'continue'});
+  assert(!calls.some(c=>JSON.stringify(c.text).includes(name)));
+});
