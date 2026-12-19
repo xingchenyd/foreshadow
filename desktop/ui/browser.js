@@ -47,7 +47,7 @@ function createBrowserDesk({$,el,icon,bridge,warn,errorText,tasks,controls}){
   }
   function clear(){ticket=null;badge.hidden=true;launcher.classList.remove('sharing');}
   badge.onclick=()=>act(async()=>{await ask('revoke');clear();});
-  function show(){
+  function show(address=''){
     lastServer='';note();
     const heading=el('h3','',tr('网页与服务','Web and local servers'));heading.id='readerTitle';
     const close=el('button','icon-button');close.append(icon('close'));close.ariaLabel=tr('关闭','Close');close.onclick=()=>dlg.close();
@@ -57,6 +57,7 @@ function createBrowserDesk({$,el,icon,bridge,warn,errorText,tasks,controls}){
     const serviceTab=button('browseServiceTab',tr('本地服务','Local servers'),()=>tab('services'));
     const tabs=row(pageTab,serviceTab);tabs.classList.add('reader-tabs');
     const url=field('browseUrl','https://…');url.maxLength=2048;
+    if(address){url.value=address;selected='page';}
     const go=button('browseOpen',tr('打开','Open'),async()=>{
       let value=url.value.trim();
       if(!value.includes('://'))value=(/^(localhost|127\.0\.0\.1):/.test(value)?'http://':'https://')+value;
@@ -168,5 +169,11 @@ function createBrowserDesk({$,el,icon,bridge,warn,errorText,tasks,controls}){
   }
   dlg.addEventListener('close',()=>clearInterval(poll));
   launcher.onclick=()=>{if(current&&!dlg.open)show();};
-  return {sync,ticket:()=>ticket?.ticket,clear};
+  function suggest(address){
+    if(!current||waiting||dlg.open||document.querySelector('dialog[open]'))return;
+    // Populate the review field only. Opening or sharing still needs a
+    // distinct user gesture through the existing web controls.
+    show(address);
+  }
+  return {sync,ticket:()=>ticket?.ticket,clear,suggest};
 }

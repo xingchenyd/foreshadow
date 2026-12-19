@@ -155,6 +155,7 @@ async function smoke() {
   await view(s => s.cwd === cart);
   await draft('草稿 A');
   await prompt.fill('');
+  await click('#connections');
   await click('#demo');
   await view(s => s.activeId && !s.busy);
   await click('#readTrail .rt-toggle');

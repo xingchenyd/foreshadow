@@ -13,12 +13,13 @@
     "package:win": "node package.cjs win32",
     "package:mac": "node package.cjs darwin",
     "test:mac": "node scripts/smoke-macos.cjs",
-    "test:ui": "node scripts/smoke-ui.cjs && node scripts/smoke-delivery.cjs && node scripts/smoke-jobs.cjs && node scripts/smoke-browser.cjs && node scripts/smoke-context.cjs && node scripts/smoke-followups.cjs"
+    "test:ui": "node scripts/smoke-ui.cjs && node scripts/smoke-delivery.cjs && node scripts/smoke-jobs.cjs && node scripts/smoke-browser.cjs && node scripts/smoke-context.cjs && node scripts/smoke-answers.cjs && node scripts/smoke-followups.cjs"
   },
   "devDependencies": {
     "@electron/packager": "20.3.1",
     "@resvg/resvg-js": "2.6.2",
     "electron": "45.7.0",
+    "marked": "18.4.2",
     "pdfjs-dist": "6.5.438",
     "playwright-core": "1.66.0",
     "png-to-ico": "3.0.1"

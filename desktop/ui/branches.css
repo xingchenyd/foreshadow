@@ -15,7 +15,7 @@
   font-size:13px;
 }
 .fork-children { flex-wrap:wrap; max-height:86px; overflow:auto; padding-bottom:14px; }
-.fork-children button { color:var(--accent); max-width:200px; padding:3px 8px; background:var(--hover); border-radius:8px; }
+.fork-children button { color:var(--blue); max-width:200px; padding:3px 8px; background:var(--hover); border-radius:8px; }
 .fork-dialog :is(select,textarea) {
   color:var(--ink);
   border:1px solid var(--line);
@@ -27,7 +27,7 @@
   box-shadow:inset 0 1px var(--glint);
 }
 .fork-dialog select:first-child { flex:1; min-width:0; }
-.fork-dialog :is(select,textarea):focus-visible { border-color:var(--accent); outline:2px solid color-mix(in srgb,var(--accent) 18%,transparent); }
+.fork-dialog :is(select,textarea):focus-visible { border-color:var(--blue); outline:2px solid color-mix(in srgb,var(--blue) 18%,transparent); }
 .fork-label { justify-content:space-between; margin:15px 1px 7px; }
 .fork-label small { font-variant-numeric:tabular-nums; }
 .fork-dialog textarea { width:100%; resize:vertical; display:block; height:clamp(105px,24vh,250px); line-height:1.65; }
@@ -36,11 +36,11 @@
 .fork-issue { color:var(--red); font-size:13px; }
 .fork-source { font-size:13px; color:var(--muted); overflow:hidden; }
 .fork-source summary { list-style:none; display:flex; align-items:center; gap:7px; cursor:pointer; }
-.fork-source .icon { width:16px; height:16px; color:var(--accent); }
+.fork-source .icon { width:16px; height:16px; color:var(--blue); }
 .fork-source .icon:last-child { width:13px; color:currentColor; }
 .fork-source[open] .icon:last-child { transform:rotate(180deg); }
 .fork-source pre { font:inherit; white-space:pre-wrap; overflow:auto; max-height:220px; border-left:2px solid var(--line); padding-left:14px; }
-.fork-source .fork-parent { color:var(--accent); padding-left:0; }
+.fork-source .fork-parent { color:var(--blue); padding-left:0; }
 .fork-children[hidden], .fork-permission[hidden] { display:none; }
 
 .fork-search {
@@ -55,7 +55,7 @@
   background:var(--hover);
   transition:border-color .18s ease;
 }
-.fork-search:focus-within { border-color:var(--accent); }
+.fork-search:focus-within { border-color:var(--blue); }
 .fork-search .icon { width:15px; height:15px; flex:none; }
 .fork-search input {
   min-width:0;
@@ -68,6 +68,6 @@
   padding:7px 0;
   outline:none;
 }
-.fork-search button { font-size:12px; padding:6px 2px; color:var(--accent); }
+.fork-search button { font-size:12px; padding:6px 2px; color:var(--blue); }
 .fork-search button:disabled { color:var(--muted); }
 .fork-search[hidden], .fork-search button[hidden] { display:none; }

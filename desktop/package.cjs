@@ -47,6 +47,9 @@ async function build() {
       'review.cjs','workspace.cjs','project.cjs','storage.cjs','workbench.cjs','ui']) {
       fs.cpSync(path.join(__dirname,file),path.join(source,file),{recursive:true});
     }
+    const lexer='node_modules/marked/lib/marked.umd.js';
+    fs.mkdirSync(path.dirname(path.join(source,lexer)),{recursive:true});
+    fs.copyFileSync(path.join(__dirname,lexer),path.join(source,lexer));
     fs.cpSync(runtime,dist,{recursive:true,filter:file => fs.statSync(file).isDirectory() || file.endsWith('.js')});
     // PDF and Office parsing runs in a worker outside the Electron archive.
     const agents=path.join(stage,'agents');

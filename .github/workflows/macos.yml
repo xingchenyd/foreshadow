@@ -74,6 +74,7 @@ jobs:
           npm --prefix desktop run test:mac -- "$app"
           node desktop/scripts/smoke-delivery.cjs "$exe"
           node desktop/scripts/smoke-context.cjs "$exe"
+          node desktop/scripts/smoke-answers.cjs "$exe"
           node desktop/scripts/smoke-jobs.cjs "$exe"
           node desktop/scripts/smoke-followups.cjs "$exe"
       - uses: actions/upload-artifact@v6

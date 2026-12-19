@@ -75,6 +75,7 @@ async function run(){
   await visibility(true);
   assert.equal(await prompt.inputValue(),'Mac draft 草稿');
   await prompt.fill('');
+  await page.locator('#connections').click();
   await page.locator('#demo').click();
   await page.waitForFunction(async()=>{
     const s=await window.foreshadow.getState();

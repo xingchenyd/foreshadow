@@ -65,6 +65,7 @@
   const trail = createReadTrail({ $, el, icon, openFile: panels.preview, reference: path => quick.reference(path) });
   const chat = createChatTools({ $, el, icon, prompt, panels, warn, pause: () => { following=false; } });
 
+  const answers=createAnswers({el,codeBlock,preview:panels.preview,browse:browserDesk.suggest,updated:updateScroll});
   function el(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -274,19 +275,6 @@
       return row;
   }
 
-  // The renderer never interprets model output as HTML. Only these local,
-  // non-interactive formatting tokens and code blocks receive markup.
-  function inline(parent, line) {
-    const pattern = /\x60([^\x60\n]+)\x60|\*\*([^*\n]+)\*\*/g;
-    let cursor = 0;
-    for (const part of line.matchAll(pattern)) {
-      parent.append(line.slice(cursor, part.index));
-      parent.append(el(part[1] ? 'code' : 'strong', null, part[1] || part[2]));
-      cursor = part.index + part[0].length;
-    }
-    parent.append(line.slice(cursor));
-  }
-
   function codeBlock(language, text) {
     const box = el('div', 'code');
     const bar = el('header');
@@ -307,59 +295,6 @@
     bar.append(el('span', 'ellipsis', language || t('代码')), copy);
     box.append(bar, code);
     return box;
-  }
-
-  function response(node, text) {
-    const lines = text.split(/\r?\n/);
-    let group;
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      const fence = line.match(/^\s*\x60{3}(.*)$/);
-      if (fence) {
-        const start = ++i;
-        while (i < lines.length && !/^\s*\x60{3}\s*$/.test(lines[i])) i++;
-        node.append(codeBlock(fence[1].trim(), lines.slice(start, i).join('\n')));
-        group = null;
-      } else if(line.includes('|') && lines[i+1]?.includes('|') &&
-        lines[i+1].trim().replace(/^\||\|$/g,'').split('|').every(v=>/^\s*:?-{2,}:?\s*$/.test(v))) {
-        const wrap=el('div','chat-table');
-        const table=el('table');
-        function row(s,heading){
-          const tr=el('tr');
-          for(const value of s.trim().replace(/^\||\|$/g,'').split(/(?<!\\)\|/)){
-            const cell=el(heading?'th':'td');
-            inline(cell,value.trim().replace(/\\\|/g,'|'));
-            tr.append(cell);
-          }
-          table.append(tr);
-        }
-        row(line,true); i++;
-        while(lines[i+1]?.includes('|') && !lines[i+1]?.trimStart().startsWith('\x60\x60\x60'))row(lines[++i],false);
-        wrap.append(table); node.append(wrap);group=null;
-      } else if (/^#{1,6}\s/.test(line)) {
-        const title = el('h3',line.startsWith('# ')?'answer-title':'');
-        inline(title, line.replace(/^#+\s+/, ''));
-        node.append(title);
-        group = null;
-      } else if (!line.trim()) {
-        group = null;
-      } else {
-        const bullet = /^\s*[-*]\s+/.test(line);
-        const tag = bullet ? 'ul' : 'p';
-        if (group?.localName !== tag) {
-          group = el(tag);
-          node.append(group);
-        }
-        if (bullet) {
-          const item = el('li');
-          inline(item, line.replace(/^\s*[-*]\s+/, ''));
-          group.append(item);
-        } else {
-          if (group.hasChildNodes()) group.append('\n');
-          inline(group, line);
-        }
-      }
-    }
   }
 
   function renderMessage(entry,index) {
@@ -406,9 +341,9 @@
     const role = ['user', 'assistant', 'error'].includes(entry.role) ? entry.role : 'notice';
     const node = el('div', 'message ' + role);
     const content = active?.provider === 'local' ? entry.text.split('\n').map(t).join('\n') : entry.text;
-    if (role === 'assistant') response(node, content || '');
+    if (role === 'assistant') answers.set(node,content||'',state.cwd);
     else node.textContent = content;
-    if (content && (role === 'assistant' || role === 'user')) chat.decorate(node,role,content);
+    if (content && (role === 'assistant' || role === 'user')) chat.decorate(node,role,role==='assistant'?()=>answers.text(node):content);
     if (role==='user' && entry.steered) node.prepend(el('span','steered-label',t('本轮补充')));
     tasks.decorate(node,entry,index);
     branches.decorate(node,entry,index,active);
@@ -441,8 +376,13 @@
         : entry.id === old.id && entry.status === old.status && entry.source === old.source
           && entry.waitMs === old.waitMs && entry.detail === old.detail && entry.name === old.name &&
           JSON.stringify(entry.prediction) === JSON.stringify(old.prediction))) continue;
-      const node = renderMessage(entry,i);
       const prev = messageNodes[i];
+      if(prev&&entry.role==='assistant'&&old?.role==='assistant'&&old.text&&
+         entry.text.startsWith(old.text)&&active?.provider!=='local'){
+        answers.set(prev,entry.text,state.cwd);
+        continue;
+      }
+      const node = renderMessage(entry,i);
       messageNodes[i]=node;
       if (prev) {
         if (prev.open && entry.role === 'tool') node.open = true;
@@ -748,7 +688,10 @@
   $('createFolder').onclick = () => navigate(()=>bridge.createFolder(),()=>requestAnimationFrame(focusPrompt));
   $('welcomeProject').onclick = $('chooseProject').onclick = $('project').onclick = chooseProject;
   $('send').onclick = send;
-  $('demo').onclick = demo;
+  $('demo').onclick = () => {
+    if ($('settings').open) $('settings').close();
+    demo();
+  };
   $('dismiss').onclick = () => warn();
   $('stats').onclick = () => $('metrics').showModal();
   $('confirmDelete').onclick = () => {

@@ -11,7 +11,7 @@ function createJobPanel({$,el,icon,bridge,warn,errorText,prompt,getChoice,getInp
   const open=control('jobsOpen','button','nav-item');
   open.setAttribute('aria-haspopup','dialog');
   const label=el('span'),counter=el('kbd');
-  open.append(icon('flow'),label,counter);
+  open.append(icon('jobs'),label,counter);
   $('quickOpen').after(open);
   const dialog=control('jobsDialog','dialog','jobs-dialog');
   dialog.setAttribute('aria-labelledby','jobHeading');

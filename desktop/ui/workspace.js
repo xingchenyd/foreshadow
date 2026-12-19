@@ -6,7 +6,7 @@ function createWorkspacePanels({ $, bridge, el, icon, folder, errorText, chooseP
   let state;
   let pane = '';
   let treeGeneration = 0;
-  let selected = '';
+  let selected = '', selectedRange;
   let previewGeneration = 0;
   let gitGeneration = 0;
   let git;
@@ -128,10 +128,11 @@ function createWorkspacePanels({ $, bridge, el, icon, folder, errorText, chooseP
     }
   }
 
-  async function preview(path) {
+  async function preview(path,range) {
     if (!path) return;
     const sequence = ++previewGeneration;
     selected = path;
+    selectedRange = range;
     for (const entry of tree.querySelectorAll('.leaf')) {
       if (entry.dataset.path === path) entry.setAttribute('aria-current', 'true');
       else entry.removeAttribute('aria-current');
@@ -151,10 +152,19 @@ function createWorkspacePanels({ $, bridge, el, icon, folder, errorText, chooseP
       const code = el('pre');
       // One text node per column keeps long files inexpensive and lets users
       // copy file content without accidentally including the line numbers.
-      code.append(el('span', 'line-numbers', lines.map((_, n) => n + 1).join('\n')), el('span', 'source', result.content));
+      const source=el('span','source',result.content);
+      const line=range?.start;
+      if(line&&line<=lines.length){
+        const offsets=[0];
+        for(let i=0;i<result.content.length;i++)if(result.content.charCodeAt(i)===10)offsets.push(i+1);
+        const start=offsets[line-1],end=offsets[range.end]??result.content.length;
+        source.replaceChildren(result.content.slice(0,start),el('mark','file-reference',result.content.slice(start,end)),result.content.slice(end));
+        source.dataset.range='#L'+line+(range.end>line?'-L'+Math.min(range.end,lines.length):'');
+      }
+      code.append(el('span', 'line-numbers', lines.map((_, n) => n + 1).join('\n')),source);
       body.replaceChildren(lines.length ? code : empty(t('这个文件为空。')));
       $('citeFile').disabled = false;
-      body.scrollTo(0, 0);
+      body.scrollTo(0,source.dataset.range?Math.max(line-4,0)*parseFloat(getComputedStyle(code).lineHeight):0);
       $('fileStatus').textContent = t('只读 · ') + lines.length + t(' 行') + (result.truncated ? t(' · 仅预览部分内容') : '');
     } catch (error) {
       if (sequence === previewGeneration) body.replaceChildren(empty(errorText(error)));
@@ -163,7 +173,7 @@ function createWorkspacePanels({ $, bridge, el, icon, folder, errorText, chooseP
 
   function renderGit() {
     $('gitControls').hidden = !git;
-    $('openGit').hidden = !state.cwd;
+    $('openGit').hidden = !state.cwd || !git;
     $('branch').textContent = git?.branch || 'Git';
     $('gitCount').hidden = !git?.changes.length;
     $('gitCount').textContent = git?.total || git?.changes.length || '';
@@ -292,6 +302,7 @@ function createWorkspacePanels({ $, bridge, el, icon, folder, errorText, chooseP
 
   function clearPreview() {
     selected = '';
+    selectedRange = undefined;
     ++previewGeneration;
     $('previewPath').textContent = t('文件预览');
     $('previewPath').title = '';
@@ -329,7 +340,7 @@ function createWorkspacePanels({ $, bridge, el, icon, folder, errorText, chooseP
   $('toggleTerminal').onclick = () => openPane(pane === 'console' ? '' : 'console');
   $('closeInspector').onclick = () => openPane('');
   inspector.querySelectorAll('[data-pane]').forEach(btn => { btn.onclick = () => openPane(btn.dataset.pane); });
-  $('refreshFile').onclick = () => preview(selected);
+  $('refreshFile').onclick = () => preview(selected, selectedRange);
   $('copyPath').onclick = async () => {
     try {
       await navigator.clipboard.writeText(selected);
@@ -360,7 +371,7 @@ function createWorkspacePanels({ $, bridge, el, icon, folder, errorText, chooseP
       refreshTree();
     }
     if (pane === 'preview') {
-      if (selected) preview(selected);
+      if (selected) preview(selected, selectedRange);
       else openPane('preview');
     }
     if (git) renderGit();

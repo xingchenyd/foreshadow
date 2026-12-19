@@ -27,7 +27,7 @@ main:has(#welcome:not([hidden])) #stream{display:flex;align-items:flex-end}
 .memory-flow span{font-size:11px;color:var(--tone);border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--soft)}
 .recall-panel footer{margin-top:14px}
 #saveMemory{margin-left:auto}
-.memory-use{background:var(--accent);color:white;padding:7px 14px}
+.memory-use{background:var(--primary-fill);color:white;padding:7px 14px}
 .memory-use:hover:enabled{background:var(--tint);color:var(--blue)}
 @media(max-height:740px){main:has(#welcome:not([hidden])) .dock{margin-bottom:5vh}.harness-tips{margin-top:10px}}
 @media(max-height:620px){main:has(#welcome:not([hidden])) .dock{margin-bottom:0}#welcome .spectrum{height:110px}.harness-tips{margin-top:2px}}

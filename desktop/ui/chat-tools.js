@@ -10,7 +10,7 @@ function createChatTools({ $, el, icon, prompt, panels, warn, pause }) {
   const trigger=el('button','icon-button');
   trigger.id='findInChat';
   trigger.append(icon('search'));
-  $('demo').before(trigger);
+  $('toggleTerminal').after(trigger);
   input.id='chatQuery';
   input.type='search';
   input.spellcheck=false;
@@ -79,7 +79,7 @@ function createChatTools({ $, el, icon, prompt, panels, warn, pause }) {
       const nodes=document.createTreeWalker(messages,NodeFilter.SHOW_TEXT);
       while(nodes.nextNode() && matches.length<3000){
         const text=nodes.currentNode;
-        if(text.parentElement.closest('button,.chat-buttons'))continue;
+        if(text.parentElement.closest('button:not(.answer-link),.chat-buttons'))continue;
         for(const match of text.data.matchAll(needle)){
           const range=document.createRange();
           range.setStart(text,match.index);
@@ -127,7 +127,7 @@ function createChatTools({ $, el, icon, prompt, panels, warn, pause }) {
     label(copy,local('复制消息','Copy message'));
     copy.onclick=async()=>{
       try{
-        await navigator.clipboard.writeText(content);
+        await navigator.clipboard.writeText(typeof content==='function'?content():content);
         copy.replaceChildren(icon('check'));
         setTimeout(()=>copy.replaceChildren(icon('copy')),1100);
       }catch{warn(t('请手动复制'));}

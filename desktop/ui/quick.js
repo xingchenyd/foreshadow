@@ -284,7 +284,7 @@ function createQuickAccess({ $, el, icon, bridge, prompt, panels, examples, choo
     return '#L'+from+(from===to?'':'-L'+to);
   }
   $('citeFile').onmousedown=e=>e.preventDefault();
-  $('citeFile').onclick=()=>reference(panels.selected(),selectedLines());
+  $('citeFile').onclick=()=>reference(panels.selected(),selectedLines()||$('fileBody').querySelector('.source')?.dataset.range||'');
   $('mention').onclick=()=>insertPicker('@');
   $('slash').onclick=()=>insertPicker('/');
   $('quickOpen').onclick=()=>open();

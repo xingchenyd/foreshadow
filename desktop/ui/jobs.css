@@ -9,14 +9,14 @@
 .job-binding span{margin-left:auto;color:var(--muted);max-width:57%}
 #jobText{width:100%;display:block;min-height:56px;line-height:1.55;max-height:124px;border:0;border-radius:8px;padding:6px 0;margin:8px 0;resize:vertical;background:transparent}
 #jobText::placeholder{color:var(--muted)}
-.job-form:focus-within{border-color:var(--accent)}
+.job-form:focus-within{border-color:var(--blue)}
 .job-options{flex-wrap:wrap}
 .job-options select,.job-toggle{border:1px solid var(--stroke);padding:6px 9px;color:var(--tone);font-size:12px;border-radius:9px;background:var(--panel)}
 .job-options select{margin-left:auto;width:115px}
-.job-primary{background:var(--accent);color:white;padding:7px 14px;font-size:13px}
-.job-primary:hover:enabled{background:color-mix(in srgb,var(--accent),#4575ed)}
+.job-primary{background:var(--primary-fill);color:white;padding:7px 14px;font-size:13px}
+.job-primary:hover:enabled{filter:brightness(1.09)}
 .job-form label{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--tone);cursor:pointer}
-.job-form input{accent-color:var(--accent)}
+.job-form input{accent-color:var(--blue)}
 .job-form>label{margin-top:10px;color:var(--amber)}
 .job-form p,.job-note,.job-item p{font-size:12px;line-height:1.55}
 .job-tools{justify-content:space-between;padding:14px 2px 10px}
