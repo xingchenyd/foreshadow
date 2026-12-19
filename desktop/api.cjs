@@ -78,10 +78,12 @@ function complete(settings, payload, signal) {
   });
 }
 
-// Requests are serial. Keep one direct process alive to reuse the same bounded prefetch cache.
+// One direct process per API session. Concurrent read-only searches may
+// reply out of order. Retain RPC identities until delivery or cancellation.
 class LocalTools {
   constructor({ nodePath, cliPath, nodeEnv }, { cwd, prefetch, taskType, gitHistory, habits, taskPaths }) {
     this.id = 0;
+    this.pending = new Map();
     const args = directArgs(cliPath, cwd, prefetch, taskType, gitHistory);
     const env = nodeEnv?.ELECTRON_RUN_AS_NODE === '1' ? { ELECTRON_RUN_AS_NODE: '1' } : {};
     if (prefetch==='adaptive' && taskPaths?.length) env.FORESHADOW_SOURCE_HINTS=JSON.stringify(taskPaths);
@@ -101,9 +103,10 @@ class LocalTools {
     createInterface({ input: this.child.stdout }).on('line', line => {
       let reply;
       try { reply = JSON.parse(line); } catch { this.close(); return; }
-      if (this.pending && reply.id === this.id) {
-        this.pending.resolve(reply.result ?? null);
-        this.pending = null;
+      const rpc = this.pending.get(reply?.id);
+      if (rpc) {
+        this.pending.delete(reply.id);
+        rpc.resolve(reply.result ?? null);
       }
     });
   }
@@ -112,8 +115,10 @@ class LocalTools {
     if (this.closed) throw new Error('本地工具已停止。');
     const timer = setTimeout(() => this.close(), 30000);
     return new Promise((resolve, reject) => {
-      this.pending = { resolve, reject };
-      this.child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: ++this.id, method, params }) + '\n');
+      const id = ++this.id;
+      this.pending.set(id,{resolve,reject});
+      try { this.child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); }
+      catch { this.close(); }
     }).finally(() => clearTimeout(timer));
   }
 
@@ -134,8 +139,8 @@ class LocalTools {
   close() {
     if (this.closed) return;
     this.closed = true;
-    this.pending?.reject(new Error('本地只读工具已停止或超时。'));
-    this.pending = null;
+    for (const rpc of this.pending.values()) rpc.reject(new Error('本地只读工具已停止或超时。'));
+    this.pending.clear();
     this.child.stdin.destroy();
     this.child.kill();
   }
@@ -240,8 +245,35 @@ class ApiSession {
     // and never retains completed directory or search snapshots. Keep its
     // process and prediction state across read-only round trips.
     const batch = new Map();
-    for (const { call, args, key } of requests) {
+    for (let i=0;i<requests.length;i++) {
       signal.throwIfAborted();
+      const {call,args,key}=requests[i];
+      // Keep writes, commands, page actions and repeat reads as ordering
+      // barriers. Independent literal searches can share one local disk pass.
+      if(call.function.name==='grep_search'&&args&&!args.isRegex&&!batch.has(key)){
+        const group=[requests[i]];
+        for(let j=i+1;j<requests.length&&group.length<4;j++){
+          const item=requests[j];
+          if(item.call.function.name!=='grep_search'||!item.args||item.args.isRegex||
+             item.args.path!==args.path||item.args.includeGlob!==args.includeGlob||
+             batch.has(item.key)||group.some(row=>row.key===item.key))break;
+          group.push(item);
+        }
+        if(group.length>1){
+          if(this.tools.closed)await this.#connect();
+          signal.throwIfAborted();
+          const results=await Promise.allSettled(group.map(item=>this.#call(item.call,item.args,null,signal,access)));
+          signal.throwIfAborted();
+          for(const [j,item] of group.entries()){
+            const r=results[j];
+            if(r.status==='rejected')throw r.reason;
+            if(!r.value.failed)batch.set(item.key,r.value);
+            context.result(item.call.id,item.key,r.value);
+          }
+          i+=group.length-1;
+          continue;
+        }
+      }
       const writing = files.names.includes(call.function.name);
       const command = call.function.name === 'run_command';
       const result = await this.#call(call, args, !(writing || command) && batch.get(key), signal, access);
@@ -273,6 +305,7 @@ class ApiSession {
     const start = performance.now();
     let status = 'error';
     try {
+      signal.throwIfAborted();
       if (duplicate) {
         status = 'done';
         event.source = 'batch_duplicate';
@@ -439,7 +472,7 @@ class ApiSession {
   stop() {
     if (!this.#turn) return;
     this.#turn.abort();
-    if (this.tools?.pending) this.tools.close();
+    if (this.tools?.pending.size) this.tools.close();
   }
 
   close() {

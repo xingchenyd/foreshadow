@@ -380,3 +380,56 @@ test('incomplete results and refusals do not contaminate history or trigger tool
   assert.ok(!events.some(e => e.type === 'tool'));
   assert.ok(events.some(e => e.type === 'notice'));
 });
+
+test('concurrent literal searches preserve provider call IDs, duplicate handling and serial read boundaries',async t=>{
+  const {session,calls,events}=await setup(t,(res,i)=>{
+    if(i>1)return reply(res,{content:'done'});
+    return reply(res,{tool_calls:[
+      call('a','grep_search',{pattern:'rate ='}),
+      call('b','grep_search',{pattern:'import'}),
+      call('c','grep_search',{pattern:'absent'}),
+      call('d','grep_search',{pattern:'import'}),
+      call('e','read_file',{path:'main.ts'}),
+      call('f','grep_search',{pattern:'101'}),
+    ]});
+  });
+  assert.equal((await session.send('Search for related entries')).text,'done');
+  const tools=calls[1].payload.messages.filter(m=>m.role==='tool');
+  assert.deepEqual(tools.map(t=>t.tool_call_id),['a','b','c','d','e','f']);
+  assert.match(tools[0].content,/rate = 101/);
+  assert.match(tools[1].content,/Duplicate/);
+  assert.match(tools[3].content,/import/);
+  assert.doesNotMatch(tools[2].content,/rate = 101/);
+  assert.match(tools[4].content,/import/);
+  assert.match(tools[5].content,/101/);
+  const trail=events.filter(e=>e.type==='tool');
+  assert.deepEqual(trail.slice(0,3).map(e=>e.status),['running','running','running']);
+  assert.equal(trail.filter(e=>e.status==='done').length,6);
+  assert.equal(trail.filter(e=>e.source==='batch_duplicate').length,1);
+  assert.equal(calls.length,2);
+});
+
+test('cancelling a group drains all pending RPCs and permits a clean next turn',{timeout:12000},async t=>{
+  const {session,calls}=await setup(t,(res,i)=>{
+    if(i===1)return reply(res,{tool_calls:['rate','import','missing','const'].map((pattern,n)=>
+      call('g'+n,'grep_search',{pattern}))});
+    return reply(res,{content:'ready'});
+  });
+  const worker=session.tools;
+  const emit=session.emit;
+  let running=0,peak=0;
+  session.emit=e=>{
+    emit(e);
+    if(e.type==='tool'&&e.status==='running'&&++running===4){
+      queueMicrotask(()=>{peak=worker.pending.size;session.stop();});
+    }
+  };
+  assert.equal((await session.send('first search')).status,'interrupted');
+  assert.equal(peak,4);
+  assert(worker.closed);
+  assert.equal(worker.pending.size,0);
+  assert.equal((await session.send('second turn')).text,'ready');
+  assert.notEqual(worker,session.tools);
+  assert.equal(calls.length,2);
+  assert.doesNotMatch(JSON.stringify(calls[1].payload.messages),/first search/);
+});

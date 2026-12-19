@@ -190,3 +190,59 @@ it('retries invalidated list snapshots instead of publishing pre-write sizes und
     assert.equal((await lattice.resolveListDir(listing)).source, 'swan_completed_hit');
   });
 });
+
+it('shares one fresh pass for independent literals, preserves global limits and detaches after completion', async t => {
+  await withScans(async (guard, file) => {
+    const dir = path.dirname(file);
+    const files = Array.from({length: 42}, (_, i) => 'sample-' + i + '.txt');
+    await Promise.all(files.map((name, i) => fs.writeFile(path.join(dir, name),
+      ('🔷 BLUE\r\n中文 甲 blue\nThree\r!\r\nBlue ' + i + '\n').repeat(i % 11 + 1))));
+    const lattice = new SwanContainmentLattice(guard);
+    lattice.disableCompletedScanCache();
+    const tasks = [
+      {...needle, pattern: 'blue', maxResults: 5},
+      {...needle, pattern: '甲', maxResults: 17},
+      {...needle, pattern: 'Three', caseSensitive: true, maxResults: 1000},
+      {...needle, pattern: 'orange'},
+    ];
+    const expected = [];
+    for (const q of tasks) expected.push((await lattice.resolveGrepSearch(q)).result);
+    const open = disk.open.bind(disk);
+    const reads = t.mock.method(disk, 'open', async (...args: Parameters<typeof open>) => {
+      if (args[0] === file || args[0] === path.join(dir, files[0])) await wait(5);
+      return open(...args);
+    });
+    const results = await Promise.all(tasks.map(q => lattice.resolveGrepSearch(q)));
+    assert.equal(reads.mock.callCount(), files.length + 1);
+    assert.deepEqual(results.map(r => r.result), expected);
+    assert.equal(results[0].result.matches.length, 5);
+    assert.equal(results[0].result.matches[0].column, 4);
+    assert.equal(results[0].result.totalMatches, 3 * files.reduce((n, _, i) => n + i % 11 + 1, 0));
+    assert.equal(results[2].result.matches[0].lineText, 'Three\r!');
+    assert.equal(results[3].result.matches.length, 0);
+    await fs.writeFile(file, 'orange\n');
+    const edited = await lattice.resolveGrepSearch(tasks[3]);
+    assert.equal(edited.result.matches[0].file, 'sub/a.txt');
+  });
+});
+
+it('separates patterns by glob, directories and scan generation, isolating a failed regex', async () => {
+  await withScans(async guard => {
+    const lattice = new SwanContainmentLattice(guard);
+    lattice.disableCompletedScanCache();
+    const rows = await Promise.allSettled([
+      lattice.resolveGrepSearch({...needle, pattern:'[', isRegex:true}),
+      lattice.resolveGrepSearch({...needle, includeGlob:'*.ts'}),
+      lattice.resolveGrepSearch({...needle, pattern:'a NEEDLE', path:'sub/a.txt'}),
+      lattice.resolveGrepSearch({...needle, pattern:'ee', caseSensitive:true, includeGlob:'*.txt'}),
+    ]);
+    assert.equal(rows[0].status,'rejected');
+    assert.deepEqual(rows.slice(1).map(r=>r.status==='fulfilled'?r.value.result.totalMatches:-1),[0,1,1]);
+    const generation = lattice.getGeneration();
+    const before = lattice.resolveGrepSearch(needle);
+    lattice.invalidateOnMutation(['sub/a.txt']);
+    const after = lattice.resolveGrepSearch({...needle, pattern:'2'});
+    assert((await before).generation > generation);
+    assert((await after).generation > generation);
+  });
+});

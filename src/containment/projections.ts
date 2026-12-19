@@ -544,112 +544,118 @@ export function subsumesGrep(
   return false;
 }
 
-export async function executeDirectGrepSearch(
-  op: NormalizedGrepOp,
-  pathGuard: PathGuard
-): Promise<GrepSearchResult> {
+// A batch shares only the directory walk and decoded file bytes. It keeps
+// independent match lists, caps and exact totals. Nothing survives the call.
+export async function executeGrepPass(
+  ops: NormalizedGrepOp[], pathGuard: PathGuard
+): Promise<GrepSearchResult[]> {
+  const op = ops[0];
+  if (!op || ops.some(q => q.absDir !== op.absDir || q.includeGlob !== op.includeGlob ||
+      (q.isRegex && ops.length > 1))) throw Error('Incompatible search scopes');
   const candidateFiles: Array<{ canonicalRel: string; absPath: string }> = [];
   const globMatcher = compileGlobMatcher(op.includeGlob);
 
   async function collectFiles(dirAbs: string): Promise<void> {
-    const st = await fs.promises.stat(dirAbs);
-    if (st.isFile()) {
-      const rel = pathGuard.resolve(dirAbs).canonicalRel;
-      if (!globMatcher || globMatcher(rel)) {
-        candidateFiles.push({ canonicalRel: rel, absPath: dirAbs });
-      }
-      return;
-    }
-
     const dirents = await fs.promises.readdir(dirAbs, { withFileTypes: true });
     for (const d of dirents) {
-      if (excludedFromScan(d.name)) {
-        continue;
-      }
-      if (d.isSymbolicLink()) continue;
+      if (excludedFromScan(d.name) || d.isSymbolicLink()) continue;
       const fullAbs = path.join(dirAbs, d.name);
       if (d.isDirectory()) {
         await collectFiles(fullAbs);
       } else if (d.isFile()) {
-        const rel = path
-          .relative(pathGuard.rootAbs, fullAbs)
-          .split(path.sep)
-          .join('/');
-        if (!globMatcher || globMatcher(rel)) {
-          candidateFiles.push({ canonicalRel: rel, absPath: fullAbs });
-        }
+        const rel = path.relative(pathGuard.rootAbs, fullAbs).split(path.sep).join('/');
+        if (!globMatcher || globMatcher(rel)) candidateFiles.push({ canonicalRel: rel, absPath: fullAbs });
       }
     }
   }
 
-  await collectFiles(op.absDir);
+  if ((await fs.promises.stat(op.absDir)).isFile()) {
+    const rel = pathGuard.resolve(op.absDir).canonicalRel;
+    if (!globMatcher || globMatcher(rel)) candidateFiles.push({ canonicalRel: rel, absPath: op.absDir });
+  } else await collectFiles(op.absDir);
   candidateFiles.sort((a, b) =>
     a.canonicalRel < b.canonicalRel ? -1 : a.canonicalRel > b.canonicalRel ? 1 : 0
   );
 
-  // Each worker owns one slot. Completion order cannot affect truncation or line order.
-  const byFile: GrepMatch[][] = candidateFiles.map(() => []);
-  const literal = op.caseSensitive ? op.pattern : op.pattern.toLowerCase();
-  await forEachBounded(candidateFiles, 8, async (file, index) => {
-    let text: string;
-    try {
-      const fh = await fs.promises.open(file.absPath, 'r');
-      try {
-        const probe = Buffer.allocUnsafe(1024);
-        let used = 0;
-        while (used < probe.length) {
-          const { bytesRead } = await fh.read(probe, used, probe.length - used, used);
-          if (bytesRead === 0) break;
-          used += bytesRead;
-          if (probe.subarray(0, used).includes(0)) return;
+  // Each worker visits a monotonically increasing subsequence of sorted files.
+  // Its (K+1)-th match cannot possibly belong in the global first K. Count it
+  // without retaining its line or allocating records for the rest of the file.
+  const slots = Math.min(8, candidateFiles.length);
+  const queries = ops.map(q => ({
+    q, literal: q.caseSensitive ? q.pattern : q.pattern.toLowerCase(),
+    totalMatches: 0, lanes: Array.from({length: slots}, () => [] as GrepMatch[]),
+  }));
+  let next = 0;
+  async function worker(slot: number): Promise<void> {
+    while (next < candidateFiles.length) {
+      const file = candidateFiles[next++];
+      const text = await readSearchText(file.absPath);
+      if (!text) continue;
+      let folded: string | undefined;
+      const active = queries.filter(({q, literal}) => q.isRegex || text.includes(q.pattern) ||
+        (!q.caseSensitive && (folded ??= text.toLowerCase()).includes(literal)));
+      if (!active.length) continue;
+      let lineNumber = 0;
+      for (let start = 0; start < text.length;) {
+        const lf = text.indexOf('\n', start);
+        const end = lf < 0 ? text.length : lf > start && text[lf-1] === '\r' ? lf-1 : lf;
+        const lineText = text.slice(start, end);
+        start = lf < 0 ? text.length : lf + 1;
+        lineNumber++;
+        let lower: string | undefined;
+        for (const query of active) {
+          const {q, literal} = query;
+          const column = q.isRegex
+            ? findLineMatchColumn(lineText, q.pattern, true, q.caseSensitive)
+            : (q.caseSensitive ? lineText : lower ??= lineText.toLowerCase()).indexOf(literal) + 1;
+          if (column < 1) continue;
+          query.totalMatches++;
+          const matches = query.lanes[slot];
+          if (matches.length < q.maxResults) {
+            matches.push({file: file.canonicalRel, lineNumber, column, lineText});
+          }
         }
-        // Positional reads above leave the file cursor at byte zero.
-        text = used < probe.length ? probe.toString('utf8', 0, used) : await fh.readFile('utf8');
-      } finally {
-        await fh.close();
-      }
-    } catch {
-      return;
-    }
-
-    // A verbatim hit already passes the prefilter. Fold the whole file only on a miss.
-    if (!op.isRegex && !text.includes(op.pattern) &&
-        (op.caseSensitive || !text.toLowerCase().includes(literal))) return;
-    const { segments } = partitionPreservingLineEndings(text);
-    for (let idx = 0; idx < segments.length; idx++) {
-      const cleanLine = segments[idx].replace(/\r?\n$/, '');
-      const col = findLineMatchColumn(
-        cleanLine,
-        op.pattern,
-        op.isRegex,
-        op.caseSensitive
-      );
-      if (col !== -1) {
-        byFile[index].push({
-          file: file.canonicalRel,
-          lineNumber: idx + 1,
-          column: col,
-          lineText: cleanLine,
-        });
       }
     }
+  }
+  await Promise.all(Array.from({length: slots}, (_, i) => worker(i)));
+  return queries.map(({q, totalMatches, lanes}) => {
+    const sorted = lanes.flat().sort((a, b) => a.file === b.file ? a.lineNumber - b.lineNumber : a.file < b.file ? -1 : 1);
+    return {
+      pattern: q.pattern, path: q.canonicalDir, isRegex: q.isRegex,
+      caseSensitive: q.caseSensitive, includeGlob: q.includeGlob,
+      matches: sorted.slice(0, q.maxResults), totalMatches, isTruncated: totalMatches > q.maxResults,
+    };
   });
+}
 
-  const allMatches = byFile.flat();
-  const totalMatches = allMatches.length;
-  const isTruncated = totalMatches > op.maxResults;
-  const matches = isTruncated ? allMatches.slice(0, op.maxResults) : allMatches;
+async function readSearchText(abs: string): Promise<string | undefined> {
+  try {
+    const fh = await fs.promises.open(abs, 'r');
+    try {
+      const probe = Buffer.allocUnsafe(1024);
+      let used = 0;
+      while (used < probe.length) {
+        const { bytesRead } = await fh.read(probe, used, probe.length - used, used);
+        if (bytesRead === 0) break;
+        used += bytesRead;
+        if (probe.subarray(0, used).includes(0)) return;
+      }
+      // Positional reads above leave the file cursor at byte zero.
+      return used < probe.length ? probe.toString('utf8', 0, used) : await fh.readFile('utf8');
+    } finally {
+      await fh.close();
+    }
+  } catch {
+    return;
+  }
+}
 
-  return {
-    pattern: op.pattern,
-    path: op.canonicalDir,
-    isRegex: op.isRegex,
-    caseSensitive: op.caseSensitive,
-    includeGlob: op.includeGlob,
-    matches,
-    totalMatches,
-    isTruncated,
-  };
+export async function executeDirectGrepSearch(
+  op: NormalizedGrepOp,
+  pathGuard: PathGuard
+): Promise<GrepSearchResult> {
+  return (await executeGrepPass([op], pathGuard))[0];
 }
 
 export function projectGrepSearch(

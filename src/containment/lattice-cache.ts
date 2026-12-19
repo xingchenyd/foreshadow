@@ -15,6 +15,7 @@ import {
 import { PathGuard } from '../utils/path-guard.js';
 import {
   executeDirectGrepSearch,
+  executeGrepPass,
   executeDirectListDir,
   executeReadMaterial,
   NormalizedGrepOp,
@@ -43,6 +44,12 @@ interface CachedListEntry {
   op: NormalizedListDirOp;
   result: ListDirResult;
   executionDurationMs: number;
+}
+
+interface WaitingSearch {
+  op: NormalizedGrepOp;
+  resolve: (r: GrepSearchResult) => void;
+  reject: (error: unknown) => void;
 }
 
 interface CachedGrepEntry {
@@ -449,6 +456,33 @@ export class SwanContainmentLattice {
     );
   }
 
+  private readonly waitingSearches = new Map<string, WaitingSearch[]>();
+
+  /** Direct clients can ask for several independent literals in one model turn.
+   * Only combine simultaneous requests to the same scope. Never wait on a
+   * speculative guess, merge across writes, or cache a directory snapshot. */
+  private search(op: NormalizedGrepOp): Promise<GrepSearchResult> {
+    if (this.retainScans || op.isRegex) return executeDirectGrepSearch(op, this.pathGuard);
+    const key = JSON.stringify([this.workspaceGeneration, op.absDir, op.includeGlob]);
+    return new Promise((resolve, reject) => {
+      let requests = this.waitingSearches.get(key);
+      if (!requests) {
+        const group: WaitingSearch[] = [];
+        requests = group;
+        this.waitingSearches.set(key, group);
+        setImmediate(() => {
+          if (this.waitingSearches.get(key) === group) this.waitingSearches.delete(key);
+          void executeGrepPass(group.map(r => r.op), this.pathGuard).then(
+            results => group.forEach((r, i) => r.resolve(results[i])),
+            error => group.forEach(r => r.reject(error))
+          );
+        });
+      }
+      requests.push({op, resolve, reject});
+      if (requests.length === 4) this.waitingSearches.delete(key);
+    });
+  }
+
   public async resolveGrepSearch(
     req: GrepSearchRequest,
     isSpeculativePrefetch: boolean = false
@@ -498,7 +532,7 @@ export class SwanContainmentLattice {
         matches: [], totalMatches: 0, isTruncated: false,
       }, normOp),
       (_, result) => projectGrepSearch(result, normOp),
-      () => executeDirectGrepSearch(normOp, this.pathGuard),
+      () => this.search(normOp),
       entry => {
         this.grepCache.push(entry);
         if (this.grepCache.length > 64) this.grepCache.shift();
