@@ -37,6 +37,7 @@ function preload(){
     assert.equal(questions.length,turnCount());
   }
   loaded=data;
+  return data;
 }
 
 function advance(spec,answers){

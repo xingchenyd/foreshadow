@@ -424,7 +424,7 @@ class Workspace {
     task.messages.push({role:'user',text,...(inputs.attachments.length?{attachments:inputs.attachments}:{}),...(format?{format}:{})});
     const cacheRatio=Number.isFinite(request.cacheRatio)&&request.cacheRatio>=0&&request.cacheRatio<=1?request.cacheRatio:undefined;
     this.begin(task, !resume || draft, prompt,{...inputs,format,browsePage,cacheRatio,habits:prefs.habits,query:text,
-      referenceQuery:this.originalQuestion??text,
+      referenceQuery:this.originalQuestion??text,pinned:request.pinned===true,
       ...(provider==='agy'?{temporaryMaterials:request.materials||[]}:{})});
   }
 

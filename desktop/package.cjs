@@ -43,7 +43,7 @@ async function build() {
     const source = path.join(stage,'app');
     const dist = path.join(stage,'dist');
     fs.mkdirSync(source);
-    for (const file of ['context-policy.cjs','utility.cjs','source-windows.cjs','preparation.cjs','branches.cjs','anticipation.cjs','path-forecast.cjs','evidence.cjs','recall.cjs','jobs.cjs','followups.cjs','browser.cjs','focus.cjs','api.cjs','api-files.cjs','deliverables.cjs','web-preview.cjs','providers.cjs','context.cjs','codex.cjs','agy.cjs','demo.cjs','main.cjs','stream.cjs','preload.cjs','prefetch.cjs',
+    for (const file of ['context-policy.cjs','held-document.cjs','utility.cjs','source-windows.cjs','preparation.cjs','branches.cjs','anticipation.cjs','path-forecast.cjs','evidence.cjs','recall.cjs','jobs.cjs','followups.cjs','browser.cjs','focus.cjs','api.cjs','api-files.cjs','deliverables.cjs','web-preview.cjs','providers.cjs','context.cjs','codex.cjs','agy.cjs','demo.cjs','main.cjs','stream.cjs','preload.cjs','prefetch.cjs',
       'review.cjs','workspace.cjs','project.cjs','storage.cjs','workbench.cjs','ui']) {
       fs.cpSync(path.join(__dirname,file),path.join(source,file),{recursive:true});
     }

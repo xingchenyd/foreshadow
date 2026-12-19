@@ -135,7 +135,7 @@ function createTaskTools({$,el,icon,bridge,panels,warn,errorText,prompt,draftKey
   $('outputFormat').onchange=()=>{current.format=$('outputFormat').value;current.build=false;controls();focusPrompt();};
   function collect(){
     const draft=current;
-    const data={materials:[...current.files],format:current.format,commandApproval:$('commandApproval').checked};
+    const data={materials:[...current.files],pinned:current.files.length===1&&pins.has(current.files[0]),format:current.format,commandApproval:$('commandApproval').checked};
     return {data,clear(taskId){
       const repeat=data.materials.filter(f=>pins.has(f)&&draft.files.includes(f));
       draft.files=draft.files.filter(f=>!data.materials.includes(f));draft.format='';draft.build=false;

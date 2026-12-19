@@ -147,14 +147,14 @@ async function collect(provider,specs,study={assigned,turnCount,advance}){
       answer='';chars=0;sha=null;
       observed={usageEvents:0};
       const materials=item.materials||[];
-      const anticipate=arm==='on'&&!history;
+      const anticipate=study.predict?study.predict(arm):arm==='on'&&!history;
       if(item.restart){ws.newTask();ws.history.tasks.length=0;}
       const next=ws.current?.messages.length||0;
       // Begin at submission. No simulated user delay and no free worker
       // lead time. Memory selection is included, fixture I/O and scoring aren't.
       start=history||study.timeSelection?before:performance.now();
       ws.run({provider,model,effort:isCodex?'xhigh':'',mode:'read-only',prefetch:'adaptive',
-        text:item.text,materials,anticipate});
+        text:item.text,materials,anticipate,pinned:item.pinned===true});
       await ws.pending?.done;
       const ms=elapsed(start),task=ws.current;
       if(task?.status!=='completed')throw Error(spec+' '+(task?.messages.findLast(m=>m.role==='error')?.text||task?.status));

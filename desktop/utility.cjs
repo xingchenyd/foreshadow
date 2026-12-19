@@ -67,7 +67,7 @@ function planSource({item,query,budget,previewBudget,ratio,previous,provider,kin
 function admission(original,prompt,items,provider) {
   if(!items.length||items.some(s=>!s.item.id||s.kind!=='document'||s.facts.length))return;
   const modes=items.map(s=>s.mode);
-  if(!modes.includes('ranked')&&!modes.includes('reuse'))return;
+  if(!modes.includes('ranked')&&!modes.includes('reuse')&&!modes.includes('incremental'))return;
   const before=estimate(original),after=estimate(prompt);
   // Preserve a margin for a second look. Use serialized text so headings,
   // escaped strings, JSON offsets and long user requests all count.

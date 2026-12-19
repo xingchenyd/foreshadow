@@ -15,7 +15,7 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
     full:['保留原文','Full text'], structured:['结构与数据','Structured evidence'],
     ranked:['按问题选段','Relevant passages'], mixed:['分材料处理','Per source'],
     standard:['常规预览','Standard preview'], reuse:['沿用上轮材料','Reuse in thread'],
-    coverage:['保留全文读取路径','Full reading path']
+    incremental:['补充新段落','New sections'], coverage:['保留全文读取路径','Full reading path']
   };
   const label = key => Object.hasOwn(names,key) ? tr(...names[key]) : String(key || '—');
   const reasons = new Map([
@@ -290,6 +290,7 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
       }[p.mode];
       const account={
         identical:reason,
+        pinned:tr('保留的附件按问题逐轮补充。已发送的部分在同一会话内沿用，仍可按需补读。','Adds new sections from the pinned document. Earlier portions remain in this thread and can be read again.'),
         anchors:tr('按报错位置与相关符号选取原始代码行，可按需补读。','Selected original source lines by error location and symbol. More lines remain available.'),
         continue:tr('沿用上轮已分享的部分源码，模型仍可按需补读。','Reusing the previous source excerpts. Additional lines remain available.'),
         contiguous:tr('修复需要连贯源码，已带入这份附件的全文。初始输入可能增加，可减少分段补读。','The full attached source is included for this repair. More initial input may reduce follow-up reads.'),
@@ -318,6 +319,9 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
         const name=el('b','ellipsis',item.name);
         name.title=item.name;
         row.append(name,el('span','',item.truncated?tr('材料已截断','Truncated'):label(item.mode)));
+        if(item.reason==='pinned'){
+          row.append(el('small','',tr('本次连续保留期间已发送 ','Sent while pinned ')+count(item.covered)+' / '+count(item.sourceChars)+tr(' 字符。未计补读。',' chars. Additional reads excluded.')));
+        }
         if(item.mode==='ranked'||item.mode==='full'){
           const cache=item.cacheRatio===null?tr('未计折扣','no discount assumed'):tr('缓存单价 ','cache price ')+Math.round(item.cacheRatio*100)+'%';
           const detail=tr('轮输入估算 · 原文 ',' turn input estimate · full ')+count(item.fullCost)+tr('，选段 ',' / passages ')+count(item.excerptCost)+' · '+cache;
