@@ -28,3 +28,15 @@ node REPO/scripts/expanded/news.cjs --check
 On Windows PowerShell 5.1, write the archive using Git's `--output` with an absolute path to avoid text conversion. The last command recounts the checked-in totals without a network connection. The corpus loader checks both upstream digests. Rebuilding verifies the old desktop modules before calling them.
 
 中文说明见上面的固定口径。每道题模拟用户一次提交六篇文章，已知证据文章在其中，其他文章来自相同的数据划分。测试时仅使用问题和文章内容。只有每条标注事实都完整出现在对应文件的选段里，才算该题命中。开发集和验证集按文章网址分开。结果衡量第一轮选段的覆盖度和序列化字节数，模型回答质量、服务端用量和用户等待时间需要单独验证。
+
+## Held-out results · 独立验证
+
+[Recountable rows and totals](../../docs/news.json) at the frozen [implementation](https://github.com/xingchenyd/foreshadow/tree/f0f715b). One question fell back to the per-file path and remains in the denominator.
+
+| First message | All facts in the correct sources | At least one | Individual facts | Serialized bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Ordinary | 196 / 849 | 687 | 1,129 / 2,133 | 11,592,598 |
+| Separate ranking | 254 / 849 | 719 | 1,230 / 2,133 | 5,953,494 |
+| Joint selection | 430 / 849 | 796 | 1,551 / 2,133 | 5,167,245 |
+
+联合选段在 849 题中完整覆盖 430 题。相对分别选段，完整覆盖多 176 题，首轮请求文本少 13.2%。仍有 419 题未带齐全部标注事实，后续随时可以补读。
