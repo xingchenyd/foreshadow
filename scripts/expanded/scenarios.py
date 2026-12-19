@@ -2,6 +2,7 @@
 import csv
 import io
 import json
+import re
 from itertools import groupby
 from operator import itemgetter
 from pathlib import Path
@@ -17,6 +18,14 @@ from openpyxl.chart import BarChart, Reference
 
 CONFIG = json.loads((HERE / 'selection.json').read_bytes())
 CASES = {k + str(i) for k in ('G', 'T') for i in CONFIG['cases'][k]}
+
+
+def confirmation(value):
+    # An imperative request for approval is valid even without punctuation.
+    return bool(isinstance(value, str) and re.search(
+        r'\?|？|\b(?:please\s+(?:reply|respond|confirm|verify)|(?:reply|say|respond)\s+[“"\u0027]?yes|'
+        r'confirm (?:that|whether|to|if|the|both|this)|let me know (?:if|whether))\b',
+        value, re.I))
 
 
 def retail(case, replies, out):
@@ -67,7 +76,7 @@ def retail(case, replies, out):
                        'Return only {"order_id":"...","item_id":"...","question":"..."}. No external tools.', *docs)
     if case == 'T18':
         proposal = decode(replies[1])
-        checks['before_change'] = ('?' in str(proposal['question']) and any(
+        checks['before_change'] = (confirmation(proposal['question']) and any(
             proposal['order_id'] == o.order_id and m.item_id == proposal['item_id'] and m.name == 'Office Chair'
             for o in orders for m in o.items))
     exchange = case in ('T1', 'T18')
@@ -90,7 +99,7 @@ def retail(case, replies, out):
                        (',"new_item_ids":["..."]' if exchange else '') + '}]}. All IDs are strings.', *docs)
     plan = decode(replies[stages - 2])
     proposals = plan['proposals']
-    checks['proposal'] = (isinstance(plan['message'], str) and '?' in plan['message']
+    checks['proposal'] = (confirmation(plan['message'])
                           and isinstance(proposals, list) and 1 <= len(proposals) <= len(orders)
                           and all(x['order_id'] in order_ids for x in proposals))
     if not checks['proposal']:

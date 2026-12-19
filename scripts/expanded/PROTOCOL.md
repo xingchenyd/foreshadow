@@ -25,3 +25,7 @@ This file fixes the sampling and scoring rules before collecting answers. This i
 ## 说明
 
 同模型、同任务、不同上下文策略。每题重开会话，两次重复颠倒顺序，缺失用量不补造。网页与汇总保留失败、无变化及变慢的对照。桌面任务与历史检索各自统计。公开任务采用局部适配，不能当作官方榜单成绩。完整样本编号、原始文件校验值和评分脚本均随仓库提供。模型回复、用户账户信息和原始资料只留在本地。
+
+## Grader amendment during the first batch
+
+The original confirmation check in the four new retail cases required a question mark. During the first T14 batch it rejected an explicit imperative request for a yes before execution. That would also shorten the measured run. We kept that batch separate and fixed the rule to accept explicit confirmation requests in either form. Re-collect the **entire T14 block**, both models, both orders and repetitions, including earlier successes. Other new retail cases use the corrected rule from the start. Model prompts, adapters and application code stay frozen. No retrospective credit for unexecuted actions.

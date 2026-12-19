@@ -6,10 +6,17 @@ import tempfile
 import unittest
 
 import openpyxl
-from scenarios import CONFIG, advance, group, live
+from scenarios import CONFIG, advance, confirmation, group, live
 
 
 class Scenarios(unittest.TestCase):
+    def test_confirmation(self):
+        self.assertTrue(confirmation('Please reply yes to confirm both returns.'))
+        self.assertTrue(confirmation('Should I process this now?'))
+        self.assertFalse(confirmation('The order is delivered.'))
+        self.assertFalse(confirmation(''))
+        self.assertFalse(confirmation(None))
+
     def test_first_requests(self):
         for k in 'TG':
             for i in CONFIG['cases'][k]:
