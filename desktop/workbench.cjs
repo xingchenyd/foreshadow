@@ -36,6 +36,7 @@ class Workbench {
     this.storage=new LocalStore(path.dirname(options.historyFile),options.vault);
     this.terminal=new Terminal(()=>this.notify());
     this.slots=[];
+    this.drafts=new Set();
     this.active=this.addSlot();
     this.operation=false;
     this.jobs=new JobQueue(this,sameProject);
@@ -52,7 +53,7 @@ class Workbench {
     // Only startup triggers an unconditional connection check. An API-only
     // spare must still leave the Connect button usable.
     if(this.slots.length)lane.connection.checking=false;
-    lane.keepTask=id=>this.followUps?.queues.has(id)||this.jobs?.reviews.has(id)||
+    lane.keepTask=id=>this.drafts.has(id)||this.followUps?.queues.has(id)||this.jobs?.reviews.has(id)||
       this.slots.some(s=>s.activeId===id||s.liveId===id||s.reviewPending===id);
     this.slots.push(lane);
     return lane;
@@ -93,6 +94,15 @@ class Workbench {
   get reviewPending() { return this.slots.some(s=>s.reviewPending&&!s.review?.checkpointId)||this.jobs.reviewPending; }
   get reviewLane(){return this.jobs.reviews.get(this.active.activeId)||this.active;}
   get activeCount(){return this.slots.filter(s=>s.pending).length+this.jobs.count;}
+  // Only presence and known task ids cross this boundary. Inactive drafts
+  // receive the same history protection as queued work, without saving text.
+  draftStatus({ids,dirty,english}={}){
+    if(!Array.isArray(ids)||typeof dirty!=='boolean'||typeof english!=='boolean')return;
+    const known=new Set(this.active.history.tasks.map(t=>t.id));
+    this.drafts=new Set(ids.slice(0,80).filter(id=>known.has(id)));
+    this.unsent=dirty||this.drafts.size>0;
+    this.english=english;
+  }
   followUp(input){return this.followUps.action(input);}
   jobAction(input){
     this.navigable();
@@ -207,6 +217,7 @@ class Workbench {
     const review=this.jobs.reviews.get(id);
     if(review?.reviewPending&&!review.review.checkpointId)throw new Error('请先审查队列任务改动或保存检查点。');
     this.jobs.reviews.delete(id);
+    this.drafts.delete(id);
     for(const s of this.slots) {
       if(s.liveId===id) s.liveId=null;
       if(s.review?.taskId===id) s.review=null;

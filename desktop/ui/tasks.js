@@ -29,7 +29,17 @@ function createTaskTools({$,el,icon,bridge,panels,warn,errorText,prompt,draftKey
       $('commandApproval').checked=false;
       draw();
     }
+    if(before&&before.sessions!==next.sessions){
+      for(const task of before.sessions){
+        if(task.id!==key && drafts.has(task.id) && !next.sessions.some(t=>t.id===task.id))drafts.delete(task.id);
+      }
+    }
     view=next;
+  }
+  function unsent(){
+    const keys=[];
+    for(const [id,d] of drafts)if(d.loading||d.files.some(f=>!used.has(f)))keys.push(id);
+    return keys;
   }
   const peek=el('dialog','material-peek');
   const heading=el('h3','ellipsis');
@@ -242,5 +252,5 @@ function createTaskTools({$,el,icon,bridge,panels,warn,errorText,prompt,draftKey
       b.disabled=busy;node.querySelector('.chat-buttons')?.prepend(b);
     }
   }
-  return {enter,add,sync,collect,decorate,loading:()=>!!current?.loading};
+  return {enter,add,sync,unsent,collect,decorate,loading:()=>!!current?.loading};
 }

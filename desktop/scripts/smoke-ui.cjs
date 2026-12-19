@@ -166,6 +166,21 @@ async function smoke() {
   await view(s => s.cwd === cart);
   await draft('草稿 A');
   await prompt.fill('');
+  // Even if the visible composer is empty, an unsent draft in the other
+  // project must survive a cancelled quit. The native dialog sees no text.
+  await state();
+  const quit=await app.evaluate(({app,dialog})=>{
+    let prompt;
+    const old=dialog.showMessageBoxSync;
+    dialog.showMessageBoxSync=(_window,data)=>{prompt=data;return 0;};
+    app.quit();
+    dialog.showMessageBoxSync=old;
+    return prompt;
+  });
+  assert.equal(quit.cancelId,0);
+  assert.match(quit.detail,/草稿与附件|Unsent drafts/);
+  assert.doesNotMatch(JSON.stringify(quit),/草稿 B|cart-app|catalog-api/);
+  assert.doesNotMatch(fs.readFileSync(path.join(profile,'history.json'),'utf8'),/草稿 [AB]/);
   await click('#connections');
   await click('#demo');
   await view(s => s.activeId && !s.busy);

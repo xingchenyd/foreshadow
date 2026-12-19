@@ -455,3 +455,23 @@ test('rotation keeps recently continued work, active reviews and queued follow-u
   assert.equal(tasks[0].bookmarked,undefined);
   assert.equal(tasks.filter(t=>t.bookmarked).length,40);
 });
+
+test('unsent draft protection only covers known tasks, ends on clear or restart, and saves no draft content',async t=>{
+  const {wb,boot,historyFile}=await fixture(t,()=> 'done');
+  const {activeId:id}=await run(wb);
+  await wb.newTask();
+  wb.draftStatus({dirty:true,ids:['invented',id],text:'never save this draft',english:true});
+  assert.equal(wb.unsent,true);
+  assert.deepEqual([...wb.drafts],[id]);
+  assert.equal(wb.active.keepTask(id),true);
+  assert.equal(wb.english,true);
+  assert.equal(wb.active.keepTask('invented'),false);
+  wb.active.save();
+  assert.doesNotMatch(fs.readFileSync(historyFile,'utf8'),/never save this draft/);
+  const restarted=await boot();
+  assert.equal(restarted.drafts.size,0);
+  assert.ok(!restarted.unsent);
+  wb.draftStatus({dirty:false,ids:[],english:false});
+  assert.equal(wb.unsent,false);
+  assert.equal(wb.drafts.size,0);
+});

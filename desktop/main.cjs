@@ -70,6 +70,7 @@ function wire() {
     browser: input=>browser.handle(input),
     jobAction: input=>workspace.jobAction(input),
     memory: input=>memory.action(input,workspace.cwd,workspace.active.history.tasks),
+    draftStatus: input=>workspace.draftStatus(input),
     parseMaterial: parseFile,
     prepareDraft: input => workspace.active.prepareDraft(input),
     inspectExcerpts: input => workspace.inspectExcerpts(input),
@@ -149,7 +150,7 @@ function wire() {
       }
       try {
         const value = await action(arg);
-        if (!['getState','listFiles','findFiles','previewFile','gitInfo','parseMaterial','prepareDraft','inspectExcerpts','showResult','browser','memory'].includes(command) && !event.sender.isDestroyed()) {
+        if (!['getState','listFiles','findFiles','previewFile','gitInfo','draftStatus','parseMaterial','prepareDraft','inspectExcerpts','showResult','browser','memory'].includes(command) && !event.sender.isDestroyed()) {
           event.sender.send('agent:state',workspace.getState());
         }
         return {ok:true,value};
@@ -176,13 +177,18 @@ function showMain(){
 function confirmQuit(){
   if(workspace.resolving)return false;
   const lost = !workspace.followUps.persistent && workspace.followUps.queues.size>0;
-  if(!workspace.reviewPending&&!workspace.pending&&!workspace.terminal?.state?.running&&!lost)return true;
+  const {pending,reviewPending,unsent,english:en}=workspace;
+  if(!pending&&!reviewPending&&!lost&&!unsent)return true;
   if(mac)showMain();
+  const detail=[];
+  if(unsent)detail.push(en?'Unsent drafts and attachments will be discarded.':'未发送的草稿与附件会从窗口中清除。');
+  if(lost)detail.push(en?'Queued follow-ups are only in memory and will be lost.':'未发送的追问仅保存在内存，退出将丢失。');
+  if(reviewPending||pending)detail.push(en?'Files and saved checkpoints remain. Unsaved review snapshots will be lost.':'已写入的文件与已保存的检查点会保留，未保存的审查快照会清空。');
   return dialog.showMessageBoxSync(windowRef,{
-    type:'question',title:'关闭 Foreshadow Agent',
-    message:'退出会停止所有运行中的任务',
-    detail:(lost?'未发送的追问仅保存在内存，退出将丢失。':'')+'已写入的文件与已保存的检查点会保留，未保存的审查快照会清空。',
-    buttons:['返回','保留文件并退出'], defaultId:0, cancelId:0
+    type:'question',title:en?'Quit Foreshadow Agent':'关闭 Foreshadow Agent',
+    message:pending?(en?'Quit and stop running tasks?':'退出并停止运行中的任务？'):(en?'Quit Foreshadow Agent?':'要退出 Foreshadow Agent 吗？'),
+    detail:detail.join('\n'),
+    buttons:en?['Go back','Quit']:['返回','退出'],defaultId:0,cancelId:0
   })===1;
 }
 
@@ -287,7 +293,7 @@ else {
   app.on('before-quit', event => {
     if (!workspace || closing) return;
     event.preventDefault();
-    if(mac&&!confirmQuit())return;
+    if(windowRef&&!windowRef.isDestroyed()&&!confirmQuit())return;
     closing = true;
     const timer = setTimeout(() => app.exit(0),4500);
     Promise.allSettled([browser.close(),workspace.close()]).finally(() => { clearTimeout(timer); app.quit(); });

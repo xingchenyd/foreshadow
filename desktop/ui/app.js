@@ -481,8 +481,22 @@
     prefetch.checked = choice.prefetch !== 'off';
   }
 
+  let draftState='';
+  function trackDrafts(){
+    const keys=new Set(tasks.unsent());
+    if(prompt.value.trim())keys.add(draftKey(state));
+    for(const [id,text] of drafts)if(text.trim())keys.add(id);
+    const ids=state.sessions.filter(t=>keys.has(t.id)).map(t=>t.id);
+    const mark={ids,dirty:keys.size>0,english:document.documentElement.lang==='en'};
+    const signature=JSON.stringify(mark);
+    if(signature===draftState)return;
+    draftState=signature;
+    bridge.draftStatus(mark).catch(()=>{if(draftState===signature)draftState='';});
+  }
+
   function controls() {
     if (!state) return;
+    trackDrafts();
     const archived = !!active && !state.canContinue && !state.busy;
     const choice = active || settings;
     const local = choice.provider === 'local';
@@ -581,6 +595,9 @@
       drafts.delete(key);
       stopping = false;
       warn();
+    }
+    if(before)for(const task of before.sessions){
+      if(drafts.has(task.id)&&!state.sessions.some(t=>t.id===task.id))drafts.delete(task.id);
     }
     if (before?.connection.checking && !state.connection.checking) warn();
     if (!state.busy) stopping = false;
@@ -850,6 +867,7 @@
   };
   new ResizeObserver(updateScroll).observe(stream);
   prompt.oninput = () => {
+    if(state)trackDrafts();
     anticipation.schedule();
     followUps.input();
     if (state && !locked()) $('send').disabled = tasks.loading() || !prompt.value.trim();
