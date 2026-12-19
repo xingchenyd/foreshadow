@@ -24,7 +24,7 @@ function planSource({item,query,budget,previewBudget,ratio,previous,provider,kin
     p.mode='full';p.limit=text.length;p.reason='fits';return p;
   }
   if(kind==='source'){
-    if(provider==='codex'&&!item.truncated){
+    if((provider==='codex'||provider==='agy')&&!item.truncated){
       // A short handoff may refer to an earlier diagnosis. Never present
       // partial context as a complete source, and always keep the tool live.
       const continuation=query.length<600&&

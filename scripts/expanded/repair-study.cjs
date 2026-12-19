@@ -1,11 +1,11 @@
 'use strict';
-// A separate crossover on the Codex-only source routing change.
+// Independent crossovers with pinned builds for each source adapter.
 // Keep these turns in anchors/ so the primary results cannot be replaced.
 const {collect,sourceCase}=require('./live.cjs');
 const assert=require('node:assert/strict');
 const catalog=require('./selection.json').repair.concat(require('./repairs.json'));
 const lines=catalog.map(item=>'W'+item.id.split('-').at(-1));
-const providers=['codex'];
+const providers=['codex','agy'];
 const turnCount=()=>2;
 assert.equal(new Set(lines).size,8);
 function pair(id){

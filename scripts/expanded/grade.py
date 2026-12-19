@@ -17,6 +17,23 @@ ADDITIONAL = json.loads(Path(__file__).with_name('repairs.json').read_bytes())
 CASES = {'W' + entry['id'].rsplit('-', 1)[1]: entry for entry in CONFIG['repair'] + ADDITIONAL}
 
 
+# Some public regression IDs stop at the first space inside a pytest
+# parameter. Restore the *exact* node IDs from the unmodified test image.
+# Do not use substring matching or count a test twice.
+_SETUP = 'testing/test_unittest.py::test_setup_inheritance_skipping[test_setup_skip'
+FULL_IDS = {
+    _SETUP + '.py-1': _SETUP + '.py-1 skipped]',
+    _SETUP + '_class.py-1': _SETUP + '_class.py-1 skipped]',
+    _SETUP + '_module.py-1': _SETUP + '_module.py-1 error]',
+}
+
+
+def regression_ids(values):
+    restored = {FULL_IDS.get(label, label) for label in values}
+    assert len(restored) == len(values)
+    return restored
+
+
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -87,6 +104,7 @@ def main():
     assert digest(src) == spec['source'] and digest(test) == spec['tests']
     assert digest((data['FAIL_TO_PASS'] + data['PASS_TO_PASS']).encode()) == spec['targets']
     new, regression = (set(json.loads(data[k])) for k in ('FAIL_TO_PASS', 'PASS_TO_PASS'))
+    regression = regression_ids(regression)
     assert new and regression and not new & regression
     control = Path('control-' + opt.case + '.json')
     if not control.exists():

@@ -159,6 +159,21 @@ test('foreground indexing yields to a cancelled or cleared turn',async()=>{
   assert.equal(index,undefined);
 });
 
+test('the Antigravity source route names only its available snapshot reader',async()=>{
+  const head='# minutes, warehouses and fields\n'.repeat(510);
+  const code=head+'def shipment_due(item):\n    return item.date\n'+'# footer\n'.repeat(540);
+  const files=[{name:'shipping.py.txt',text:code}],seen=new Map();
+  const one=await bundle({files,seen,provider:'agy',query:'Diagnose the regression in shipment_due(item) in shipping.py:511'});
+  assert.equal(one.trace.policy.reason,'anchors');
+  assert(one.prompt.length<one.original.length);
+  assert.match(one.prompt,/def shipment_due/);
+  assert.match(one.prompt,/read_file on the supplied local snapshot/);
+  assert.doesNotMatch(one.prompt,/For missing code use read_material/);
+  const follow=await bundle({files,seen,provider:'agy',query:'Return your patch.'});
+  assert.equal(follow.trace.policy.reason,'continue');
+  assert.equal([...seen.values()][0].full,false);
+});
+
 test('an attached repair can refer to an earlier partial view once, never a different snapshot or a new symbol',async()=>{
   const head='// build 88 a normal line\r\n'.repeat(500);
   const code=head+'function verifyShipment(flag) {\r\n  return flag === 0;\r\n}\r\n'+'// footer line\r\n'.repeat(540);
