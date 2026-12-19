@@ -43,6 +43,7 @@ async function run(){
   await $('#endpoint').fill('http://127.0.0.1:'+server.address().port+'/v1/chat/completions');
   await $('#apiModel').fill('offline');
   await $('#saveApi').click();
+  await $('#outputFormat').selectOption('docx');
   await $('#prompt').fill('从本次会议纪要中找到星河小组约定的实际交付日期');
   await $('#anticipate').click();
   await $('#anticipationConfirm').click();
@@ -140,8 +141,39 @@ async function run(){
   await $('.fork-source summary').click();
   await $('.fork-parent').click();
   await page.waitForFunction(()=>document.querySelectorAll('.message.assistant').length===3);
+  // Reconnect to put both chats in history. Edit the first message without
+  // restoring its previous file permissions, model reply or raw attachment.
+  assert(await $('.fork-question').first().isHidden());
+  await page.evaluate(async()=>{
+    const bridge=window.foreshadow;
+    const {activeId,api}=await bridge.getState();
+    await bridge.configureApi({...api,apiKey:''});
+    await bridge.openTask(activeId);
+  });
+  await $('.fork-question').first().waitFor();
+  assert(await $('.reuse-question').first().isHidden());
+  await $('.fork-question').nth(1).click();
+  assert.match(await $('#forkReference').inputValue(),/查阅完毕/);
+  assert.doesNotMatch(await $('#forkReference').inputValue(),/再核对|HX-772|十月二日/);
+  await page.keyboard.press('Escape');
+  await $('.fork-question').first().click();
+  assert(await $('#forkReference').isHidden());
+  assert.match(await $('.fork-note').innerText(),/重新添加/);
+  assert.equal(await $('.fork-permission input').isChecked(),false);
+  await $('.fork-dialog .primary').click();
+  await page.waitForFunction(()=>document.getElementById('prompt').value.startsWith('从本次'));
+  assert.equal(await $('#outputFormat').inputValue(),'docx');
+  assert.equal(calls.length,4);
+  assert.equal(await $('.material-chip').count(),0);
+  await $('#prompt').fill('新的文档');
+  await $('#send').click();
+  await $('.message.assistant').waitFor();
+  await page.waitForFunction(async()=>!(await window.foreshadow.getState()).busy);
+  assert.equal(calls.length,5);
+  assert.match(JSON.stringify(calls[4]),/新的文档/);
+  assert.doesNotMatch(JSON.stringify(calls[4]),/星河小组|查阅完毕|HX-772|十月二日|approved context/);
   assert.deepEqual(errors,[]);
-  console.log('Context UI passed: 4 turns, early index, visible fork, bounded selection, rate, opt-in pin and release, no stored excerpt.');
+  console.log('Context UI passed: 5 turns, early index, visible fork, pin and release, local edit without file grants.');
 }
 run().catch(err=>{console.error(err);process.exitCode=1;}).finally(async()=>{
   if(app)await app.close().catch(()=>{});

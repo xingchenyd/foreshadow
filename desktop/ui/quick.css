@@ -96,7 +96,9 @@
 .chat-buttons .icon-button {width:26px;height:26px;border-radius:6px;}
 .chat-buttons .icon {width:15px;height:15px;}
 .chat-buttons button:hover {background:var(--hover);color:var(--blue);}
-main:has(#composer[hidden]) .reuse-question, main:has(#prompt:disabled) .reuse-question {display:none;}
+/* Keep the same edit affordance. A closed chat needs a separate draft. */
+main:has(#composer[hidden]) .reuse-question, main:has(#prompt:disabled) .reuse-question,
+main:not(:has(#composer[hidden])) .fork-question {display:none;}
 @container (max-width:520px) {
  .user .chat-buttons {flex-direction:column;}
  #findInChat {width:22px;}

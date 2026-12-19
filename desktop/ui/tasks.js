@@ -252,5 +252,13 @@ function createTaskTools({$,el,icon,bridge,panels,warn,errorText,prompt,draftKey
       b.disabled=busy;node.querySelector('.chat-buttons')?.prepend(b);
     }
   }
-  return {enter,add,sync,unsent,collect,decorate,loading:()=>!!current?.loading};
+  function restoreFormat(id,format){
+    if(!Object.hasOwn(labels,format))return;
+    const target=drafts.get(id)||empty();
+    if(target.format)return;
+    target.format=format;
+    drafts.set(id,target);
+    if(id===key)draw();
+  }
+  return {enter,add,sync,unsent,collect,decorate,restoreFormat,loading:()=>!!current?.loading};
 }

@@ -2,7 +2,7 @@
 
 // One action beside an answer. All context that will cross a conversation
 // boundary is visible here, including when changing providers.
-function createBranches({el,icon,bridge,warn,errorText,focusPrompt,openTask}) {
+function createBranches({el,icon,bridge,warn,errorText,focusPrompt,openTask,editRequest}) {
   const tr=(zh,en)=>document.documentElement.lang==='en'?en:zh;
   let activeId,locked,loading=false,saving=false,preview;
   const dialog=el('dialog','fork-dialog');
@@ -54,7 +54,7 @@ function createBranches({el,icon,bridge,warn,errorText,focusPrompt,openTask}) {
     undo.disabled=saving||searching||locked;
     undo.hidden=previous===undefined;
     topic.disabled=saving||searching;
-    create.disabled=!!(searching||saving||locked||!selected()||!field.value.trim()||field.value.length>5000);
+    create.disabled=!!(searching||saving||locked||!selected()||(!field.hidden&&!field.value.trim())||field.value.length>5000);
     cancel.disabled=saving;
   }
   function select(){
@@ -86,7 +86,7 @@ function createBranches({el,icon,bridge,warn,errorText,focusPrompt,openTask}) {
     const {id,index,stamp}=request;
     searching=true;feedback();validate();
     try{
-      const value=await bridge.branch({action:'match',id,index,stamp,topic:topic.value});
+      const value=await bridge.branch({action:'match',id,index,stamp,revise:request.revise,topic:topic.value});
       if(request!==preview||!dialog.open)return;
       if(!value){
         feedback(tr('这一轮以前没有找到相关内容。','No matching text through this turn.'));return;
@@ -107,26 +107,34 @@ function createBranches({el,icon,bridge,warn,errorText,focusPrompt,openTask}) {
   };
   create.onclick=async()=>{
     if(!preview||create.disabled||saving||!selected())return;
-    const {id,index,stamp}=preview;
+    const {id,index,stamp,revise,original}=preview;
     saving=true;feedback();validate();
     try{
-      await bridge.branch({action:'create',id,index,stamp,route:Number(models.value),
+      const draft=await bridge.branch({action:'create',id,index,stamp,revise,route:Number(models.value),
         reference:field.value,effort:effort.value,allowWrite:write.checked&&!allow.hidden});
+      if(revise)editRequest(draft,original);
       dialog.close();
       requestAnimationFrame(focusPrompt);
     }catch(error){feedback(t(errorText(error)));}
     finally{saving=false;validate();}
   };
 
-  async function show(id,index){
+  async function show(id,index,revise=false){
     if(locked||loading||saving||id!==activeId||document.querySelector('dialog[open]'))return;
     loading=true;
     try{
-      const data=await bridge.branch({action:'preview',id,index});
+      const data=await bridge.branch({action:'preview',id,index,revise});
       if(locked||id!==activeId||document.querySelector('dialog[open]'))return;
       preview=data;
       header.textContent=tr('从第 '+data.turn+' 轮新建分支','Branch from turn '+data.turn);
       hint.textContent=tr('选好模型，核对要引用的文字。发送新问题时才会共享下方内容。附件、工具记录和单次授权留在原会话。','Review the excerpt before changing models. It is shared only when you send a new question. Attachments, tool logs and one-time permissions stay behind.');
+      label.hidden=field.hidden=!!data.revise&&!data.reference;
+      if(data.revise){
+        header.textContent=tr('重新编辑第 '+data.turn+' 轮提问','Edit request from turn '+data.turn);
+        hint.textContent=tr('在新分支的输入框中修改，确认后再发送。原会话保留，工作区文件不会回滚。',
+          'Edit in a new branch before sending. The original chat and current workspace files stay intact.')+
+          (data.original.attachments?tr(' 请重新添加需要的附件。',' Reattach any files you need.'):'');
+      }
       grant.textContent=tr('允许新分支修改当前工作区','Allow this branch to edit the workspace');
       label.replaceChildren(tr('引用内容','Shared excerpt'),length);
       filter.hidden=!data.clipped;
@@ -155,28 +163,30 @@ function createBranches({el,icon,bridge,warn,errorText,focusPrompt,openTask}) {
       field.value=data.reference;
       select();
       cancel.textContent=tr('取消','Cancel');
-      create.textContent=tr('创建分支','Create branch');
+      create.textContent=data.revise?tr('打开草稿','Open draft'):tr('创建分支','Create branch');
       dialog.showModal();models.focus();
     }catch(e){warn(t(errorText(e)));}
     finally{loading=false;}
   }
   function decorate(node,entry,index,task){
-    if(entry.role!=='assistant'||!entry.text||!task||task.provider==='local')return;
-    const button=el('button','icon-button fork-answer');
-    button.title=tr('从这里开始分支，可切换模型','Branch here or switch models');
+    const revise=entry.role==='user'&&!entry.steered;
+    if((!revise&&entry.role!=='assistant')||!entry.text||!task||task.provider==='local')return;
+    const button=el('button','icon-button '+(revise?'fork-question':'fork-answer'));
+    button.title=revise?tr('在新分支中重新编辑','Edit in a new branch'):tr('从这里开始分支，可切换模型','Branch here or switch models');
     button.setAttribute('aria-label',button.title);
     button.setAttribute('aria-haspopup','dialog');
-    button.append(icon('fork'));
-    button.onclick=()=>show(task.id,index);
+    button.append(icon(revise?'edit':'fork'));
+    button.onclick=()=>show(task.id,index,revise);
     button.disabled=!!locked;
     node.querySelector('.chat-buttons')?.append(button);
   }
   function reference(entry,task){
     const box=el('details','message fork-source');
     const summary=el('summary');
-    const tag=task.branchTurn?tr('引用原会话至第 '+task.branchTurn+' 轮','Context through turn '+task.branchTurn):tr('引用的对话','Conversation excerpt');
+    const tag=task.noExcerpt?tr('新分支 · 未引用历史对话','New branch · No earlier messages'):task.branchTurn?tr('引用原会话至第 '+task.branchTurn+' 轮','Context through turn '+task.branchTurn):tr('引用的对话','Conversation excerpt');
     summary.append(icon('fork'),el('span','',tag),icon('down'));
-    box.append(summary,el('pre','',entry.text));
+    box.append(summary);
+    if(entry.text)box.append(el('pre','',entry.text));
     if(task.branchOf){
       const jump=el('button','text-button fork-parent',tr('打开原会话','Open parent conversation'));
       jump.dataset.parent=task.branchOf;
@@ -192,7 +202,7 @@ function createBranches({el,icon,bridge,warn,errorText,focusPrompt,openTask}) {
       if(preview.id!==activeId)dialog.close();
       else validate();
     }
-    for(const button of document.querySelectorAll('.fork-answer'))button.disabled=locked;
+    for(const button of document.querySelectorAll('.fork-answer,.fork-question'))button.disabled=locked;
     for(const button of document.querySelectorAll('.fork-parent')){
       button.hidden=!state.sessions.some(s=>s.id===button.dataset.parent);
       button.disabled=!!state.resolving;

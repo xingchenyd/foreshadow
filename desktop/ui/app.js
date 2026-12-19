@@ -56,6 +56,18 @@
   const tasks=createTaskTools({$,el,icon,bridge,panels,warn,errorText,prompt,draftKey,controls,focusPrompt});
   const browserDesk=createBrowserDesk({$,el,icon,bridge,warn,errorText,tasks,controls});
   const branches=createBranches({el,icon,bridge,warn,errorText,focusPrompt,
+    editRequest:(id,entry)=>{
+      // An IPC acknowledgement can arrive just before or after the new
+      // active task. Never insert a recovered prompt into the parent.
+      tasks.restoreFormat(id,entry.format);
+      if(state.activeId!==id){
+        if(!drafts.has(id))drafts.set(id,entry.text);
+      }else if(!prompt.value){
+        prompt.value=entry.text;
+        prompt.dispatchEvent(new Event('input',{bubbles:true}));
+        controls();
+      }
+    },
     openTask:id=>navigate(()=>bridge.openTask(id))});
   const jobs=createJobPanel({$,el,icon,bridge,warn,errorText,prompt,getChoice:()=>active||settings,
     getInput:()=>({...tasks.collect().data,browserTicket:browserDesk.ticket(),anticipate:anticipation.enabled()}),openTask:id=>navigate(()=>bridge.openTask(id))});

@@ -86,7 +86,7 @@ function match(work,request){
   if(request.stamp!==data.stamp)throw new Error('对话、工作区或可用模型已变化，请重新选择分支。');
   const topic=typeof request.topic==='string'?request.topic.trim():'';
   if(!topic||topic.length>256||!data.clipped)return '';
-  return byTopic(work.current.messages.slice(0,data.index+1),topic);
+  return byTopic(work.current.messages.slice(0,data.index+(data.revise?0:1)),topic);
 }
 
 function routes(work){
@@ -102,25 +102,32 @@ function routes(work){
   return routes;
 }
 
-function preview(work,{id,index}={}){
+function preview(work,{id,index,revise=false}={}){
   work.idle();
   const source=work.current;
+  const point=source?.messages[index];
+  const edit=revise===true;
   if(!source||!source.cwd||source.id!==id||source.provider==='local'||source.status==='running'||source.status==='draft'||
-     !Number.isSafeInteger(index)||index<0||source.messages[index]?.role!=='assistant'||!source.messages[index].text){
+     !Number.isSafeInteger(index)||index<0||point?.role!==(edit?'user':'assistant')||!point.text||
+     (edit&&(point.steered||typeof point.text!=='string'||point.text.length>64000))){
     throw new Error('请选择已完成的回复，再创建分支。');
   }
   const options=routes(work);
   if(!options.length)throw new Error('请先连接要使用的模型。');
-  const visible=source.messages.slice(0,index+1);
+  // Editing an earlier request uses only the preceding visible exchanges.
+  // The original question is for the local composer, never the reference.
+  const visible=source.messages.slice(0,index+(edit?0:1));
+  const original=edit?{text:point.text,format:point.format||'',attachments:point.attachments?.length||0}:undefined;
   const reference=excerpt(visible);
   const start=options.findIndex(m=>m.provider===source.provider && m.model===source.model);
-  const turn=visible.filter(m=>m.role==='user'&&!m.steered).length;
-  const stamp=digest([id,index,reference,options,apiBinding(work.api),rootBinding(source.cwd),source.updatedAt]);
+  const turn=visible.filter(m=>m.role==='user'&&!m.steered).length+(edit?1:0);
+  const stamp=digest([id,index,reference,original,options,apiBinding(work.api),rootBinding(source.cwd),source.updatedAt]);
   const children=source.messages[index].branchPoint?
     work.history.tasks.filter(task=>task.branchOf===id&&task.branchPoint===source.messages[index].branchPoint)
       .map(({id,title})=>({id,title})):[];
   const length=visible.reduce((n,m)=>['user','assistant','reference'].includes(m.role)&&m.text?.trim()?n+m.role.length+3+m.text.length:n,-1);
-  return {id,index,turn,reference,stamp,options,start,effort:source.effort||'',children,clipped:length>MAX_REFERENCE};
+  return {id,index,turn,reference,stamp,options,start,effort:source.effort||'',children,clipped:length>MAX_REFERENCE,
+    ...(edit?{revise:true,original}:{})};
 }
 
 function fork(work,request={}){
@@ -130,7 +137,8 @@ function fork(work,request={}){
   const effort=request.effort||'';
   if(!target||effort&&!target.efforts.includes(effort))throw new Error('请选择可用的模型与推理强度。');
   const reference=typeof request.reference==='string'?request.reference.trim():'';
-  if(!reference||reference.length>MAX_REFERENCE)throw new Error('请保留 1 至 5,000 字符的上下文。');
+  const blank=!!data.revise&&!data.reference;
+  if(blank?reference!=='':!reference||reference.length>MAX_REFERENCE)throw new Error('请保留 1 至 5,000 字符的上下文。');
   if(work.api?.apiKey&&reference.includes(work.api.apiKey))throw new Error('引用中包含已配置的 API 密钥，请删除后再继续。');
   const old=work.current;
   const {provider,model}=target;
@@ -138,7 +146,8 @@ function fork(work,request={}){
   const branchPoint=old.messages[request.index].branchPoint||randomUUID();
   const options={provider,model,mode:request.allowWrite===true?'workspace-write':'read-only',cwd:old.cwd,
     prefetch:old.prefetch||'adaptive',taskType:'auto',gitHistory:false,
-    branchOf:old.id,branchPoint,branchTurn:data.turn,rootBinding:rootBinding(old.cwd),
+    branchOf:old.id,branchPoint,branchTurn:data.turn-(data.revise?1:0),rootBinding:rootBinding(old.cwd),
+    ...(blank?{noExcerpt:true}:{}),
     ...(provider==='api'?{apiOrigin:new URL(work.api.endpoint).origin,apiBinding:apiBinding(work.api)}:{}),
     ...(effort?{effort}:{})};
   const tasks=work.history.tasks.slice();

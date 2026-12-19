@@ -229,3 +229,63 @@ test('a title on a draft survives the first send and recovery but is never forwa
   await run(next,{text:'continue'});
   assert(!calls.some(c=>JSON.stringify(c.text).includes(name)));
 });
+
+const revise=(w,index)=>w.branch({action:'preview',id:w.active.activeId,index,revise:true});
+
+test('editing turn one starts an empty branch with an unsent prompt and no file grants',async t=>{
+  const {w,calls,started}=await fixture(t);
+  const original=await run(w,{...ask,materials:[{name:'private.txt',text:'private contents'}]});
+  const first=original.messages[0];
+  first.format='docx';
+  original.status='interrupted';
+  w.active.liveId=null;
+  const options=revise(w,0);
+  assert.equal(options.turn,1);
+  assert.equal(options.reference,'');
+  assert.deepEqual(options.original,{text:ask.text,format:'docx',attachments:1});
+  assert.doesNotMatch(JSON.stringify(options),/private|first conclusion/);
+  assert.throws(()=>create(w,options,{revise:true,reference:'inserted'}));
+  first.text+=' edit';
+  assert.throws(()=>create(w,options,{revise:true}),/变化/);
+  const updated=revise(w,0);
+  const id=create(w,updated,{revise:true});
+  assert.equal(id,w.active.current.id);
+  assert.equal(w.active.current.branchOf,original.id);
+  assert.equal(w.active.current.mode,'read-only');
+  assert.equal(w.active.current.noExcerpt,true);
+  assert.equal(w.active.current.branchTurn,0);
+  assert.deepEqual(w.active.current.messages,[{role:'reference',text:''}]);
+  assert.equal(started.length,1);assert.equal(calls.length,1);
+  await run(w,{text:'revised only'});
+  assert.equal(calls[1].text,'revised only');
+  assert.equal(started.length,2);
+  w.openTask(original.id);
+  assert.equal(revise(w,0).children[0].id,id);
+  assert.equal(original.messages[0].text,ask.text+' edit');
+  assert.equal(original.messages[1].text,'first conclusion');
+});
+
+test('editing a later request keeps only prior visible exchanges even with topic search',async t=>{
+  const {w,calls}=await fixture(t);
+  const original=await run(w);
+  await run(w,{text:'replacement target ZQ-6716'});
+  original.messages[3].text='do not carry this answer';
+  w.active.liveId=null;
+  const options=revise(w,2);
+  assert.equal(options.turn,2);
+  assert.equal(options.reference,'user: primary objective\nassistant: first conclusion');
+  assert.throws(()=>revise(w,1),/回复/);
+  original.messages[2].steered=true;
+  assert.throws(()=>revise(w,2));
+  delete original.messages[2].steered;
+  original.messages[1].text+=' detail'.repeat(900);
+  const next=revise(w,2);
+  assert.equal(next.clipped,true);
+  assert.equal(w.branch({...next,action:'match',topic:'ZQ-6716'}),'');
+  assert.throws(()=>create(w,next,{revise:true,reference:''}));
+  create(w,next,{revise:true,reference:'keep the first conclusion'});
+  assert.equal(w.active.current.branchTurn,1);
+  await run(w,{text:'new request'});
+  assert.match(calls[2].text,/keep the first conclusion/);
+  assert.doesNotMatch(calls[2].text,/ZQ-6716|do not carry|detail/);
+});
