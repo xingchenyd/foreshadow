@@ -234,9 +234,9 @@
           <div class="prefetch-control">
           <label class="switch" title="根据工具返回的内容，尝试提前读取一个小文件">
             <input type="checkbox" id="prefetch" checked>
-            <span aria-hidden="true"></span><span id="prefetchTitle">自适应预读</span>
+            <span aria-hidden="true"></span><span id="prefetchTitle">文件预读</span>
           </label>
-          <button type="button" id="prefetchOptions" class="icon-button" aria-label="预读与任务设置" title="预读与任务设置"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
+          <button type="button" id="prefetchOptions" class="icon-button" aria-label="预读与任务设置" title="预读与任务设置"><span id="contextSettings" hidden>上下文</span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
           </div>
           <label id="formatPicker" class="picker"><span id="formatText">对话</span><svg class="icon"><use href="#i-down"/></svg>
             <select id="outputFormat" aria-label="交付格式"><option value="">对话</option><option value="docx">Word</option><option value="pptx">PowerPoint</option><option value="xlsx">Excel</option><option value="md">Markdown</option></select>
@@ -327,7 +327,8 @@
       <option value="debug">排查问题</option><option value="test">编写测试</option>
     </select></label>
     <label class="check-row"><input type="checkbox" id="gitHistory">用本地 Git 历史判断相关文件</label>
-    <p>预读只使用本地线索，无需额外模型请求。命中情况取决于实际读取顺序。</p>
+    <p id="prefetchNote">预读只使用本地线索，无需额外模型请求。命中情况取决于实际读取顺序。</p>
+    <p id="snapshotNote" hidden>Antigravity 只能按需读取本轮授权的临时材料。开启预测上下文后，可先从附件和 @ 引用中挑选相关内容。</p>
     <div class="actions"><button class="secondary" data-close>取消</button><button class="primary" id="applyPrefetch">应用</button></div>
   </dialog>
   <dialog id="settings" aria-labelledby="settingsTitle">

@@ -529,7 +529,7 @@
       : state.busy ? t('Enter 换行 · Esc 停止') : t('Enter 发送 · Shift + Enter 换行');
     model.disabled = fixed;
     mode.disabled = fixed || local || choice.provider==='agy';
-    prefetch.disabled = fixed || local;
+    prefetch.disabled = fixed || local || choice.provider==='agy';
     prompt.disabled = pending || state.resolving || local || archived;
     prompt.placeholder = state.followUps?.canAdd ? t('写下追问，按 Enter 加入队列…')
       : state.busy ? t('可以先写追问，本轮结束后手动发送…') : local ? t('用两个临时文件验证预读效果，无需模型或项目。')

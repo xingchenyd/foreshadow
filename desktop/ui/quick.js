@@ -139,7 +139,9 @@ function createQuickAccess({ $, el, icon, bridge, prompt, panels, examples, choo
       ['trail','flow','查看读取轨迹','Read trail',''],
       ['openReview','check','审查本轮改动','Review this turn',''],
       ['resumeTask','resume','恢复为新任务','Resume as new task',''],
-      ['prefetchOptions','bolt','预读与任务设置','Read-ahead settings',''],
+      $('contextSettings').hidden
+        ? ['prefetchOptions','bolt','预读与任务设置','Read-ahead settings','']
+        : ['prefetchOptions','bolt','材料与上下文','Material and context',''],
       ['openGit','flow','分支与工作区','Git and changes',''],
       ['toggleTerminal','terminal','命令终端','Terminal','Ctrl '+String.fromCharCode(96)],
       ['stats','chart','工具与模型用量','Tools and usage',''],

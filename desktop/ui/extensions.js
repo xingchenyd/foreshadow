@@ -153,7 +153,12 @@ function createExtensions({ $, bridge, el, icon, invoke, panels, review, ranked,
     $('prefetchStrategy').value = choice.prefetch || 'adaptive';
     $('taskType').value = choice.taskType || 'auto';
     $('gitHistory').checked = !!choice.gitHistory;
-    $('prefetchStrategy').disabled = fixed;
+    const snapshots=choice.provider==='agy';
+    $('preferencesTitle').textContent=snapshots?t('材料与上下文'):t('预读与任务');
+    for(const id of ['prefetchStrategy','taskType','gitHistory'])$(id).closest('label').hidden=snapshots;
+    $('strategyNote').hidden=$('prefetchNote').hidden=snapshots;
+    $('snapshotNote').hidden=!snapshots;
+    $('prefetchStrategy').disabled = fixed || snapshots;
     $('cacheWeight').value=String(weights.get(modelKey())??'');
     $('applyPrefetch').hidden = false;
     strategyInfo();
@@ -164,7 +169,7 @@ function createExtensions({ $, bridge, el, icon, invoke, panels, review, ranked,
     const prefetch = $('prefetchStrategy').value;
     const weight=$('cacheWeight').value;
     if(weight==='')weights.delete(modelKey());else weights.set(modelKey(),Number(weight));
-    if(!fixed)setStrategy(prefetch, $('taskType').value, $('gitHistory').checked);
+    if(!fixed&&settingsForTask().provider!=='agy')setStrategy(prefetch, $('taskType').value, $('gitHistory').checked);
     $('preferences').close();
   };
 
@@ -196,9 +201,18 @@ function createExtensions({ $, bridge, el, icon, invoke, panels, review, ranked,
     for (const control of $('serverForm').elements) control.disabled = disabled;
     for (const button of $('serverList').querySelectorAll('button')) button.disabled = disabled;
     const choice = settingsForTask();
-    $('prefetchOptions').disabled = choice.provider === 'local';
-    $('prefetchTitle').textContent = strategyLabel(choice.prefetch || 'adaptive');
-    $('prefetchOptions').title = t('预读设置 · ') + (tasks()[choice.taskType] || t('自动判断'));
+    const snapshots=choice.provider==='agy';
+    const pref=$('prefetchOptions'),control=$('prefetch').closest('label');
+    pref.disabled=choice.provider==='local';
+    control.hidden=snapshots;
+    $('contextSettings').hidden=!snapshots;
+    pref.classList.toggle('context-options',snapshots);
+    const title=strategyLabel(choice.prefetch||'adaptive');
+    $('prefetchTitle').textContent=t('文件预读');
+    control.title=title+' · '+t('根据工具返回的内容，尝试提前读取一个小文件');
+    $('prefetch').ariaLabel=t('文件预读')+' · '+title;
+    pref.title=snapshots?t('材料与上下文'):t('预读设置 · ')+title+' · '+(tasks()[choice.taskType]||t('自动判断'));
+    pref.ariaLabel=snapshots?t('材料与上下文'):t('预读与任务设置');
   }
   function translate() {
     checkpointKey = null;

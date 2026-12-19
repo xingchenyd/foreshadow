@@ -667,3 +667,18 @@ main:has(#welcome:not([hidden])) #completions { max-height: max(100px, 86dvh - 1
 @container desk (max-width: 570px) {
   #modelPicker :is(.model-choice,#levelChoice) { padding-inline:6px; gap:4px; }
 }
+
+/* Antigravity only sees authorized snapshots. Keep the material budget
+   accessible in place of the project file controls. */
+#composer .controls #prefetchOptions.context-options {
+  width: auto;
+  max-width: 100%;
+  flex: 0 1 auto;
+  height: 100%;
+  padding-inline: 10px 7px;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 12px;
+  white-space: nowrap;
+  margin: 0;
+}
