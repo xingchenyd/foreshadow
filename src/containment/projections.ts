@@ -10,6 +10,7 @@ import {
 } from '../types.js';
 import { PathGuard } from '../utils/path-guard.js';
 import { SearchContext } from './search-context.js';
+import type { SearchFilter } from './search-filter.js';
 
 const IGNORED_SCAN_DIRS = new Set([
   '.git',
@@ -556,14 +557,16 @@ export function subsumesGrep(
 }
 
 // A batch shares only the directory walk and decoded file bytes. It keeps
-// independent match lists, caps and exact totals. Nothing survives the call.
+// independent match lists, caps and exact totals. The optional session
+// filter retains only signatures and cannot return an earlier scan.
 export async function executeGrepPass(
-  ops: NormalizedGrepOp[], pathGuard: PathGuard
+  ops: NormalizedGrepOp[], pathGuard: PathGuard, filter?: SearchFilter
 ): Promise<GrepSearchResult[]> {
   const op = ops[0];
   if (!op || ops.some(q => q.absDir !== op.absDir || q.includeGlob !== op.includeGlob ||
       (q.isRegex && ops.length > 1))) throw Error('Incompatible search scopes');
   const candidateFiles: Array<{ canonicalRel: string; absPath: string }> = [];
+  const check = filter?.prepare(ops);
   const globMatcher = compileGlobMatcher(op.includeGlob);
 
   if ((await fs.promises.stat(op.absDir)).isFile()) {
@@ -597,7 +600,8 @@ export async function executeGrepPass(
   async function worker(slot: number): Promise<void> {
     while (next < candidateFiles.length) {
       const file = candidateFiles[next++];
-      const text = await readSearchText(file.absPath);
+      if (check && await check.skip(file.absPath)) continue;
+      const text = await readSearchText(file.absPath, check);
       if (!text) continue;
       let folded: string | undefined;
       const active = queries.filter(({q, literal}) => q.isRegex || text.includes(q.pattern) ||
@@ -641,10 +645,11 @@ export async function executeGrepPass(
   });
 }
 
-async function readSearchText(abs: string): Promise<string | undefined> {
+async function readSearchText(abs: string, check?: ReturnType<SearchFilter['prepare']>): Promise<string | undefined> {
   try {
     const fh = await fs.promises.open(abs, 'r');
     try {
+      const collect = check?.observe(abs, fh);
       const probe = Buffer.allocUnsafe(1024);
       let used = 0;
       while (used < probe.length) {
@@ -654,7 +659,9 @@ async function readSearchText(abs: string): Promise<string | undefined> {
         if (probe.subarray(0, used).includes(0)) return;
       }
       // Positional reads above leave the file cursor at byte zero.
-      return used < probe.length ? probe.toString('utf8', 0, used) : await fh.readFile('utf8');
+      const text = used < probe.length ? probe.toString('utf8', 0, used) : await fh.readFile('utf8');
+      if (collect) await collect(text).catch(() => undefined);
+      return text;
     } finally {
       await fh.close();
     }

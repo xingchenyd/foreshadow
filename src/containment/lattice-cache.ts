@@ -1,5 +1,6 @@
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
+import { SearchFilter } from './search-filter.js';
 import { performance } from 'node:perf_hooks';
 import {
   BlastRadiusReceipt,
@@ -92,6 +93,16 @@ export interface LatticeHooks {
  * 3. Lossless byte-for-byte identical narrow projections `project(W, N)`.
  */
 export class SwanContainmentLattice {
+  private searchFilter?: SearchFilter;
+
+  public enableSearchFilter(): void {
+    this.searchFilter ??= new SearchFilter();
+  }
+
+  public skippedFileReads(): number {
+    return this.searchFilter?.skipped ?? 0;
+  }
+
   private readonly pathGuard: PathGuard;
   private readonly hooks: LatticeHooks;
 
@@ -161,6 +172,7 @@ export class SwanContainmentLattice {
    */
   public invalidateOnMutation(affectedInputPaths?: string[]): number {
     this.workspaceGeneration += 1;
+    if (this.searchFilter) this.searchFilter = new SearchFilter();
 
     if (!affectedInputPaths || affectedInputPaths.length === 0) {
       this.readCache = [];
@@ -472,7 +484,7 @@ export class SwanContainmentLattice {
         this.waitingSearches.set(key, group);
         setImmediate(() => {
           if (this.waitingSearches.get(key) === group) this.waitingSearches.delete(key);
-          void executeGrepPass(group.map(r => r.op), this.pathGuard).then(
+          void executeGrepPass(group.map(r => r.op), this.pathGuard, this.searchFilter).then(
             results => group.forEach((r, i) => r.resolve(results[i])),
             error => group.forEach(r => r.reject(error))
           );

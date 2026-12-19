@@ -42,6 +42,8 @@ export interface DirectStats {
   completed: number;
   failed: number;
   admittedBytes: number;
+  /** Absent literal sequences in unchanged files. Never a prediction hit. */
+  skippedFileReads?: number;
   completedHits: number;
   inFlightHits: number;
   directExecutions: number;
@@ -118,7 +120,10 @@ class DirectRuntime extends ForeshadowRuntime {
     if (settings.taskType !== undefined && !taskTypes.includes(settings.taskType)) {
       throw new Error('Invalid direct task type');
     }
-    if (settings.prefetch === 'adaptive') this.adaptive = new AdaptiveAdmission();
+    if (settings.prefetch === 'adaptive') {
+      this.adaptive = new AdaptiveAdmission();
+      this.lattice.enableSearchFilter();
+    }
     if (settings.prefetch === 'smart' || this.adaptive) {
       this.smart = new SmartPredictor(this.pathGuard.rootReal, settings.taskType ?? 'auto', settings.gitHistory === true, !!this.adaptive);
     }
@@ -275,7 +280,7 @@ class DirectRuntime extends ForeshadowRuntime {
     const metrics = this.lattice.getMetrics();
     this.settings.onStats({
       event,
-      ...(this.adaptive ? { adaptive: { ...this.adaptive.stats } } : {}),
+      ...(this.adaptive ? { adaptive: { ...this.adaptive.stats }, skippedFileReads: this.lattice.skippedFileReads() } : {}),
       ...(this.smart ? { predictionHits: this.predictionHits } : {}),
       ...(prediction ? { prediction: structuredClone(prediction) } : {}),
       ...(this.smart?.historyState ? { gitHistory: this.smart.historyState } : {}),
