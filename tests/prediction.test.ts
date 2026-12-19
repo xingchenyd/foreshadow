@@ -593,3 +593,37 @@ it('direct window retention is bounded by count, line and byte limits even witho
   assert.equal((await p.read('f8.ts', row)).structuredContent.source, 'swan_completed_hit');
   assert.equal((await p.finish()).attempted, 0);
 });
+
+it('tracks an exact symbol across languages and discounts unrelated frequent callers', async t=>{
+  const root = await fixture(t,{
+    'lib/price_rules.rb':'class PriceRules\nend',
+    'lib/router.rb':'class Router\n  def seek\n    PriceRules.new\n  end\nend',
+    'src/Service.php':'<?php\n final class Service { public function serve() {} }',
+    'src/Api.php':'<?php\n class Api { private $state; }\n // new Service()',
+    'src/frequent.rs':'  eprintln!("ready");\n'.repeat(8),
+  });
+  const peer = session(t,root,{prefetch:'adaptive'});
+  for(const [pattern,file] of [['PriceRules','lib/price_rules.rb'],['Service','src/Service.php']]){
+    await peer.invoke('grep_search',{pattern});
+    const read=await peer.read(file);
+    assert(read.structuredContent.prediction?.reasons.includes('symbol-file'));
+  }
+  await peer.invoke('grep_search',{pattern:'ready'});
+  assert.equal((await peer.read('src/frequent.rs')).structuredContent.prediction,undefined);
+  assert.equal((await peer.finish()).predictionHits,2);
+});
+
+it('uses only complete untied grep signals, keeping regex text and consumed leaders out of weak guesses',async t=>{
+  const root=await fixture(t,{
+    'src/Product.java':' public final class Product { }',
+    'src/other.java':'Product();',
+    'src/Parser.java':'Parser();',
+    'src/Sample.java':'Parser();',
+  });
+  const peer=session(t,root,{prefetch:'adaptive'});
+  await peer.read('src/Product.java');
+  await peer.invoke('grep_search',{pattern:'Product'});
+  await peer.invoke('grep_search',{pattern:'Parser',isRegex:true});
+  await peer.invoke('grep_search',{pattern:'Parser',maxResults:1});
+  assert.equal((await peer.finish()).attempted,0);
+});

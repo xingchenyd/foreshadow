@@ -7,7 +7,7 @@ export const taskTypes = ['auto', 'debug', 'test', 'explore', 'edit'] as const;
 export type TaskType = typeof taskTypes[number];
 type Task = Exclude<TaskType, 'auto'>;
 type Reason = 'import' | 'call' | 'test-pair' | 'graph-peer' | 'grep' | 'definition'
-  | 'task-path' | 'task-module' | 'git-cochange' | 'entry-pair' | 'listed' | 'caller' | 'test-file' | 'habit';
+  | 'task-path' | 'task-module' | 'symbol-file' | 'git-cochange' | 'entry-pair' | 'listed' | 'caller' | 'test-file' | 'habit';
 
 export interface PredictionInfo {
   taskType: Task;
@@ -22,7 +22,7 @@ export interface RankedCandidate extends PredictionInfo {
   path: string;
 }
 
-export const SOURCE = /\.(?:[cm]?[jt]sx?|py|rs|go|java|cs|c|cc|cpp|h|hpp)$/i;
+export const SOURCE = /\.(?:[cm]?[jt]sx?|py|rs|go|java|cs|c|cc|cpp|h|hpp|rb|php)$/i;
 export const SKIP_DIR = /^(?:\.|node_modules$|vendor$|dist$|dist-test$|coverage$|build$|__pycache__$|venv$)/i;
 const TEST_NAME = /(?:^|\/)(?:tests?|__tests__|spec)\/|(?:^|\/)test_|(?:[._-](?:test|spec)|Tests?)\.[^.]+$/;
 
@@ -282,21 +282,34 @@ export class SmartPredictor {
     this.inferred = task;
     const weights = WEIGHTS[task];
     const ranking = new Ranking(task, this.known);
+    // A bounded literal identifier can point to a module even when several
+    // files contain calls. Compare whole stems, ignoring case and separators.
+    const symbol = this.adaptive && !result.isRegex
+      ? result.pattern.slice(0, 128).match(/[A-Za-z_]\w{2,}/g)?.at(-1) : undefined;
+    const stem = symbol?.toLowerCase().replaceAll('_', '');
     for (const { file, lineText } of result.matches) {
       const line = lineText.slice(0, 512);
-      const definition = /^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function|class|def|fn|interface|const|let|type|func)\s+/.test(line);
+      const named = !!stem && stem.length >= 3 && path.parse(file).name.toLowerCase().replace(/[-_]/g, '') === stem;
+      const definition = /^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function|class|def|fn|interface|const|let|type|func)\s+/.test(line)
+        || (this.adaptive && (/^\s*(?:(?:pub(?:\(crate\))?|public|private|final|static|protected|async|export|abstract|unsafe|virtual|override|internal|sealed|readonly)\s+){0,6}(?:struct|impl|module|fn|func|def|class|enum|interface|trait|function|record|type|const)\s+/.test(line)
+          || (!!symbol && line.includes(symbol + '(') && /^\s*(?:private|public|protected|static|final|override|void|bool|int|long|inline|async)\s+/.test(line))));
       const caller = !definition && /\b\w+\s*\(/.test(line);
       const isTest = TEST_NAME.test(file);
       const reasons: Reason[] = ['grep'];
       if (definition) reasons.push('definition');
+      if (named) reasons.push('symbol-file');
       if (caller) reasons.push('caller');
       if (isTest) reasons.push('test-file');
       ranking.add(file, 50 + (definition ? weights.definition : caller ? weights.caller : 0)
-        + (isTest && task === 'test' ? 38 : 0), ...reasons);
+        + (named ? 20 : 0) + (isTest && task === 'test' ? 38 : 0), ...reasons);
     }
     const ranked = ranking.ranked();
     // Avoid choosing a random hit when there is no ranking evidence.
-    return ranked.length > 1 && ranked[0].score === ranked[1].score ? [] : ranked;
+    if (ranked.length > 1 && ranked[0].score === ranked[1].score) return [];
+    // A repeated generic match is a weak predictor. Also avoid promoting
+    // a weak runner-up just because the winner is already in the cache.
+    if (!this.adaptive) return ranked;
+    return ranked.filter((hint, i) => hint.score >= 64 || (i === 0 && result.matches.length <= 3));
   }
 }
 

@@ -4,7 +4,7 @@ function createExtensions({ $, bridge, el, icon, invoke, panels, review, ranked,
   const tasks = () => ({ auto: t('自动判断'), explore: t('了解项目'), debug: t('排查问题'), edit: t('修改代码'), test: t('编写测试') });
   const reasons = () => ({
     'task-path':t('任务中的路径'), 'task-module':t('任务中的模块'), habit:t('工作习惯'), import: t('相对导入'), call: t('函数调用'), 'test-pair': t('关联测试'), 'entry-pair': t('入口文件配对'), 'graph-peer': t('相邻依赖'), grep: t('搜索结果'),
-    definition: t('符号定义'), 'git-cochange': t('Git 共同改动'), listed: t('目录项'), caller: t('调用方'), 'test-file': t('测试文件')
+    definition: t('符号定义'), 'symbol-file':t('符号同名文件'), 'git-cochange': t('Git 共同改动'), listed: t('目录项'), caller: t('调用方'), 'test-file': t('测试文件')
   });
   const protocols = () => ({
     openai: [t('OpenAI 兼容'), t('以 /chat/completions 结尾'), 'https://…/v1/chat/completions'],

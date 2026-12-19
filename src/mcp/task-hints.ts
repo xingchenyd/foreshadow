@@ -40,7 +40,7 @@ export function initialPaths(request: string): TaskFileHint[] {
   };
   // GitHub links and traceback lines are frequent in bug reports. Strip the
   // fixed source prefix and reject absolute filesystem paths and arbitrary URLs.
-  for (const m of text.matchAll(/(?:https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:blob|raw)\/[\w.-]+\/|\/site-packages\/|(?:^|[\s("'：，、（“\[\x60]|(?<=\p{Script=Han})(?=@))@?(?:\.\/)?)([\w-][\w.\/-]{1,199}\.(?:[cm]?[jt]sx?|py|rs|go|java|cs|c|cc|cpp|h|hpp))(?=$|[^\w./-]|\.(?!\w))/gimu)) {
+  for (const m of text.matchAll(/(?:https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:blob|raw)\/[\w.-]+\/|\/site-packages\/|(?:^|[\s("'：，、（“\[\x60]|(?<=\p{Script=Han})(?=@))@?(?:\.\/)?)([\w-][\w.\/-]{1,199}\.(?:[cm]?[jt]sx?|py|rs|go|java|cs|c|cc|cpp|h|hpp|rb|php))(?=$|[^\w./-]|\.(?!\w))/gimu)) {
     if (m[1].includes('/') || m[0].includes('@')) {
       // A user's own path carries more evidence than an installed wrapper.
       // Within a conventional Python traceback the innermost frame is last.
@@ -64,7 +64,7 @@ export function initialPaths(request: string): TaskFileHint[] {
     }
     for (const m of text.matchAll(/(?:\x60|\[)([a-z_]\w*(?:\.[a-z_]\w*){2,7})(?:\x60|\])/g)) {
       // A bare host name, version, or file extension is not a source cue.
-      if (!/\.(?:com|org|net|dev|edu|io|co|cn|ai|app|info|py|js|ts|rs|go|json|log|txt|yaml|md)$/.test(m[1])) quoted.add(m[1]);
+      if (!/\.(?:com|org|net|dev|edu|io|co|cn|ai|app|info|py|js|ts|rs|go|rb|php|json|log|txt|yaml|md)$/.test(m[1])) quoted.add(m[1]);
     }
     if (modules.size === 1) add([...modules][0], 'module');
     else if (quoted.size === 1) add([...quoted][0].replaceAll('.', '/') + '.py', 'module');

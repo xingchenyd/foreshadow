@@ -18,6 +18,7 @@ const language = (() => {
     "入口文件配对":"Entry module pair",
     "任务中的路径":"Path in request",
     "任务中的模块":"Module in request",
+    "符号同名文件":"File matching the symbol",
     "本轮补充":"Steered this turn",
     "Enter 排队 · Shift + Enter 换行 · Esc 停止":"Enter queue · Shift + Enter newline · Esc stop",
     "写下追问，按 Enter 加入队列…":"Type a follow-up and press Enter to queue…",

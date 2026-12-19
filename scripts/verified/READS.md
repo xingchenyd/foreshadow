@@ -13,3 +13,23 @@ The unit is a user-requested Python file view inside a fresh checkout of the rel
 A hit counts the first actual reuse of a speculative read. Report the number of immediate, second and later hits separately. Ordinary reuse of pages from a previous user request cannot count. A read-ahead that merely joins a foreground read cannot earn credit. Precision divides hits by admissions. Also report admissions, total views, direct executions and unused bytes. Any reuse counts for that file, so unused bytes do not measure unseen lines within a partially read file.
 
 The untimed pass waits for each prefetch, measuring an opportunity ceiling. The timed run offers a 5 ms timer before each view (actual scheduling varies) and measures foreground handling including session creation and hint extraction. The timer and post-request verification are outside that measurement. Four orderings balance position and predecessor twice over eight passes. Check the same reply text and structured read results by digest across every condition. All tools run on a local disk with a warm OS cache. An earlier file hit may be too small to recover the cost of making the prediction.
+
+## Ranking after a search · separate multilingual check
+
+Use all 300 [SWE-bench Multilingual](https://www.swebench.com/multilingual.html) cases with the [published mini-SWE-agent trajectories](https://github.com/SWE-bench/experiments/blob/main/evaluation/multilingual/20260220_mini-v2.0.0_gpt-5-2-codex/metadata.yaml). Use the first byte of SHA-256 of `foreshadow-multi-dev/` followed by the instance ID. Bytes below 64 select 64 development trajectories. Freeze this protocol and code before downloading the remaining 236. Keep trajectories with no usable search.
+
+- Use only single successful `grep` commands with line numbers, an unambiguous file on every result line and 1–16 visible lines. Require a complete response below the size cap. Reject a pipeline except a supported `head` whose limit was not reached. The parser conservatively skips other shell constructs. No recorded command is executed.
+- The ranker receives only the search pattern, literal or regex status, and paths and line text in the recorded order. It sees no solution or later action. Test `SmartPredictor.search` in adaptive mode before and after adding Ruby and PHP sources, whole-stem symbol matches, more definition forms, and abstention on weak repetitive evidence. No Git, history, lists or task-path hints.
+- Count a correct suggestion only if the **very next** decision is a recognized successful, nonempty single-file view of the exact same path. Recognize simple forms of `sed -n`, `cat`, `nl`, `head` and `tail` as defined in [searches.py](searches.py). Unrecognized commands, failures and further searches give no credit. Repeated matching text inside a file cannot earn extra credit.
+- The primary count uses the highest-ranked path that has neither been viewed nor previously suggested by that policy in this trajectory. Also score the first candidate without this filter. Report correct, suggested, total searches and how often the next path was in the results to begin with. This isolates the decision **before** disk checks, size limits, timing, admission and feedback. It cannot establish a cache hit rate or elapsed time. The earlier file replays cover a different question.
+- Keep the change if both correct counts increase and precision falls by at most two percentage points for fresh files and three points overall. Otherwise retain the comparison as a rejected candidate. Development gave 55/75 → 86/104 correct fresh suggestions in 395 searches. Weighting repeated calls by count reduced fresh precision and was removed.
+
+### Reproduction
+
+From a fresh directory outside the checkout, build the repository and a copy at `351a3c4d218aa9c9a00d47edef2e5ce34e7a1ec9` using Node 22. Pass the previous build's absolute `dist` directory as `BEFORE` and the current checkout as `ROOT`. Python 3.11+ uses only the standard library. Re-running the extraction resumes after a transport interruption. Compare the resulting counters and source digests with the published JSON. Development uses `dev` in both steps and no output argument.
+
+```sh
+python "$ROOT/scripts/verified/searches.py" held
+node "$ROOT/scripts/verified/searches.cjs" --held "$BEFORE" ranks.json
+node "$ROOT/scripts/verified/searches.cjs" --check
+```
