@@ -54,6 +54,24 @@ function utf8(bytes) {
   return bytes.toString('utf8').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
 }
 
+// Windows spreadsheet exports may include a UTF-16 BOM. Do not infer
+// endianness or apply a legacy decoder to source code or Office XML.
+function plain(data,format,out){
+  const bom=data.length>=2?data.readUInt16BE(0):0;
+  const utf16=bom===0xfffe?'utf-16le':bom===0xfeff?'utf-16be':null;
+  const legacy=!utf16&&['csv','tsv','txt'].includes(format)&&!data.includes(0)&&!isUtf8(data);
+  if(!utf16&&!legacy){out.add(utf8(data));return;}
+  const encoding=utf16||'gb18030';
+  let text;
+  try{text=new TextDecoder(encoding,{fatal:true}).decode(data);}catch{}
+  if(!text||/[\x00-\x08\x0b\x0e-\x1f\x7f-\x9f]/.test(text)||
+     legacy&&!/\p{Script=Han}[\s\S]{0,256}\p{Script=Han}/u.test(text)){
+    invalid('请提供 UTF-8 文本，或选择支持的文档格式。');
+  }
+  out.add(text.replace(/\r\n?/g,'\n'));
+  return {encoding:encoding.toUpperCase(),...(legacy?{estimatedEncoding:true}:{})};
+}
+
 class Output {
   constructor(limit) {
     this.limit = limit;
@@ -167,12 +185,19 @@ async function office(bytes, format, out) {
       if (allowed.test(target)) links.set(a.Id, target);
     }});
     const order = [];
+    let mac=false;
     parse(await get(root+'/'+base), { open(tag,a) {
+      if(excel&&tag==='workbookPr')mac=a.date1904==='1'||a.date1904==='true';
       if (tag !== (excel ? 'sheet':'sldId')) return;
       if (excel && a.state && a.state !== 'visible') return;
       const target = links.get(a['r:id']);
       if (target) order.push({target,title:a.name});
     }});
+    const styles=excel&&entries.has('xl/styles.xml')?
+      require('./workbook-values.cjs').styles(await get('xl/styles.xml'),parse):[];
+    // Decorations are optional. If including them would drop a cell, use
+    // the unabridged raw representation under the same extraction cap.
+    const annotated=styles.some(Boolean)?new Output(out.limit):null;
     const shared = [];
     if (excel && entries.has('xl/sharedStrings.xml')) {
       let cell = '', inText = false, phonetic = false;
@@ -194,11 +219,17 @@ async function office(bytes, format, out) {
       if (out.truncated) break;
       const part = new Output(out.limit);
       const xml = await get(item.target);
-      if (excel) worksheet(xml,part,shared);
+      const shown=annotated&&!annotated.truncated?new Output(out.limit):null;
+      if (excel) worksheet(xml,part,shared,styles,mac,shown);
       else paragraphs(xml,part);
       out.section(excel ? '工作表 '+(item.title || i+1) : '幻灯片 '+(i+1),part.text);
       out.truncated ||= part.truncated;
+      if(shown){
+        annotated.section('工作表 '+(item.title || i+1),shown.text);
+        annotated.truncated ||= shown.truncated;
+      }
     }
+    if(annotated&&!annotated.truncated&&!out.truncated)out.text=annotated.text;
   } finally { zip.close(); }
 }
 
@@ -254,7 +285,8 @@ function paragraphs(xml,out) {
 
 // Preserve source coordinates and data types. Cached formula values are used
 // as supplied by the workbook. Formulas are never evaluated by the agent.
-function worksheet(xml,out,shared) {
+function worksheet(xml,out,shared,styles,mac,shown) {
+  const {annotate}=require('./workbook-values.cjs');
   const hiddenCols = new Uint8Array(16385);
   let cell, field, hidden = false, first = true, column = 0;
   parse(xml,{
@@ -268,7 +300,7 @@ function worksheet(xml,out,shared) {
         const letters = /^([A-Z]{1,3})\d+$/.exec(a.r)?.[1];
         column = letters ? 0 : column+1;
         if (letters) for (const ch of letters) column = column*26 + ch.charCodeAt(0) - 64;
-        if (!hiddenCols[column]) cell = {ref:a.r||'',type:a.t,v:'',t:'',f:''};
+        if (!hiddenCols[column]) cell = {ref:a.r||'',type:a.t,style:styles[Number(a.s||0)],v:'',t:'',f:''};
       }
       if (cell && ['v','t','f'].includes(tag)) field = tag;
     },
@@ -276,7 +308,7 @@ function worksheet(xml,out,shared) {
     close(tag) {
       if (tag === field) field = '';
       if (tag !== 'c' || !cell) return;
-      const {ref,type,t,v,f} = cell;
+      const {ref,type,style,t,v,f} = cell;
       cell = null;
       let value = v;
       if (type === 's' && v) value = shared[Number(v)] ?? '';
@@ -285,7 +317,9 @@ function worksheet(xml,out,shared) {
       if (!value && f) value = '[未计算公式] =' + f;
       if (!value) return;
       const sep = first ? (out.text ? '\n':'') : '\t';
-      out.add(sep + (ref ? ref + '=' : '') + value);
+      const prefix=sep+(ref?ref+'=':'');
+      out.add(prefix+value);
+      if(shown&&!shown.truncated)shown.add(prefix+(!type||type==='n'?annotate(value,style,mac):value));
       first = false;
     }
   });
@@ -295,12 +329,13 @@ async function extract({file,format,limit,bytes,imageOCR}) {
   const data = bytes ? Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength) : await readSelected(file);
   const size = data.length;
   const out = new Output(limit);
+  let encoding;
   if (imageOCR) await scanImage(data,out,invalid);
   else if (format === 'pdf') await pdf(data,out);
   else if (OFFICE.includes(format)) await office(data,format,out);
-  else out.add(utf8(data));
+  else encoding=plain(data,format,out);
   if (!out.text.trim()) invalid('附件中未提取到可读文字，请检查材料内容。');
-  return {name:path.basename(file), format, size, text:out.text, truncated:out.truncated,
+  return {name:path.basename(file), format, size, text:out.text, truncated:out.truncated,...encoding,
     ...(out.ocrPages?{ocr:true,ocrPages:out.ocrPages}:{})};
 }
 

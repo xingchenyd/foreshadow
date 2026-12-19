@@ -61,7 +61,7 @@ async function build() {
     }
     packages.push('node_modules/@napi-rs/canvas-'+(mac?'darwin-'+arch:'win32-x64-msvc'));
     fs.cpSync(path.join(__dirname,'node_modules','pdfjs-dist','cmaps'),path.join(agents,'cmaps'),{recursive:true});
-    for (const file of ['prepare-worker.cjs','context-policy.cjs','evidence.cjs','materials.cjs','exports.cjs','exports','THIRD-PARTY-NOTICES.txt',...packages.filter(p=>!p.includes('tesseract'))]) {
+    for (const file of ['prepare-worker.cjs','context-policy.cjs','evidence.cjs','materials.cjs','workbook-values.cjs','exports.cjs','exports','THIRD-PARTY-NOTICES.txt',...packages.filter(p=>!p.includes('tesseract'))]) {
       fs.cpSync(path.join(__dirname,file),path.join(agents,file),{recursive:true});
     }
     const {scripts,devDependencies,...production} = manifest;

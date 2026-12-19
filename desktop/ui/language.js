@@ -4,6 +4,7 @@
 // User messages, paths, model replies and file contents never go through it.
 const language = (() => {
   const dictionary = {
+    "请提供 UTF-8 文本，或选择支持的文档格式。":"Please use UTF-8 text or a supported document format.",
     "工作目录已更换，请重新选择项目。":"The workspace has changed. Select the project again.",
     "请重新连接原 API 地址、协议和模型。":"Reconnect the original API endpoint, protocol and model.",
     "对话、工作区或可用模型已变化，请重新选择分支。":"The conversation, workspace or available models changed. Reopen this branch.",

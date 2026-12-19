@@ -182,3 +182,61 @@ test('rejects missing, empty, unsupported, non-UTF8, malformed and oversized mat
   await assert.rejects(parse('expanded.docx',expanded),/解压/);
   assert.equal((await parse('next.md','next')).text,'next');
 });
+
+test('Excel numeric formats retain stored values and distinguish dates, times, durations, text and percentages',async t=>{
+  const parse=await fixture(t);
+  const workbook=mac=>office({
+    'xl/workbook.xml':'<workbook><workbookPr date1904="'+Number(mac)+'"/><sheets><sheet name="Date" r:id="s"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels':'<Relationships><Relationship Id="s" Target="worksheets/sheet1.xml"/></Relationships>',
+    'xl/styles.xml':'<styleSheet><numFmts><numFmt numFmtId="172" formatCode="yyyy年m月d日"/></numFmts>'+
+      '<cellStyleXfs><xf numFmtId="22"/></cellStyleXfs><cellXfs><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="20"/>'+
+      '<xf numFmtId="46"/><xf numFmtId="10"/><xf numFmtId="172"/></cellXfs></styleSheet>',
+    'xl/worksheets/sheet1.xml':'<worksheet><sheetData><row><c r="A1" s="1"><v>1</v></c><c r="B1" s="1"><v>60</v></c>'+
+      '<c r="C1" s="5"><v>61</v></c><c r="D1" s="2"><v>0.25</v></c><c r="E1" s="3"><v>1.5</v></c></row>'+
+      '<row><c r="A2" s="4"><f>29/100</f><v>0.29</v></c><c r="B2" s="4"><v>1.25E-03</v></c>'+
+      '<c r="C2" s="4" t="inlineStr"><is><t>0.25</t></is></c><c r="D2"><v>20</v></c></row></sheetData></worksheet>'
+  });
+  const old=await parse('dates.xlsx',workbook(false));
+  assert.equal(old.text,'[工作表 Date]\nA1=1 [1900-01-01]\tB1=60\tC1=61 [1900-03-01]\tD1=0.25 [06:00:00]\tE1=1.5 [36:00:00]\n'+
+    'A2=0.29 [29%]\tB2=1.25E-03 [0.125%]\tC2=0.25\tD2=20');
+  const raw=old.text.replace(/ \[(?:[\d%:.\-]+)\]/g,'');
+  const tight=await parse('compact.xlsx',workbook(false),{maxChars:raw.length});
+  assert.equal(tight.text,raw);
+  assert(!tight.truncated);
+  const mac=await parse('mac.xlsx',workbook(true));
+  assert(mac.text.includes('A1=1 [1904-01-02]\tB1=60 [1904-03-01]\tC1=61 [1904-03-02]'));
+});
+
+test('ignore ambiguous conditional styles and quoted or escaped literals',()=>{
+  const {annotate,customKind}=require('../workbook-values.cjs');
+  assert.equal(customKind('0 "days"'),undefined);
+  assert.equal(customKind('0\\%'),undefined);
+  assert.equal(customKind('[>=2]0;mm-dd-yy'),undefined);
+  assert.equal(customKind('[h]:mm;@'),'duration');
+  assert.equal(customKind('[$-409]dd\\-mmm\\-yy;@'),'date');
+  assert.equal(customKind('yyyy年m月d日 h:mm AM/PM'),'datetime');
+  assert.equal(annotate('45292.5','datetime'),'45292.5 [2024-01-01 12:00:00]');
+  assert.equal(annotate('-.29','percent'),'-.29 [-29%]');
+  assert.equal(annotate('60','date'),'60');
+  assert.equal(annotate('0','date',true),'0 [1904-01-01]');
+  assert.equal(annotate('5000000','date'),'5000000');
+});
+
+test('read BOM-marked Windows exports and flag uncertain Chinese text, never guess source file encodings',async()=>{
+  const body='标题\t日期\r\n春天 🌵\t一月';
+  for(const little of [true,false]){
+    const bytes=Buffer.from('\ufeff'+body,'utf16le');
+    const file=await extractMaterialBytes('data.tsv',little?bytes:bytes.swap16());
+    assert.equal(file.encoding,little?'UTF-16LE':'UTF-16BE');
+    assert.equal(file.text,body.replace('\r\n','\n'));
+    assert(!file.estimatedEncoding);
+  }
+  const gb=Buffer.from('d6d0cec42c31320d0a','hex');
+  const file=await extractMaterialBytes('data.csv',gb);
+  assert.equal(file.text,'中文,12\n');
+  assert.equal(file.encoding,'GB18030');
+  assert.equal(file.estimatedEncoding,true);
+  await assert.rejects(extractMaterialBytes('data.js',gb),/UTF-8/);
+  await assert.rejects(extractMaterialBytes('bytes.tsv',Buffer.from([0xff,0xfe,0x10])),/UTF-8/);
+  await assert.rejects(extractMaterialBytes('data.csv',Buffer.concat([gb,Buffer.from([0,2])])),/UTF-8/);
+});

@@ -40,6 +40,7 @@ function createTaskTools({$,el,icon,bridge,panels,warn,errorText,prompt,draftKey
     heading.textContent=item.name; close.ariaLabel=tr('关闭','Close');
     const note=el('p','material-size',item.image?tr('选择支持图片的 Codex 模型后发送','Send with a vision-capable Codex model'):
       item.text.length.toLocaleString()+' '+tr('字符','characters')+(item.truncated?tr(' · 内容已截断',' · Truncated'):''));
+    if(item.encoding)note.textContent+=' · '+item.encoding+(item.estimatedEncoding?tr('（推测），请核对文字',' (estimated), check the text'):'');
     if(item.ocr)note.textContent+=tr(' · OCR 识别结果，请核对原件',' · Verify OCR against the source');
     const source=el(item.image?'img':'pre');
     if(item.image){source.src=item.image;source.alt=item.name;}
@@ -72,6 +73,7 @@ function createTaskTools({$,el,icon,bridge,panels,warn,errorText,prompt,draftKey
         convert.title=tr('在本机识别文字，替换图片','Replace the image with text using local OCR');
         chip.append(convert);
       } else if(f.ocr)chip.append(el('small','ocr-button','OCR'));
+      else if(f.estimatedEncoding)chip.append(el('small','ocr-button',f.encoding+'?'));
       if(!f.image){
         const held=pins.has(f);
         const pin=button(held?tr('已保留','Pinned'):tr('保留','Pin'),()=>{
@@ -108,6 +110,7 @@ function createTaskTools({$,el,icon,bridge,panels,warn,errorText,prompt,draftKey
           const parsed=await bridge.parseMaterial({name:f.name,bytes:new Uint8Array(await f.arrayBuffer())});
           if(parsed.image && draft.files.filter(x=>x.image).length>=3)throw new Error(tr('最多 3 张图片','Up to three images'));
           draft.files.push(parsed);
+          if(parsed.estimatedEncoding)errors.push(f.name+tr(' 暂按 GB18030 打开，发送前请点击文件名核对文字。',' was decoded as GB18030. Preview it before sending.'));
         }catch(e){errors.push(f.name+' · '+errorText(e));}
       }
     }finally{

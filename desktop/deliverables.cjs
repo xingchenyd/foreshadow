@@ -31,6 +31,7 @@ async function parseFile({name,bytes,ocr=false}) {
   try {
     const result = await extractMaterialBytes(title,data,{maxChars,ocr});
     return {name:title,text:result.text,truncated:result.truncated,size:data.length,
+      ...(result.encoding?{encoding:result.encoding,estimatedEncoding:!!result.estimatedEncoding}:{}),
       ...(result.ocr?{ocr:true,ocrPages:result.ocrPages}:{})};
   } finally {
     parsing--;
