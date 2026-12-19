@@ -61,7 +61,7 @@ export class ForeshadowRuntime {
   constructor(options: ForeshadowRuntimeOptions) {
     this.pathGuard = new PathGuard(options.workspaceRoot);
     this.workspaceRoot = this.pathGuard.rootAbs;
-    this.trie = new WorkspaceTrie(this.workspaceRoot, { indexOnStart: options.indexOnStart });
+    this.trie = new WorkspaceTrie(this.pathGuard, { indexOnStart: options.indexOnStart });
     this.markov = new MarkovPredictor();
     this.lattice = new SwanContainmentLattice(
       this.pathGuard,

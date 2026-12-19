@@ -341,35 +341,41 @@ async function forEachBounded<T>(
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
 }
 
+// Traverse one level at a time. Parallelism is bounded across the whole
+// level, including on deep trees, with no persistent directory snapshot.
+// Both consumers sort by path, independent of completion order.
+async function walkTree(
+  root: string, maxDepth: number,
+  visit: (name: string, relativePath: string, directory: boolean, depth: number) => void
+): Promise<void> {
+  let level = [''];
+  for (let depth = 1; depth <= maxDepth && level.length; depth++) {
+    const children: string[] = [];
+    await forEachBounded(level, 8, async relative => {
+      const entries = await fs.promises.readdir(relative ? path.join(root, relative) : root, { withFileTypes: true });
+      for (const entry of entries) {
+        if (excludedFromScan(entry.name) || entry.isSymbolicLink()) continue;
+        const directory = entry.isDirectory();
+        if (!directory && !entry.isFile()) continue;
+        const next = relative ? relative + '/' + entry.name : entry.name;
+        visit(entry.name, next, directory, depth);
+        if (directory && depth < maxDepth) children.push(next);
+      }
+    });
+    level = children;
+  }
+}
+
 export async function executeDirectListDir(
   op: NormalizedListDirOp
 ): Promise<ListDirResult> {
   const entries: DirEntryInfo[] = [];
-
-  async function walk(currentAbs: string, currentRel: string, depth: number): Promise<void> {
-    if (depth > op.maxDepth) return;
-    const dirents = await fs.promises.readdir(currentAbs, { withFileTypes: true });
-
-    const files = dirents.filter(d => d.isFile() && !excludedFromScan(d.name));
-    await forEachBounded(files, 16, async d => {
-      const st = await fs.promises.stat(path.join(currentAbs, d.name));
-      entries.push({
-        name: d.name,
-        relativePath: currentRel === '' ? d.name : currentRel + '/' + d.name,
-        type: 'file',
-        size: st.size,
-        depth,
-      });
-    });
-    for (const d of dirents) {
-      if (!d.isDirectory() || excludedFromScan(d.name)) continue;
-      const relativePath = currentRel === '' ? d.name : currentRel + '/' + d.name;
-      entries.push({ name: d.name, relativePath, type: 'directory', size: 0, depth });
-      if (depth < op.maxDepth) await walk(path.join(currentAbs, d.name), relativePath, depth + 1);
-    }
-  }
-
-  await walk(op.absDir, '', 1);
+  await walkTree(op.absDir, op.maxDepth, (name, relativePath, directory, depth) => {
+    entries.push({ name, relativePath, type: directory ? 'directory' : 'file', size: 0, depth });
+  });
+  await forEachBounded(entries, 16, async entry => {
+    if (entry.type === 'file') entry.size = (await fs.promises.stat(path.join(op.absDir, entry.relativePath))).size;
+  });
   entries.sort((a, b) =>
     a.relativePath < b.relativePath ? -1 : a.relativePath > b.relativePath ? 1 : 0
   );
@@ -560,24 +566,17 @@ export async function executeGrepPass(
   const candidateFiles: Array<{ canonicalRel: string; absPath: string }> = [];
   const globMatcher = compileGlobMatcher(op.includeGlob);
 
-  async function collectFiles(dirAbs: string): Promise<void> {
-    const dirents = await fs.promises.readdir(dirAbs, { withFileTypes: true });
-    for (const d of dirents) {
-      if (excludedFromScan(d.name) || d.isSymbolicLink()) continue;
-      const fullAbs = path.join(dirAbs, d.name);
-      if (d.isDirectory()) {
-        await collectFiles(fullAbs);
-      } else if (d.isFile()) {
-        const rel = path.relative(pathGuard.rootAbs, fullAbs).split(path.sep).join('/');
-        if (!globMatcher || globMatcher(rel)) candidateFiles.push({ canonicalRel: rel, absPath: fullAbs });
-      }
-    }
-  }
-
   if ((await fs.promises.stat(op.absDir)).isFile()) {
     const rel = pathGuard.resolve(op.absDir).canonicalRel;
     if (!globMatcher || globMatcher(rel)) candidateFiles.push({ canonicalRel: rel, absPath: op.absDir });
-  } else await collectFiles(op.absDir);
+  } else {
+    await walkTree(op.absDir, Infinity, (_, relative, directory) => {
+      if (directory) return;
+      const absPath = path.join(op.absDir, relative);
+      const canonicalRel = path.relative(pathGuard.rootAbs, absPath).split(path.sep).join('/');
+      if (!globMatcher || globMatcher(canonicalRel)) candidateFiles.push({ canonicalRel, absPath });
+    });
+  }
   candidateFiles.sort((a, b) =>
     a.canonicalRel < b.canonicalRel ? -1 : a.canonicalRel > b.canonicalRel ? 1 : 0
   );
@@ -585,7 +584,10 @@ export async function executeGrepPass(
   // Each worker visits a monotonically increasing subsequence of sorted files.
   // Its (K+1)-th match cannot possibly belong in the global first K. Count it
   // without retaining its line or allocating records for the rest of the file.
-  const slots = Math.min(8, candidateFiles.length);
+  // Retain the smaller lane count for large result sets and excerpts,
+  // where per-worker match buffers dominate the memory budget.
+  const limit = ops.some(q => q.maxResults > 100 || q.contextLines) ? 8 : 16;
+  const slots = Math.min(limit, candidateFiles.length);
   const queries = ops.map(q => ({
     context: q.contextLines ? new SearchContext(q.contextLines) : undefined,
     q, literal: q.caseSensitive ? q.pattern : q.pattern.toLowerCase(),

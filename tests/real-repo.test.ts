@@ -246,3 +246,45 @@ it('separates patterns by glob, directories and scan generation, isolating a fai
     assert((await after).generation > generation);
   });
 });
+
+it('bounds directory and file work across siblings and preserves depth, truncation and scan order', async t => {
+  await withScans(async (guard, file) => {
+    const root = path.dirname(file);
+    const names = Array.from({ length: 25 }, (_, i) => 'part' + String(i).padStart(2, '0'));
+    for (const name of names) {
+      await fs.mkdir(path.join(root, name, 'inner'), { recursive: true });
+      await fs.writeFile(path.join(root, name, 'inner', 'match.txt'), name + ' needle\n');
+    }
+    const readdir = disk.readdir.bind(disk);
+    let reading = 0, peakRead = 0;
+    t.mock.method(disk, 'readdir', async (...args: Parameters<typeof readdir>) => {
+      peakRead = Math.max(peakRead, ++reading);
+      try {
+        if (String(args[0]).endsWith('part00')) await wait(10);
+        return await readdir(...args);
+      } finally { reading--; }
+    });
+    const stat = disk.stat.bind(disk);
+    let pending = 0, peakStat = 0;
+    t.mock.method(disk, 'stat', async (...args: Parameters<typeof stat>) => {
+      peakStat = Math.max(peakStat, ++pending);
+      try { return await stat(...args); } finally { pending--; }
+    });
+    const lattice = new SwanContainmentLattice(guard);
+    lattice.disableCompletedScanCache();
+    const shallow = await lattice.resolveListDir({ ...listing, maxDepth: 2 });
+    assert.equal(shallow.result.entries.length, 1 + 2 * names.length);
+    assert.equal(shallow.result.entries.at(-1)?.relativePath, 'part24/inner');
+    const deep = await lattice.resolveListDir({ ...listing, maxDepth: 3 });
+    assert.deepEqual(deep.result.entries.filter(d => d.depth === 3), names.map(name => ({
+      name: 'match.txt', type: 'file', size: 14, relativePath: name + '/inner/match.txt', depth: 3,
+    })));
+    const grep = await lattice.resolveGrepSearch({ ...needle, maxResults: 8 });
+    assert.equal(grep.result.totalMatches, 27);
+    assert.equal(grep.result.isTruncated, true);
+    assert.deepEqual(grep.result.matches.map(m => m.file),
+      ['sub/a.txt', 'sub/a.txt', ...names.slice(0, 6).map(n => 'sub/' + n + '/inner/match.txt')]);
+    assert(peakRead > 1 && peakRead <= 8);
+    assert(peakStat > 1 && peakStat <= 16);
+  });
+});
