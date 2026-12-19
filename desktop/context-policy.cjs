@@ -9,17 +9,26 @@ function stem(w) {
   return w;
 }
 // Overlapping Han bigrams keep quoted passages searchable without a tokenizer.
-function visitTokens(s,visit){
+function* tokenBatches(s,visit,quantum){
+  let left=quantum;
   const pattern=/([\p{Script=Han}]+)|[[\p{L}\p{N}]--\p{Script=Han}]+/gv;
   let m;
   while((m=pattern.exec(s))){
-    if(!m[1]){if(visit(m.index,m[0])===false)return;continue;}
+    if(!m[1]){
+      if(visit(m.index,m[0])===false)return;
+      if(--left===0){left=quantum;yield;}
+      continue;
+    }
     let pos=m.index, prev='';
     for(const ch of m[0]){
       if(prev&&visit(pos-prev.length,prev+ch)===false)return;
       pos+=ch.length;prev=ch;
+      if(--left===0){left=quantum;yield;}
     }
   }
+}
+function visitTokens(s,visit){
+  tokenBatches(s,visit,Infinity).next();
 }
 function terms(s) {
   const keys = new Map();
@@ -39,15 +48,18 @@ function bucket(key) {
   for(let i=0;i<key.length;i++)h=Math.imul(h^key.charCodeAt(i),16777619);
   return h>>>0;
 }
-function buildIndex(context){
+// The ordinary and incremental paths share one cursor. A pause inside a
+// run of Han characters keeps the preceding character and original offset.
+function* startIndex(context,quantum=2048){
   const offsets=[],lengths=[],next=[],heads=new Uint32Array(65536);
-  visitTokens(context,(pos,word)=>{
+  yield* tokenBatches(context,(pos,word)=>{
     const slot=bucket(stem(word))&65535;
     next.push(heads[slot]);heads[slot]=offsets.length+1;
     offsets.push(pos);lengths.push(word.length);
-  });
+  },quantum);
   return {offsets:Uint32Array.from(offsets),lengths:Uint32Array.from(lengths),next:Uint32Array.from(next),heads};
 }
+function buildIndex(context){return startIndex(context,Infinity).next().value;}
 function ranked(context,input,options,limit,index) {
   const stride=66;
   const question = terms(input), choices = options.map(terms);
@@ -209,4 +221,4 @@ function credits(usage){
   if(![input,cached,output].every(n=>Number.isSafeInteger(n)&&n>=0)||input<cached)return null;
   return ((input-cached)*200+cached*10+output*1000)/1e6;
 }
-module.exports={buildIndex,selectEvidence,policyFor,needsCoverage,credits,estimate};
+module.exports={startIndex,buildIndex,selectEvidence,policyFor,needsCoverage,credits,estimate};

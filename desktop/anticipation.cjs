@@ -2,8 +2,8 @@
 const {previewFile}=require('./project.cjs');
 const {forecast}=require('./path-forecast.cjs');
 const {analyze}=require('./evidence.cjs');
-const {buildIndex,selectEvidence,needsCoverage,estimate}=require('./context-policy.cjs');
-const {signature,prose}=require('./preparation.cjs');
+const {startIndex,selectEvidence,needsCoverage,estimate}=require('./context-policy.cjs');
+const {signature,prose,finishIndex}=require('./preparation.cjs');
 const {planSource,admission,feedback,editSource}=require('./utility.cjs');
 
 // Only an explicit reference in the current user's prompt may widen the
@@ -42,15 +42,17 @@ function sourceTool(name){
 // Two bounded postings arrays per active session. Weak ownership prevents
 // a closed conversation keeping them alive or a concurrent task replacing them.
 const indexCache=new WeakMap();
-async function indexedPassages(owner,key,source,trace,draft){
+async function indexedPassages(owner,key,source,trace,draft,signal){
   if(!key||source.text.length<32000)return selectEvidence(source);
   let cache=indexCache.get(owner);
   if(!cache)indexCache.set(owner,cache=new Map());
   let index=cache.get(key);
   if(!index){
-    const warm=await draft?.take(source,source.query,'index');
+    const warm=await draft?.take(source,source.query,'index',undefined,signal);
     if(warm)(trace.prepared??=[]).push(warm.metrics);
-    index=warm?.value||buildIndex(source.text);
+    signal.throwIfAborted();
+    index=warm?.value||await finishIndex(startIndex(source.text),()=>signal.aborted);
+    signal.throwIfAborted();
   }else trace.indexReuse=(trace.indexReuse||0)+1;
   cache.delete(key);
   cache.set(key,index);
@@ -184,7 +186,7 @@ class Planner {
         }else if(plan.mode==='full'&&(simple||repair)){
           result={kind:repair?'code':'document',checks:[],facts:[],excerpts:[{offset:0,text:item.text}]};
         }else if(simple&&plan.mode==='ranked'&&item.text.length>4500){
-          const ranked=await indexedPassages(this.seen,key,{name:item.name,text:item.text,query:userQuery,budget:plan.limit},t,this.inputs.preparation);
+          const ranked=await indexedPassages(this.seen,key,{name:item.name,text:item.text,query:userQuery,budget:plan.limit},t,this.inputs.preparation,this.signal);
           this.signal.throwIfAborted();
           plan.match=ranked.reason;
           if(ranked.reason==='opening'&&item.id&&item.text.length>=32000){fallback('ambiguous');return;}

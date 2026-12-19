@@ -37,7 +37,7 @@ test('background index and table analysis preserve exact visible data and report
     assert.equal(warm.trace.prepared[0].kind,kind);
     assert.equal(warm.trace.prepared[0].early,true);
     assert.equal(warm.trace.hits,0);
-    assert(warm.trace.prepared[0].workerMs>=0);
+    assert(warm.trace.prepared[0].buildMs>=0);
     assert.doesNotMatch(JSON.stringify(warm.trace),/August|East,32|West,21/);
   }
 });
@@ -55,7 +55,7 @@ test('draft changes invalidate computed values, prose postings can serve a chang
 });
 test('worker failure, cancellation and expired drafts degrade to a normal response',async()=>{
   const failed=new Preparation({spawn:()=>{throw Error('unavailable');}});
-  failed.stage([doc],q);
+  failed.stage([table],q);
   assert(failed.closed);
   const early=new Preparation();
   early.stage([doc],q);early.claim();
@@ -123,4 +123,38 @@ test('small, marginal or ungrounded excerpts cannot silently displace a better p
   const opts={item:{id:'M1',text:short.text},query:q,budget:16000,previewBudget:12000,kind:'document',provider:'agy'};
   assert.equal(planSource({...opts,previous:state}).mode,'full');
   assert.equal(planSource({...opts,previous:{full:true,age:0}}).mode,'reuse');
+});
+
+test('continue from a partial text index and retain Han bigrams across batch boundaries',async()=>{
+  const {buildIndex}=require('../context-policy.cjs');
+  const item={name:'笔记.txt',text:('蓝色海岸'+String.fromCodePoint(131033)+'河水').repeat(22000)};
+  const draft=new Preparation({spawn:()=>assert.fail('a prose draft needs no worker')});
+  draft.stage([item],q);
+  await new Promise(resolve=>setImmediate(resolve));
+  const [job]=draft.jobs.values();
+  assert(!job.ready&&job.ms>0);
+  draft.claim();
+  const taken=await draft.take(item,q,'index');
+  assert(!taken.metrics.early);
+  assert.deepEqual(taken.value,buildIndex(item.text));
+  assert.equal(await draft.take(item,q,'index'),undefined);
+  draft.close();
+});
+test('drop obsolete partial indexes and reclaim all pending promises on close',async()=>{
+  const draft=new Preparation();
+  draft.stage([doc,table],q);
+  const promises=[...draft.jobs.values()].map(j=>j.promise);
+  draft.stage([{...doc,text:doc.text+'changed'}],q);
+  assert.deepEqual(await Promise.all(promises),[null,null]);
+  const [job]=draft.jobs.values();
+  draft.close();
+  assert.equal(await job.promise,null);
+});
+test('foreground indexing yields to a cancelled or cleared turn',async()=>{
+  const {finishIndex}=require('../preparation.cjs');
+  const {startIndex}=require('../context-policy.cjs');
+  let cancel=false;
+  setImmediate(()=>{cancel=true;});
+  const index=await finishIndex(startIndex('多语言资料'.repeat(72000)),()=>cancel);
+  assert.equal(index,undefined);
 });

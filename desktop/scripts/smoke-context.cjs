@@ -52,7 +52,7 @@ async function run(){
   await $('#attachmentPicker').setInputFiles([{name:'纪要.txt',mimeType:'text/plain',
     buffer:Buffer.from('本周例会分组记录，流程汇总及其它讨论事项。\n'.repeat(8200)+'\n星河小组约定的实际交付日期为十月二日。\n'+'随附记录。'.repeat(260))}]);
   await $('.retain-material').click();
-  // Allow the local worker to finish, as when the user edits their draft.
+  // Allow the local index to finish, as when the user edits their draft.
   // The first send also creates a project. Verify an actual early result.
   await page.waitForTimeout(1400);
   await $('#send').click();
@@ -104,7 +104,7 @@ async function run(){
   await $('.fork-parent').click();
   await page.waitForFunction(()=>document.querySelectorAll('.message.assistant').length===3);
   assert.deepEqual(errors,[]);
-  console.log('Context UI passed: 4 turns, worker, visible fork, bounded selection, rate, opt-in pin and release, no stored excerpt.');
+  console.log('Context UI passed: 4 turns, early index, visible fork, bounded selection, rate, opt-in pin and release, no stored excerpt.');
 }
 run().catch(err=>{console.error(err);process.exitCode=1;}).finally(async()=>{
   if(app)await app.close().catch(()=>{});
