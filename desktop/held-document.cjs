@@ -58,7 +58,12 @@ function nextSections({text,query,prior}){
 }
 
 function heldDocument({item,query,previous,ratio,provider,budget}){
-  if(provider!=='codex'||!(Number.isFinite(ratio)&&ratio>=0&&ratio<=.1)||!item.id||item.truncated||budget<LIMIT||
+  // A configured high cache weight rules out carrying the file forward.
+  // Google exposes no comparable price. Its route is tested separately
+  // on elapsed time, quality and reported total tokens.
+  const eligible=provider==='agy'&&ratio===undefined||
+    (provider==='codex'||provider==='agy')&&Number.isFinite(ratio)&&ratio>=0&&ratio<=.1;
+  if(!eligible||!item.id||item.truncated||budget<LIMIT||
     item.text.length<=12000||item.text.length>LIMIT*3||previous?.reread)return;
   return nextSections({text:item.text,query,prior:previous?.receipt});
 }

@@ -9,7 +9,7 @@ const extra=require('./quality-additional.json').articles;
 const additional=extra.map(a=>a.id);
 assert(!additional.some(id=>lines.includes(id)));
 const armsFor=id=>additional.includes(id)?['off','on']:['off','rank','on'];
-const providers=['codex'];
+const providers=['codex','agy'];
 let data;
 function pair(id){
   const i=(additional.includes(id)?additional:lines).indexOf(id);

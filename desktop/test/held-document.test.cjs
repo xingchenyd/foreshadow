@@ -60,10 +60,11 @@ test('reuse never borrows from an unpublished, failed, replaced, unpinned or unt
   assert.equal((await run(seen,{query:'Translate the full text'})).policy.mode,'coverage');
   assert.equal(seen.size,0);
 });
-test('only selected native, uncut, modest-length prose and a known cheap cache are eligible',()=>{
+test('pinned prose needs a compatible thread, unchanged source and no expensive cache override',()=>{
   const cfg={item:{...item,id:'M1'},ratio:.05,budget:16000,provider:'codex',query:'Cite a claim.'};
   assert(heldDocument(cfg));
-  for(const override of [{provider:'api'},{provider:'agy'},{ratio:null},{ratio:1},{budget:8000},
+  assert(heldDocument({...cfg,provider:'agy',ratio:undefined}));
+  for(const override of [{provider:'api'},{provider:'agy',ratio:.5},{ratio:null},{ratio:1},{budget:8000},
     {previous:{reread:true}},{item},{item:{...cfg.item,truncated:true}},{item:{...cfg.item,text:text.repeat(2)}}]){
     assert.equal(heldDocument({...cfg,...override}),undefined);
   }
