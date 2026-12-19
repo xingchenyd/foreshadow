@@ -41,6 +41,8 @@ const language = (() => {
     "按需恢复字符":"Recalled characters",
     "临时材料与指令字符":"Temporary input characters",
     "推理强度":"Reasoning effort",
+    "推理":"Effort",
+    "切换模型并创建分支":"Switch model in a new branch",
     "已记录模型回复步骤":"Reported response steps",
     "思考 Token":"Thinking tokens",
     "服务报告总 Token":"Provider-reported total tokens",

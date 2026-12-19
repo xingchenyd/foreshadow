@@ -60,7 +60,10 @@ async function run(){
   await page.keyboard.press('Escape');
   await $('#prompt').fill('统计两个场地的到场率');
   await $('#send').click();
+  // Export completion and the asynchronous Markdown render can arrive in
+  // either order. Require both the artifact and the exact rendered rows.
   await $('.message.artifact').waitFor();
+  await $('.chat-table tr').nth(2).waitFor();
   assert.equal(await $('.chat-table tr').count(),3);
   assert.equal(calls.length,2);
   assert(!JSON.stringify(calls[0]).includes('西区预约'));

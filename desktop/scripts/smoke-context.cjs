@@ -108,7 +108,8 @@ async function run(){
   assert(!fs.readFileSync(path.join(profile,'history.json'),'utf8').includes('十月二日'));
   // Fork one answer, review its visible text and start a separate
   // thread. Verify nothing is sent at creation, including the attachment.
-  await $('.fork-answer').last().click();
+  await page.waitForFunction(async()=>!(await window.foreshadow.getState()).busy);
+  await $('#switchModel').click();
   await $('.fork-search input').fill('HX-772');
   await $('.fork-search input').press('Enter');
   await $('.fork-search button').last().waitFor();

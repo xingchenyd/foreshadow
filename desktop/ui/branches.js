@@ -198,5 +198,5 @@ function createBranches({el,icon,bridge,warn,errorText,focusPrompt,openTask}) {
       button.disabled=!!state.resolving;
     }
   }
-  return {decorate,reference,sync};
+  return {decorate,reference,sync,show};
 }

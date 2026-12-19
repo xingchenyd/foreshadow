@@ -11,6 +11,7 @@
   });
   const prompt = $('prompt');
   const model = $('model');
+  const selectedEfforts = new Map();
   const mode = $('mode');
   const prefetch = $('prefetch');
   const stream = $('stream');
@@ -462,11 +463,18 @@
     const allowed=choice.provider==='codex'?state.connection.models.find(m=>m.id===choice.model)?.efforts||[]:[];
     const effort=$('effort'),names={xhigh:t('极高'),high:t('高'),medium:t('中'),low:t('低')};
     const levels=[new Option(t('模型默认'),''),...allowed.map(k=>new Option(names[k]&&names[k].toLowerCase()!==k?names[k]+' · '+k:k,k))];
-    if(levels.length!==effort.length||levels.some((o,i)=>o.text!==effort[i].text||o.value!==effort[i].value))effort.replaceChildren(...levels);
-    effort.value=choice.effort||'';
+    const inline=$('quickEffort');
+    if(levels.length!==effort.length||levels.some((o,i)=>o.text!==effort[i].text||o.value!==effort[i].value)){
+      effort.replaceChildren(...levels);
+      inline.replaceChildren(...levels.map(o=>new Option(o.text,o.value)));
+    }
+    inline.value=effort.value=choice.effort||'';
+    $('levelChoice').hidden=!allowed.length||!!active;
+    $('levelText').textContent=choice.effort?names[choice.effort]||choice.effort:t('推理');
+    $('levelChoice').title=t('推理强度')+' · '+(inline.selectedOptions[0]?.text||t('模型默认'));
     $('effortRow').hidden=!allowed.length;
     $('effortHelp').hidden=!!allowed.length||choice.provider!=='codex';
-    $('modelPicker').title = $('modelText').textContent = model.selectedOptions[0].text+(choice.provider==='codex'&&choice.effort?' · '+(names[choice.effort]||choice.effort):'');
+    $('modelPicker').title = $('modelText').textContent = model.selectedOptions[0].text+(active&&choice.provider==='codex'&&choice.effort?' · '+(names[choice.effort]||choice.effort):'');
     mode.value = choice.provider === 'local' ? 'read-only' : choice.mode;
     $('modeText').textContent = mode.selectedOptions[0].text;
     $('modePicker').classList.toggle('write', mode.value === 'workspace-write');
@@ -494,7 +502,7 @@
     $('resumeNotice').hidden = active?.status !== 'draft' || !!active?.branchOf;
     $('reconnect').disabled = disabled || !!state.connection.checking;
     $('connectGoogle').disabled=disabled||!!state.google?.checking||!!(active?.provider==='agy'&&state.canContinue&&state.google?.ready);
-    $('effort').disabled=fixed;
+    $('quickEffort').disabled=$('effort').disabled=fixed;
     for (const button of document.querySelectorAll('#history button')) button.disabled = navigating;
     for (const input of $('apiForm').elements) if (!input.hasAttribute('data-close')) input.disabled = fixed;
     $('clearApi').disabled = fixed;
@@ -519,6 +527,13 @@
     harness.sync(state,choice);
     anticipation.sync(state,choice);
     branches.sync(state,disabled);
+    const change=$('switchModel');
+    change.hidden=!active||local||active.status==='draft'||!state.messages.some(m=>m.role==='assistant'&&m.text);
+    change.disabled=disabled;
+    if(!change.hidden){
+      change.title=t('切换模型并创建分支');
+      change.setAttribute('aria-label',$('modelText').textContent+' · '+change.title);
+    }
     followUps.sync(state,active,pending||stopping||state.resolving);
     quick.sync(state);
     trail.sync(state);
@@ -747,7 +762,16 @@
   $('connections').onclick = () => openSettings();
   $('reconnect').onclick = () => invoke(() => bridge.reconnect());
   $('connectGoogle').onclick=()=>invoke(()=>bridge.connectGoogle());
-  $('effort').onchange=()=>{if(!active){settings.effort=$('effort').value;renderModels(settings);}};
+  $('switchModel').onclick=()=>{
+    const index=state.messages.findLastIndex(m=>m.role==='assistant'&&m.text);
+    if(active&&index>=0)branches.show(active.id,index);
+  };
+  $('effort').onchange=$('quickEffort').onchange=event=>{
+    if(active||settings.provider!=='codex')return;
+    settings.effort=event.target.value;
+    selectedEfforts.set(settings.model,settings.effort);
+    renderModels(settings);
+  };
   $('clearApi').onclick = () => invoke(() => bridge.clearApi(), () => $('apiForm').reset());
   $('settings').addEventListener('close', () => $('apiForm').reset());
   $('apiForm').onsubmit = event => {
@@ -788,6 +812,8 @@
       ...settings, provider, mode: 'read-only',
       effort:'',model: provider === 'codex' ? value.slice(6) : provider==='agy'?value.slice(4):provider === 'api' ? state.api.model : ''
     };
+    const prior=provider==='codex'&&selectedEfforts.get(settings.model);
+    if(prior&&state.connection.models.find(m=>m.id===settings.model)?.efforts?.includes(prior))settings.effort=prior;
     if (provider === 'local') {
       if (prompt.value) drafts.set(draftKey(state), prompt.value);
       prompt.value = '';

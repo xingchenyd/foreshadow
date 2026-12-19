@@ -65,7 +65,7 @@ button, .picker, .icon-button { border-radius: var(--tile); }
 #prompt, .code button, .composer-key, kbd { font-family: var(--ui); }
 kbd { font-size: 11.5px; font-weight: 500; line-height: 1.4; letter-spacing: .015em; white-space: nowrap; }
 button, input, summary, select, textarea { accent-color: var(--low); }
-:is(button, summary):focus-visible, .switch:has(:focus-visible), .picker:has(:focus-visible) {
+:is(button, summary):focus-visible, .switch:has(:focus-visible), label.picker:has(:focus-visible) {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -635,3 +635,35 @@ main:has(#welcome:not([hidden])) #completions { max-height: max(100px, 86dvh - 1
 #turnUsage td { font-family:var(--mono); }
 #turnUsage tfoot td { color:var(--blue); }
 #turnUsage #meterHelp { margin:0; padding:10px 14px 14px; font-size:12px; line-height:1.6; }
+
+/* An effort control lives inside the existing model pill. Once the thread
+   is bound to a provider the same area opens a reviewed branch instead. */
+#composer #modelPicker { padding: 0; gap: 0; align-items: stretch; }
+#modelPicker :is(.model-choice,#levelChoice) {
+  position: relative; display: inline-flex; min-width: 0; align-items: center;
+  padding-inline: 8px; gap: 5px; border-radius: inherit; cursor: pointer;
+  transition: background .17s var(--ease),color .17s var(--ease);
+}
+#modelPicker .model-choice { flex: 1; }
+#modelPicker #levelChoice {
+  flex: none; max-width: 90px; font-size: 12px; color: var(--blue);
+  background: var(--tint); border-radius: 0 var(--tile) var(--tile) 0;
+  box-shadow: inset 1px 0 var(--stroke);
+}
+#modelPicker:has(#levelChoice:not([hidden])) .model-choice { border-radius:var(--tile) 0 0 var(--tile); }
+#modelPicker label:has(select:enabled):is(:hover,:focus-within) { background:var(--haze); }
+#modelPicker label:has(:focus-visible) { outline:2px solid var(--blue); outline-offset:-2px; }
+#modelPicker:has(#switchModel:enabled:not([hidden])) { opacity:1; }
+#switchModel { position:absolute; inset:0; width:100%; height:100%; border-radius:inherit; }
+#switchModel:hover:enabled { background:var(--haze); box-shadow:inset 0 0 0 1px var(--edge); }
+#modelPicker .icon { flex:none; }
+#modelPicker .model-choice .icon:last-of-type { margin-left:auto; }
+#quickEffort::picker(select) { min-width:150px; max-height:min(54vh,360px); overflow:auto; }
+@container desk (min-width: 571px) and (max-width: 850px) {
+  #modelPicker :is(.model-choice,#levelChoice) { padding-inline:5px; gap:3px; }
+  #modelPicker:has(#levelChoice:not([hidden])) .icon { display:none; }
+  #modelPicker #levelChoice { font-size:11.5px; max-width:65px; }
+}
+@container desk (max-width: 570px) {
+  #modelPicker :is(.model-choice,#levelChoice) { padding-inline:6px; gap:4px; }
+}

@@ -29,7 +29,7 @@ button {
 }
 button:hover:enabled { background: var(--soft); }
 button:disabled, .picker:has(:disabled), .switch:has(:disabled) { cursor: default; opacity: .58; }
-button:focus-visible, .switch:has(:focus-visible), .picker:has(:focus-visible), summary:focus-visible {
+button:focus-visible, .switch:has(:focus-visible), label.picker:has(:focus-visible), summary:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 1px;
 }

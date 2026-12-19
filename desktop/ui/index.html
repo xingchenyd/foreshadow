@@ -213,10 +213,17 @@
           <button type="button" id="attach" class="composer-key" title="添加材料或图片" aria-label="添加材料或图片"><svg class="icon"><use href="#i-clip"/></svg></button>
           <button type="button" id="mention" class="composer-key" aria-label="引用文件" title="引用文件">@</button>
           <button type="button" id="slash" class="composer-key" aria-label="快捷指令" title="快捷指令">/</button>
-          <label class="picker" id="modelPicker">
-            <svg class="icon" aria-hidden="true"><use href="#i-model"/></svg><span class="ellipsis" id="modelText">Codex</span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>
-            <select id="model" aria-label="模型"></select>
-          </label>
+          <div class="picker" id="modelPicker">
+            <label class="model-choice">
+              <svg class="icon" aria-hidden="true"><use href="#i-model"/></svg><span class="ellipsis" id="modelText">Codex</span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>
+              <select id="model" aria-label="模型"></select>
+            </label>
+            <label id="levelChoice" hidden>
+              <span id="levelText" class="ellipsis"></span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>
+              <select id="quickEffort" aria-label="推理强度"></select>
+            </label>
+            <button type="button" id="switchModel" aria-haspopup="dialog" hidden></button>
+          </div>
           <label class="picker" id="modePicker">
             <svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><span id="modeText">只读</span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>
             <select id="mode" aria-label="项目权限">
