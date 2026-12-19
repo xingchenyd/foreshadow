@@ -128,3 +128,25 @@ test('even a single matched CJK phrase outranks unrelated structural headings',(
   const r=inspect('plan.md',filler+'确认运费为 218 元。\n'+filler,'运费',125);
   assert.match(r.body,/218/);
 });
+
+test('several named groupings share the same rows without changing identifiers into measurements',()=>{
+  const r=inspect('rows.csv','id,渠道,地区,成本\n01,网上,东,0.01\n02,网上,西,0.02\n03,商店,西,0.03','按渠道与地区分别合计成本');
+  assert.match(r.info,/"成本" by "地区".*"西" sum=0.05 /);
+  assert.match(r.info,/"成本" by "渠道".*"网上" sum=0.03 /);
+  assert.doesNotMatch(r.info,/"id"/);
+});
+test('totals across comparable periods respect density, units and complete source constraints',()=>{
+  const csv='Team,Monday Output,Tuesday Output\nEast,2.10,3.30\nEast,2,4\nWest,7,9';
+  const group='Total output by team';
+  const r=inspect('production.csv',csv,group);
+  assert.match(r.info,/Across .*sum=27\.4/);
+  assert.match(r.info,/same columns by "Team" "East" sum=11\.4 rows=2/);
+  assert.match(inspect('生产.csv','车间,周一产量,周二产量\n新,2,3\n旧,6,1','按车间汇总产量').info,/Across .*sum=12/);
+  for(const text of [csv.replace('Tuesday','Q2'),csv.replace('Tuesday','Monday'),
+     csv.replace('Tuesday Output','Tuesday Sales'),csv.replace('East,2,','East,,'),
+     csv.replaceAll('Output','Rate'),csv.replace('West','Total')]){
+    assert.doesNotMatch(inspect('x.csv',text,group).info,/Across/);
+  }
+  assert.doesNotMatch(inspect('x.csv',csv,group,1200,{truncated:true}).info,/Across/);
+  assert.doesNotMatch(inspect('x.csv',csv,'What is the difference?').info,/Across/);
+});

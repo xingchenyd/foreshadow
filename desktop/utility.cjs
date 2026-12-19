@@ -28,7 +28,7 @@ function planSource({item,query,budget,previewBudget,ratio,previous,provider,kin
     // than a succession of 3000-unit reads. Never expand an @ reference.
     const missing=Math.max(0,text.length-previewBudget);
     const pages=Math.ceil(missing/3000);
-    if(!item.truncated && text.length<=budget && (pages>=2||previous?.reread)){
+    if(!item.truncated && text.length<=budget && (pages>=1||previous?.reread)){
       p.mode='full';p.limit=text.length;p.reason='contiguous';return p;
     }
     p.mode='structured';

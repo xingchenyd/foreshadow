@@ -302,4 +302,9 @@ class Planner {
     delete this.inputs.pool.pages.observed;
   }
 }
-module.exports={Planner,references};
+function hasIndex(owner,item){
+  const cache=owner&&indexCache.get(owner);
+  return !!cache?.size&&typeof item?.name==='string'&&typeof item?.text==='string'&&
+    item.text.length<=400000&&!item.truncated&&cache.has(signature(item));
+}
+module.exports={Planner,references,hasIndex};

@@ -84,7 +84,7 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
       return;
     }
     const query=$('prompt').value.trim();
-    const querySpecific=files.some(f=>!/\.(?:txt|log|rst|pdf|docx|pptx)$/i.test(f.name));
+    const querySpecific=files.some(f=>!/\.(?:txt|log|rst|pdf|docx|pptx)$/i.test(f.name)||/\|/.test(f.text.slice(0,1200)));
     const ids=files.map(f=>{
       if(!fileIds.has(f))fileIds.set(f,++nextFile);
       return fileIds.get(f);
@@ -145,6 +145,7 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
     const points = [
       tr('仅从本轮附件和用 @ 明确引用的本地文本中提取精选片段与统计。它们可能随本轮请求直接发往所选模型，增加 Token 用量。','Excerpts and statistics from this turn’s attachments and local text files mentioned with @ may be sent directly to the selected model. This can increase token use.'),
       tr('编辑时在本机为长附件建立索引、准备表格统计。首轮发送时，智能预读可参考问题里的源码路径。预读的文件只在模型请求后返回。预测不会写文件、执行命令或联网。','Long attachments can be indexed and tables analyzed locally while you type. Adaptive prefetch can use source paths in your first request. Prefetched files stay local until requested. Prediction never writes, runs commands or connects to the network.'),
+      tr('使用兼容 API 追问旧对话时，可从同一会话预选往轮文段。不会跨任务搜索。','When you ask about an earlier discussion on a compatible API, relevant excerpts may be selected from that same conversation. Other tasks are excluded.'),
       scope ? tr('本机记住此工作区的选择。可随时点同一开关关闭。','Saved on this device for this workspace. Use the same switch to turn it off.') :
         tr('尚未选择工作区，此次开启只对当前草稿生效。','No workspace selected. This choice applies only to the current draft.')
     ];

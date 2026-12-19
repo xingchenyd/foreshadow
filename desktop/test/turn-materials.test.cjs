@@ -288,3 +288,19 @@ test('plan events update one card per turn and do not leak the configured key', 
   assert.deepEqual(plans[0].steps.map(s=>s.status),['completed','inProgress']);
   assert(!JSON.stringify(plans).includes(secret));
 });
+
+test('literal jumps stay inside the current attachment, count against the read cap and preserve UTF-16',()=>{
+  const text='📚'.repeat(16000)+'a.*bc📚'.repeat(2)+'y'.repeat(130)+'a.*bc';
+  const {readMaterial}=prepareTurn([{name:'story.txt',text}],'','codex');
+  const first=JSON.parse(readMaterial({id:'M1',find:'a.*bc',length:35}));
+  assert.equal(first.match,32000);
+  assert.equal(first.text,text.slice(first.offset,first.next));
+  assert(first.text.isWellFormed());
+  const later=JSON.parse(readMaterial({id:'M1',find:'a.*bc',length:20,offset:32140}));
+  assert(later.offset>=32140);assert.equal(later.next,null);
+  assert.equal(JSON.parse(readMaterial({id:'M1',find:'a.+bc'})).match,null);
+  assert.throws(()=>readMaterial({id:'M2',find:'a.*bc'}));
+  for(const find of ['',null,128,'x'.repeat(161),'\uD800'])assert.throws(()=>readMaterial({id:'M1',find}));
+  for(let i=3;i<60;i++)readMaterial({id:'M1',find:'absent'});
+  assert.throws(()=>readMaterial({id:'M1'}),/budget/);
+});

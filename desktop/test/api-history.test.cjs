@@ -187,3 +187,44 @@ test('workspace sends material only to the authorized API turn and only persists
   assert.equal(requests[1].messages[1].content, text);
   assert.doesNotMatch(JSON.stringify([requests[1], ws.history]), /preferences-once|original-attachment-body/);
 });
+
+test('a past-tense lookup prefers the named speaker and stays inside one session and budget',()=>{
+  const history=new SessionHistory();
+  history.remember([], 'My invoice for the cobalt service used code QW42.', 'I checked the cobalt invoice.');
+  for(let i=1;i<=9;i++)history.remember(history.live,'Unrelated '+i,'This cobalt invoice in a different answer '+i);
+  const user=history.focus('Earlier, what was my cobalt invoice code?');
+  assert.equal(user.history.length,1);
+  assert.equal(user.excerpts[0].turn,1);
+  assert.equal(user.excerpts[0].part,'question');
+  assert.ok(user.excerpts.length<=6);
+  assert(user.excerpts.reduce((n,x)=>n+x.content.length,0)<=6000);
+  const reply=history.focus('Which cobalt invoice did you mention earlier?');
+  assert.equal(reply.excerpts[0].part,'answer');
+  assert.equal(history.live.length,6);
+  assert.deepEqual(history.recoverTopic('cobalt',{visible:45}),[]);
+  assert.deepEqual(history.focus('absentword').history,history.live);
+  assert.equal(new SessionHistory().focus('cobalt').excerpts.length,0);
+});
+
+for(const protocol of ['openai','anthropic','gemini']){
+  test(protocol+' can focus a history question without saving temporary material or shortening the next turn', async t=>{
+    const {session,requests,events,cwd}=await setup(t, protocol,n=>'reply '+n);
+    await session.start({cwd,model:'sample'});
+    const query='My delivery project uses the name Cobalt-731.';
+    await session.send(query+' private-material',{query});
+    for(let i=0;i<7;i++)await session.send('independent note '+i);
+    await session.send('What was my earlier delivery project name?');
+    assert.doesNotMatch(JSON.stringify(requests.at(-1)),/Cobalt-731/);
+    await session.send('What was my earlier delivery project name?',{predictHistory:true});
+    const payload=JSON.stringify(requests.at(-1));
+    assert.match(payload,/Cobalt-731/);
+    assert.doesNotMatch(payload,/private-material/);
+    assert(events.at(-1).predictedChars>0);
+    assert.equal(events.at(-1).historyPairs,6);
+    assert.equal(events.at(-1).requests,1);
+    await session.send('New calculation',{predictHistory:true});
+    assert.doesNotMatch(JSON.stringify(requests.at(-1)),/Cobalt-731/);
+    assert.match(JSON.stringify(requests.at(-1)),/independent note 4/);
+    assert.equal(events.at(-1).predictedChars,undefined);
+  });
+}

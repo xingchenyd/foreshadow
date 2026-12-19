@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "seed": "foreshadow12/",
+  "model": {
+    "codex": "gpt-6.3-astra",
+    "agy": "gemini-4-neon-xhigh"
+  },
+  "cases": {
+    "S": [
+      27,
+      11,
+      36,
+      40,
+      47,
+      1,
+      46,
+      39,
+      8,
+      34
+    ],
+    "F": [
+      0,
+      3,
+      6,
+      12,
+      14,
+      16
+    ],
+    "T": [
+      0,
+      1,
+      11,
+      13,
+      14,
+      18
+    ],
+    "G": [
+      1,
+      8,
+      41,
+      87
+    ],
+    "W": [
+      10051,
+      10081,
+      5014,
+      7393
+    ],
+    "L": [
+      0,
+      70,
+      233,
+      366,
+      444,
+      18,
+      25,
+      53,
+      27,
+      221,
+      179,
+      163,
+      121,
+      274,
+      238,
+      272,
+      239,
+      395,
+      378,
+      394,
+      373,
+      458
+    ]
+  },
+  "workbooks": [
+    {
+      "i": 41,
+      "ref": "reference_files/ce62841ec25ee0ab1874df6d1bb383e0/Closed Rental Agreements- June 27, 2025.xlsx",
+      "sha": "ce62841ec25ee0ab1874df6d1bb383e025fd573b3fbfb25cb5356912cad20d8a",
+      "task": "b7a5912e-0e63-41f5-8c22-9cdb8f46ab01",
+      "promptSha": "0b536303c618a986d139342c590d9eb1265363f050ba8aa600a58c5a156df459"
+    },
+    {
+      "i": 87,
+      "ref": "reference_files/d1086763fe7970c9a8f1b1ac53dfd269/Dashboard output week 1 data.xlsx",
+      "sha": "d1086763fe7970c9a8f1b1ac53dfd269383bc1e81f2c8343e27c6e0ea837816d",
+      "task": "9e39df84-ac57-4c9b-a2e3-12b8abf2c797",
+      "promptSha": "e4c84a8cced3955f3296f927e72e2ba467da5fc5e1b51c91731ea602690ce247"
+    }
+  ],
+  "repair": [
+    {
+      "id": "pytest-dev__pytest-10051",
+      "base": "aa55975c7d3f6c9f6d7f68accc41bb7cadf0eb9a",
+      "repo": "pytest-dev/pytest",
+      "file": "src/_pytest/logging.py",
+      "source": "dc22ed3010314eccc5cf675e1e7650cff9059a059dd21a0b5302178140ac3106",
+      "issue": "c8f618a73662951809b75d56e2f6743203138a82223c2a963e6de26f2fa3199c",
+      "tests": "c25a4ee0d66c1dc4c219f3bd54a0f9b7a9d96513d2d3a42cecb050b7182f3557",
+      "targets": "c5e0ebf120373c7bd7c7497cdd9f0064bc6c663fcc5eb54cdba7f6a2061a717b",
+      "image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-10051@sha256:e38365e835d4ba57f3e7331778894f51ac20bf6c5893827065da8657525e123f",
+      "suite": "testing/logging/test_fixture.py"
+    },
+    {
+      "id": "pytest-dev__pytest-10081",
+      "base": "da9a2b584eb7a6c7e924b2621ed0ddaeca0a7bea",
+      "repo": "pytest-dev/pytest",
+      "file": "src/_pytest/unittest.py",
+      "source": "6a6995ff2584169db14eef86b93543179e2bbb3a2bbf8a5f6d59f6c023adcb2a",
+      "issue": "591d6bb69d71666bdd35a3144c95f3d689544055966393676fd23f260f707571",
+      "tests": "cfb967eb1057797551c234d12dfb83eefacddfb1089e0ae97e183227f7c0e055",
+      "targets": "d3df80f1f0c53698980efabe758a06c7d98c1bd834a851f10d4c24bd972c6431",
+      "image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-10081@sha256:58951c0d236ade36cd508d48e87819c488ed28c60abda963f8d4df99d89c030c",
+      "suite": "testing/test_unittest.py"
+    },
+    {
+      "id": "pallets__flask-5014",
+      "base": "7ee9ceb71e868944a46e1ff00b506772a53a4f1d",
+      "repo": "pallets/flask",
+      "file": "src/flask/blueprints.py",
+      "source": "9d296c3a0dffffbafd59ef15290a6d4c2061a470f3ad2b00709388d35d1dddc0",
+      "issue": "f77d8eab7dd608172aa78b3b50dfa7e0e9b3a6a1c52d14a1cb02417eb5a0ab00",
+      "tests": "e16f06b260b5169a49397e9d571b5af70317cd23792e1437232fabf718fe8871",
+      "targets": "15dc789667480230be1b2f79e2a36c3d251ede6a6469d7153fe04a478fbfe1dd",
+      "image": "swebench/sweb.eval.x86_64.pallets_1776_flask-5014@sha256:bde4fbdafa36141d4396944da88ec37aabdef612ed36920090675bccd0ca5d72",
+      "suite": "tests/test_blueprints.py"
+    },
+    {
+      "id": "pydata__xarray-7393",
+      "base": "41fef6f1352be994cd90056d47440fe9aa4c068f",
+      "repo": "pydata/xarray",
+      "file": "xarray/core/indexing.py",
+      "source": "9b2cfd092763866e197d8dce381ed93e6e00e9afb837568005b52cd09c789ee3",
+      "issue": "7a754d9fc6c6c54623c0bbff6a45db2b812026258275ff61e8fa85d1c4f81f40",
+      "tests": "d88494d6960e7ee73ade8eb1cedf3510cc678f8ea73424805fa51bd7c99deee2",
+      "targets": "1795f4872a6fbce6172cbe1a72acdf81324107893d03f22d0a561ab1e036a374",
+      "image": "swebench/sweb.eval.x86_64.pydata_1776_xarray-7393@sha256:8d92f63564f3cfa7497bdc9fd4bacb5cfac11459f658621a00ebe3eb55832278",
+      "suite": "xarray/tests/test_indexes.py"
+    }
+  ]
+}

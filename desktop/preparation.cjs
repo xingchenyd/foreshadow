@@ -3,6 +3,7 @@ const {Worker}=require('node:worker_threads');
 const {createHash}=require('node:crypto');
 const path=require('node:path');
 const {needsCoverage}=require('./context-policy.cjs');
+const {editSource}=require('./utility.cjs');
 const MAX_SNAPSHOTS=3, MAX_UNITS=800000, TTL=180000;
 
 function signature(item){
@@ -44,6 +45,9 @@ class Preparation {
           typeof entry.text!=='string'||entry.text.length<32000||entry.text.length>400000||
           entry.truncated||secret&&(entry.text.includes(secret)||entry.name.includes(secret)))continue;
       const item={name:entry.name,text:entry.text,truncated:false};
+      // Interactive repairs use a different budget and a source-aware
+      // parser. Never compute a prose index for a known code attachment.
+      if(materials.length===1&&editSource(item.name,query))continue;
       const kind=prose(item)?'index':'analysis';
       if(kind==='analysis'&&!query.trim())continue;
       const id=identity(item,query,kind);

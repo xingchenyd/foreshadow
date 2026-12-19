@@ -174,6 +174,11 @@ class Workspace {
       const {Preparation}=require('./preparation.cjs');
       this.draftWork=new Preparation();
     }
+    const owner=this.current&&this.evidenceState.get(this.current);
+    if(owner&&Array.isArray(materials)&&materials.length<=6){
+      const {hasIndex}=require('./anticipation.cjs');
+      materials=materials.filter(item=>!hasIndex(owner,item));
+    }
     this.draftWork.stage(materials,query,this.api?.apiKey);
   }
   clearDraft(){
@@ -513,7 +518,7 @@ class Workspace {
           ? (command,signal)=>this.runApproved(task,command,signal || job.signal.signal) : undefined;
         result = await engine.send(text,task.provider==='agy'?
           {query:inputs.referenceQuery,attachments:inputs.attachments,materials:inputs.temporaryMaterials,secret:this.api?.apiKey,readMaterial:inputs.readMaterial}
-          :{...(task.provider==='api'?{query:inputs.referenceQuery}:{}),readMaterial:inputs.readMaterial,pictures:inputs.pictures,finalOnly:!!inputs.format,runApproved,browsePage:inputs.browsePage?(arg,signal)=>inputs.browsePage(arg,signal||job.signal.signal):undefined});
+          :{...(task.provider==='api'?{query:inputs.referenceQuery,predictHistory:!!inputs.pool}:{}),readMaterial:inputs.readMaterial,pictures:inputs.pictures,finalOnly:!!inputs.format,runApproved,browsePage:inputs.browsePage?(arg,signal)=>inputs.browsePage(arg,signal||job.signal.signal):undefined});
       }
       task.status = job.cancelled || result.status === 'interrupted' ? 'interrupted' : 'completed';
       if (result.text && !job.streamed && !job.cancelled) emit({type:'delta',text:result.text});

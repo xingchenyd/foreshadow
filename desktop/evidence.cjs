@@ -168,11 +168,29 @@ function summarize(table,query,fact,skills,checks){
       groups.get(label).push(rows[j]);
       if(groups.size>12)break;
     }
-    if(groups.size>1&&groups.size<=12&&(matched||groups.size<rows.length))categories.push({k,groups});
+    if(groups.size>1&&groups.size<=12&&(matched||groups.size<rows.length))categories.push({k,groups,matched});
   }
   if(!metrics.length)return;
   skills.push('column-stats');
-  const group=categories[0];
+  // Give explicit dimensions priority. Do not send a long breakdown for
+  // unrelated low-cardinality text columns or infer an additive unit.
+  const grouped=/(?:\b(?:group|per|each|by|breakdown|dimension|categories|split)\b|分别|按|分组|各\S{1,8}(?:计|量|数))/i.test(query);
+  const requested=categories.filter(c=>c.matched);
+  const groups=(grouped&&requested.length?requested:categories.slice(0,1)).slice(0,3);
+  const repeat=periodTotals(table,metrics,query);
+  if(repeat){
+    const entries=groups.map(group=>[group,[...group.groups].map(([label,subset])=>
+      [label,subset.reduce((s,row)=>s+repeat.sum(row),0n),subset.length])]);
+    const line='Across '+quoted(repeat.names)+' sum='+decimal(rows.reduce((s,r)=>s+repeat.sum(r),0n));
+    if(fact(line)){
+      skills.push('period-totals');
+      for(const [group,parts] of entries){
+        const detail='Across same columns by '+quoted(group.k)+' '+parts.map(([label,sum,n])=>
+          quoted(label)+' sum='+decimal(sum)+' rows='+n).join(' | ');
+        if(fact(detail)&&!skills.includes('group-stats'))skills.push('group-stats');
+      }
+    }
+  }
   for(const {k,i,stats} of metrics){
     if(!fact(location+' '+quoted(k)+' '+stats))continue;
     // Optional independent reference for the human reviewer. It is never
@@ -183,14 +201,34 @@ function summarize(table,query,fact,skills,checks){
       if(/最高|峰值|最大|极值|\b(?:highest|peak|max(?:imum)?)\b/i.test(query))checks.push({column:k,metric:'max',value:decimal(hi)});
       if(/最低|最小|极值|\b(?:lowest|min(?:imum)?)\b/i.test(query))checks.push({column:k,metric:'min',value:decimal(lo)});
     }
-    if(!group)continue;
-    const parts=[];
-    for(const [label,subset] of group.groups){
-      const values=subset.map(r=>r[i]);
-      parts.push(quoted(label)+' '+(measure(values)||('n=0 missing='+values.length)));
-    }
-    if(fact(quoted(k)+' by '+quoted(group.k)+' '+parts.join(' | '))&&!skills.includes('group-stats'))skills.push('group-stats');
   }
+  if(repeat&&skills.includes('period-totals'))return;
+  for(const group of groups){
+    for(const {k,i} of metrics){
+      const parts=[];
+      for(const [label,subset] of group.groups){
+        const values=subset.map(r=>r[i]);
+        parts.push(quoted(label)+' '+(measure(values)||('n=0 missing='+values.length)));
+      }
+      if(fact(quoted(k)+' by '+quoted(group.k)+' '+parts.join(' | '))&&!skills.includes('group-stats'))skills.push('group-stats');
+    }
+  }
+}
+
+// A run of unique periods with the same explicitly additive measure can
+// be summed across a row. Never combine columns with missing cells, mixed
+// units, repeated periods, partial input or nonadditive measures.
+function periodTotals({keys,rows},metrics,query){
+  if(metrics.length<2||metrics.length>12||!/(?:\b(?:total|totals|sum|combined)\b|汇总|合计|总计|总量)/i.test(query))return;
+  const dim=/^(monday|tuesday|wednesday|thursday|friday|saturday|sunday|q[1-4]|week [1-9]\d?|周[一二三四五六日天]|第[一二三四]季度)\s*(output|sales|units|quantity|revenue|cost|产量|销量|收入|支出|数量|成本)$/i;
+  const parts=keys.map(k=>dim.exec(k));
+  const columns=metrics.map(m=>m.i).sort((i,j)=>i-j);
+  if(parts.filter(Boolean).length!==columns.length||columns.some((n,j)=>!parts[n]||n!==columns[0]+j))return;
+  const periods=columns.map(i=>parts[i][1].toLowerCase().replace(/周天/,'周日'));
+  const kind=s=>s.replace(/\d+/g,'#').replace(/^(?:mon|tues|wednes|thurs|fri|satur|sun)day$/,'weekday').replace(/^周.$/,'周').replace(/^第.季度$/,'季度');
+  if(new Set(periods).size!==columns.length||new Set(periods.map(kind)).size!==1)return;
+  if(new Set(columns.map(i=>parts[i][2].toLowerCase())).size!==1||rows.some(r=>columns.some(i=>!numeric.test(r[i]))))return;
+  return {names:columns.map(i=>keys[i]),sum:r=>columns.reduce((s,i)=>s+scaled(r[i]),0n)};
 }
 
 function terms(query){

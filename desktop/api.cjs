@@ -23,9 +23,9 @@ const COMMAND = { type: 'function', function: { name: 'run_command',
   parameters: { type: 'object', required: ['command'], properties: { command: { type: 'string' } } },
 } };
 const MATERIAL = { type: 'function', function: { name: 'read_material',
-  description: 'Read a text extract from an attachment supplied in this turn. Use its id and optional zero-based UTF-16 offset and length (default and maximum 3000).',
+  description: 'Read a text extract from an attachment supplied in this turn. Use id, UTF-16 offset (default 0) and length (default and max 3000). Optional find locates the first exact literal (up to 160 characters) from offset and returns surrounding text.',
   parameters: { type: 'object', required: ['id'], properties: {
-    id: { type: 'string' }, offset: { type: 'integer' }, length: { type: 'integer' },
+    id: { type: 'string' }, offset: { type: 'integer' }, length: { type: 'integer' }, find: { type: 'string' },
   } },
 } };
 const RECALL = { type: 'function', function: { name: 'recall_history',
@@ -321,11 +321,12 @@ class ApiSession {
       }
       if (name === 'read_material') {
         try {
-          const { id, offset = 0, length = 3000 } = args || {};
+          const { id, offset = 0, length = 3000, find } = args || {};
           if (!id || typeof id !== 'string' || id.length > 256 || !Number.isSafeInteger(offset) || offset < 0 ||
               !Number.isSafeInteger(length) || length < 1 || length > 3000 ||
-              Object.keys(args).some(k => !['id', 'offset', 'length'].includes(k))) throw new Error();
-          const text = await access.readMaterial({ id, offset, length });
+              (find!==undefined&&(typeof find!=='string'||!find.trim()||find.length>Math.min(160,length)||!find.isWellFormed())) ||
+              Object.keys(args).some(k => !['id', 'offset', 'length', 'find'].includes(k))) throw new Error();
+          const text = await access.readMaterial({ id, offset, length, ...(find===undefined?{}:{find}) });
           if (typeof text !== 'string') throw new Error();
           status = 'done';
           return { text: this.#redact(text) };
@@ -358,7 +359,7 @@ class ApiSession {
     }
   }
 
-  async send(text, { query = text, readMaterial, runApproved, browsePage } = {}) {
+  async send(text, { query = text, readMaterial, runApproved, browsePage, predictHistory=false } = {}) {
     if (!this.config || this.#closed) throw new Error('请先启动 API 会话。');
     if (this.starting || this.#turn) throw new Error('请等待当前任务完成。');
     if (typeof text !== 'string' || !text.trim() || text.length > MAX_PROMPT) throw new Error('提问长度需在 1 到 12000 字符之间。');
@@ -374,6 +375,10 @@ class ApiSession {
     const system = (writable ? WRITE_SYSTEM : SYSTEM) +
       (approved ? ' Each local verification command requires independent user approval. If denied, stop requesting commands. Never run destructive commands.' : ' No command execution is available.');
     const context = new TurnContext(this.#settings, system, this.#history.live, user);
+    if(predictHistory===true && !material && !browsePage && text===query &&
+        /(?:\b(?:previously|earlier|last time|past conversations?|our (?:chat|discussion)|I (?:mentioned|told|said)|you (?:recommended|suggested|told|said)|do you remember)\b|上次|先前|此前|前面(?:提|说|聊)|(?:之前|刚才).{0,10}(?:说|提|聊|问|讨论|建议|给|推荐)|还记得|回顾.{0,6}(?:对话|讨论))/i.test(query)){
+      context.focusOn(this.#history.focus(question));
+    }
     context.stats.ephemeralChars = text.length - query.length;
     context.stats.recalledChars = 0;
     const access = {readMaterial,browsePage,runApproved: approved,
@@ -413,7 +418,7 @@ class ApiSession {
         // Retain only completed pairs. Tool transcripts and hidden fields never enter later turns.
         if (incomplete) this.emit({ type: 'notice', text: '模型提前结束。此次回答不会作为后续上下文。' });
         if (!message.refusal && !incomplete) {
-          const { dropped, evicted, oversized } = this.#history.remember(context.history, question, answer);
+          const { dropped, evicted, oversized } = this.#history.remember(context.optional?.prior??context.history, question, answer);
           context.stats.historyDropped += dropped;
           context.stats.historyEvicted = evicted;
           if (oversized) this.emit({ type: 'notice', text: '本轮问答超出会话暂存上限，请在后续提问中引用所需段落。' });

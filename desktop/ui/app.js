@@ -485,6 +485,8 @@
         ...(Number.isFinite(context.historyPairs)?[
           [t('活跃问答对'),context.historyPairs],[t('可恢复问答对'),context.archivedPairs],
           [t('已移除问答对'),context.historyEvicted],[t('按需恢复字符'),context.recalledChars],
+          ...(context.predictedMessages?[[document.documentElement.lang==='en'?'Earlier excerpts':'预选历史消息',context.predictedMessages],
+            [document.documentElement.lang==='en'?'Excerpt characters':'预选历史字符',context.predictedChars]]:[]),
           [t('临时材料与指令字符'),context.ephemeralChars]
         ]:[[t('丢弃的历史记录'),context.historyDropped]]), [t('工具结果字符'), context.toolChars],
         [t('裁剪字符'), context.trimmedChars], [t('重复调用去重'), context.deduplicated], [t('工具结果复用'), context.cacheHits]
