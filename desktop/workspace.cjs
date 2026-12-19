@@ -9,6 +9,7 @@ const {excerpt,rootBinding,apiBinding}=require('./branches.cjs');
 const { prepareTurn } = require('./deliverables.cjs');
 const { DEFAULT_PREFETCH, ranked, validPrefetch } = require('./prefetch.cjs');
 
+const {saveHistory,saveProgress,recoverProgress}=require('./history.cjs');
 const {addTask,RECENT,MAX_PINS}=require('./task-list.cjs');
 const MAX_MESSAGES = 240;
 const MAX_TEXT = 200000;
@@ -20,6 +21,7 @@ function loadHistory(file) {
   if (!Array.isArray(data.tasks) || data.tasks.some(t => !t.id || !Array.isArray(t.messages))) {
     throw new Error('本地记录格式不正确。');
   }
+  recoverProgress(file,data);
   for (const task of data.tasks) {
     if (task.status === 'running') {
       task.status='interrupted';
@@ -109,12 +111,8 @@ class Workspace {
     else this.update(this.getState());
   }
 
-  save() {
-    const target = this.file + '.tmp';
-    fs.mkdirSync(path.dirname(this.file), {recursive:true});
-    fs.writeFileSync(target, JSON.stringify(this.history), {encoding:'utf8', mode:0o600});
-    fs.renameSync(target, this.file);
-  }
+  save() { saveHistory(this.file,this.history); }
+  saveProgress() { saveProgress(this.file,this.history); }
 
   idle() {
     if (this.resolving) throw new Error('正在处理文件，请稍候。');
@@ -349,7 +347,7 @@ class Workspace {
     }
     if(this.history.tasks.includes(task)&&Date.now()-(job.savedAt||0)>3500){
       job.savedAt=Date.now();
-      try{this.save();}catch{/* The final save reports any persistent failure. */}
+      try{this.saveProgress();}catch{/* The final save reports any persistent failure. */}
     }
     this.notify(e.type==='delta'?task:undefined);
   }

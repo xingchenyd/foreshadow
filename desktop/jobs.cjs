@@ -233,19 +233,15 @@ class JobQueue{
     const h=this.host,{item}=run;
     this.validate(item);
     if(run.cancel||h.closed)throw new Error('已暂停。');
-    let flushed=0;
     const lane=new Workspace({...h.options,storage:undefined,bindBrowser:undefined,runApproved:undefined,
       history:{cwd:item.cwd,tasks:[]},invalidate:task=>{
-        // Save only the normal history record. Never serialize an engine,
-        // its configuration, execution permissions or a tool-call replay.
-        if(lane.pending&&this.history.tasks.includes(lane.current)&&Date.now()-flushed>=2500){
-          try{lane.save();}catch{}
-          flushed=Date.now();
-        }
         if(task)h.stream(task);
         else h.notify();
       }});
-    lane.save=()=>h.slots[0].save();
+    // The shared task is registered just below. Its workspace event
+    // handler already schedules progress saves for all running slots.
+    lane.save=()=>{if(this.history.tasks.includes(lane.current))h.slots[0].save();};
+    lane.saveProgress=()=>h.slots[0].saveProgress();
     lane.api=item.provider==='api'?h.active.api:null;
     run.lanes.add(lane);
     try{
@@ -292,7 +288,7 @@ class JobQueue{
     }
   }
   protectedTask(id){
-    return this.reviews.has(id)||this.host.followUps?.queues.has(id)||this.owner(id)||
+    return this.reviews.has(id)||this.host.drafts?.has(id)||this.host.followUps?.queues.has(id)||this.owner(id)||
       this.host.slots.some(s=>s.activeId===id||s.liveId===id||s.reviewPending===id);
   }
   maintainReviews(){

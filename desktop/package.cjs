@@ -8,7 +8,7 @@ const manifest = require('./package.json');
 
 const appFiles = [
   'context-policy.cjs', 'held-document.cjs', 'utility.cjs', 'usage.cjs', 'source-windows.cjs',
-  'preparation.cjs', 'task-list.cjs', 'branches.cjs', 'anticipation.cjs', 'path-forecast.cjs',
+  'preparation.cjs', 'history.cjs', 'task-list.cjs', 'branches.cjs', 'anticipation.cjs', 'path-forecast.cjs',
   'evidence.cjs', 'recall.cjs', 'jobs.cjs', 'followups.cjs', 'browser.cjs',
   'focus.cjs', 'api.cjs', 'api-files.cjs', 'deliverables.cjs', 'web-preview.cjs',
   'providers.cjs', 'context.cjs', 'codex.cjs', 'agy.cjs', 'demo.cjs',
