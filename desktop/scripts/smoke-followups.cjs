@@ -85,8 +85,12 @@ async function run() {
   assert.equal(calls.length,1);
   release[0]();await until(s=>calls.length===2 && s.followUps.items.length===1);
   assert.equal(calls[1],checked.followUps.items[0].text);
+  // The local server can observe the next request before the renderer receives
+  // its turn ID. Wait for the visible queue to advance before pressing Stop.
+  await page.waitForFunction(()=>document.querySelectorAll('#followList li').length===1);
   await click('#send');
   await until(s=>!s.busy && s.followUps.reason==='stop');
+  await page.waitForFunction(()=>document.getElementById('followToggle').textContent.trim()==='Resume');
   assert.equal(calls.length,2);
   await click('#followToggle');
   await until(()=>calls.length===3);

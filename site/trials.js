@@ -1,5 +1,5 @@
 'use strict';
-// Refresh with node scripts/publish-trials.cjs after the paired logs are checked in.
+// Refresh with node scripts/paired/report.cjs after the paired logs are checked in.
 (()=>{
   const root=document.getElementById('trials');
   if(!root||!window.trialData?.length)return;
@@ -21,15 +21,15 @@
   }
   picker.onchange=()=>render();
   function render(){
-    const item=window.trialData[active],key=picker.value||'all';
-    const labels={all:t('全部任务','All tasks'),bothCompleted:t('两边均完成','Both completed'),bothPassed:t('两边均通过','Both passed'),traffic:t('年度客运统计','Passenger statistics'),brief:t('报告简写','Executive brief'),limits:t('跨文档核对','Two reports'),source:t('源码理解','Code reading')};
+    const item=window.trialData[active],key=picker.value||'workspace';
+    const labels={workspace:t('桌面任务合计','Desktop tasks'),all:t('含记忆实验','Including memory'),...Object.fromEntries(Object.keys(item.tasks).filter(k=>!['all','workspace'].includes(k)).map(k=>[k,k]))};
     if(picker.lang!==document.documentElement.lang){
       picker.lang=document.documentElement.lang;
       picker.replaceChildren(...Object.entries(labels).map(([id,label])=>new Option(label,id)));
       picker.value=key;
     }
     const effort=t('极高','XHigh');
-    const names={astra:'Astra · '+effort,neon:'Neon · '+effort,codex:'Codex · 0.8',api:'Qwen · 0.8'};
+    const names={codex:'Astra · '+effort,agy:'Neon · '+effort};
     Array.from(tabs.children).forEach((b,i)=>{
       b.textContent=names[b.dataset.run]||window.trialData[i].model;
       b.title=window.trialData[i].model;
@@ -38,11 +38,7 @@
     const data=item.tasks[key]||item[key],{off,on,reductionPct:r,pairs}=data;
     const gist=$('trialGist');
     const metric=node('strong',pairs&&r.ms!=null?(r.ms>0?'−':r.ms<0?'+':'')+Math.abs(r.ms).toFixed(2)+'%':'—');
-    const incomplete=off.completed<pairs||on.completed<pairs;
-    const summary=!pairs ? t('两组同时通过校验的任务为 0 对','No pairs passed in both arms')
-      : incomplete ? t('累计耗时变化 · 含未完成任务','Elapsed time including unfinished runs')
-      : off.passed<pairs||on.passed<pairs ? t('累计耗时变化 · 含校验未通过的结果','Elapsed time including failed checks')
-      : t('累计耗时变化','Change in elapsed time');
+    const summary=t('累计耗时变化 · 含未通过的任务','Total time change · includes failed checks');
     gist.replaceChildren(metric,node('span',summary));
     const lines=$('trialBars');lines.replaceChildren();
     for(const [name,value] of [[t('关闭','Off'),off.ms],[t('开启','On'),on.ms]]){
@@ -51,37 +47,38 @@
       row.append(node('span',name),bar,node('b',pairs?(value/1000).toFixed(2)+' s':'—'));lines.append(row);
     }
     const tagline=t(pairs+' 对中有 '+data.faster+' 对开启后更快',data.faster+' of '+pairs+' pairs were faster with preparation');
-    const model=item.model+(item.provider==='codex'&&item.effort?' · '+item.effort:'');
+    const model=names[item.provider];
     lines.append(node('p',model+' · '+tagline));
     const table=$('trialRows');table.replaceChildren();
     const agy=item.provider==='agy';
     const fields=[
-      ['passed',t('关键值通过','Key checks')],
-      ['requests',t('模型请求','Model requests')],
-      ...(agy?[['responses',t('已记录的模型回复步骤','Recorded model response steps')]]:[]),
-      ['tools',t('工具调用','Tool calls')],
+      ['passed',t('判据通过','Checks passed')],
+      ['turns',t('回答轮数','Turns')],
       ['total',t('总 Token','Total tokens')],
       ['input',t('输入','Input')],
-      ['cached',agy?t('缓存读取','Cache reads'):t('已缓存输入','Cached input')],
-      ...(!agy?[['uncached',t('非缓存输入','Uncached input')]]:[]),
+      ['cached',t('缓存读取','Cache reads')],
       ['output',t('输出','Output')],
-      ...(agy?[['thinking',t('思考 Token','Thinking tokens')]]:[])
+      ...(!agy?[['credits',t('估算积分','Est. credits')],['cold',t('首问冷计价','Cold first turns')]]:[])
     ];
     for(const [id,label] of fields){
-      const row=node('tr'),format=v=>!pairs?'—':id==='passed'?v+' / '+pairs:number(v);
+      const row=node('tr'),format=v=>!pairs?'—':id==='passed'?v+' / '+off.checks:number(v);
       const header=node('th',label);header.scope='row';
       row.dataset.metric=id;
       row.append(header,node('td',format(off[id])),node('td',format(on[id])));table.append(row);
     }
-    const detail=agy
-      ?t('Antigravity 未提供底层请求数。仅统计带用量记录的模型回复步骤。总量优先使用 CLI 报告值，思考和缓存读取不重复累加，缓存读取也不从输入中扣除。',
-         'Antigravity does not expose request counts. We count model response steps with usage records. CLI totals take precedence. Thinking and cache reads are never added again, and cache reads are never subtracted from input.')
-      :item.provider==='codex'
-        ?t('Codex 未提供底层请求数。工具调用单独统计。总 Token 包含已缓存输入。','Codex does not expose request counts. Tool calls are counted separately. Total tokens include cached input.')
-          +(pairs&&on.hits===0?t('本组没有预备附件页命中。',' No prepared attachment pages were reused in this sample.'):'')
-        :t('本机 CPU 运行 Qwen。模型请求按兼容 API 实际发起次数计。请结合关键值校验判断任务质量。','Local Qwen CPU inference. Requests count compatible API attempts. Read timing alongside the key checks.');
-    const missing=pairs>0&&incomplete;
-    $('trialNote').textContent=(missing?t('有未完成的任务。保留耗时与已知请求，缺失的 Token 合计显示为 —。可切换到“两边均完成”。','Some runs did not finish. Time and known requests include these runs. Incomplete token totals show —. Select Both completed. '):'')+detail+t('各组只比较同一模型开关前后的变化，不能换算为订阅额度。',' Compare settings within each model only. Changes do not measure billing or quota.');
+
+    const notes={
+      workspace:t('5 类桌面任务。单列的历史回查实验由脚本注入往期证据，未计入此视图。','Five desktop workloads. The separate history injection experiment is excluded here.'),
+      all:t('不同任务采用不同判据。汇总按实测用量求和，少数较长任务可能主导结果。','Checks vary by task. Long runs can dominate the totals.'),
+      SCBench:t('2 篇英文长文，每篇 4 题。每轮重附同一原文。','Two long texts, four questions each, reattached every turn.'),
+      ConvFinQA:t('同一份财报连续 7 问。两组发送的正文相同，差异包含模型波动。','Seven questions on one report. Both arms sent identical prompts.'),
+      LongMemEval:t('5 道题，比较最近问答与额外取回 6 条历史证据。回查可能增加用量。','Five questions. Up to six retrieved messages add evidence and may increase usage.'),
+      GDPval:t('巡演损益表、清洁排班及备忘录。采用文件核验及关键词，可能漏判同义说法。','Tour accounts, a schedule and a memo. Automated checks may miss paraphrases.'),
+      'τ²-bench':t('两项零售业务，固定顾客对话，比较执行后的数据库状态。','Two scripted customer interactions checked against expected final database states.'),
+      'SWE-bench':t('同一项 pytest 修复。将候选改动放入官方隔离镜像，运行 16 项测试。','One pytest issue. Candidate edits are evaluated with 16 tests in the official image.')
+    };
+    const note=agy?t('Neon 使用客户端上报总量。缓存和输入不可相加，未测订阅扣量。','Neon reports totals directly. Do not add cache reads to input. No quota conversion.'):t('Astra 按 Standard 费率估算。冷计价把各会话首轮缓存按普通输入重算，未测实际扣量。','Astra estimates use Standard rates. Cold pricing reprices first-turn cache hits as fresh. No actual debits measured.');
+    $('trialNote').textContent=notes[key]+' '+note+' '+t('样本实验，非官方榜单。','Sample measurements only.');
   }
   window.renderTrials=render;
   render();

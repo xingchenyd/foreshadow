@@ -2,7 +2,7 @@
 const $ = selector => document.querySelector(selector);
 const html = document.documentElement;
 const legacy = ['#bento','#simulator','#visualizations','#algebra','#repo-timings','#tokens'];
-if (legacy.includes(location.hash)) location.replace('./lab.html'+location.hash);
+if (legacy.includes(location.hash)) location.replace('#trials');
 
 let english = false;
 let stage = 0;
@@ -88,14 +88,14 @@ function renderCapture() {
   }
 }
 switchPanel('[data-screen]', '[data-image]', renderCapture);
-switchPanel('[data-experiment]', '[data-result]');
+renderCapture();
 $('#preview').onclick = () => $('#zoom').showModal();
 $('#zoom').onclick = () => $('#zoom').close();
 
 const args = ['/absolute/path/to/foreshadow/dist/cli.js','direct','--workspace','/absolute/path/to/project'];
 const direct = 'node '+args.join(' ');
 const configs = {
-  build:['git clone --branch v1.4.0 https://github.com/xingchenyd/foreshadow.git','cd foreshadow','npm ci','npm run build'].join('\n'),
+  build:['git clone --branch agent-v0.11.0 https://github.com/xingchenyd/foreshadow.git','cd foreshadow','npm ci','npm run build'].join('\n'),
   direct,
   adaptive:direct+' --prefetch adaptive --task-type auto --stats',
   smart:direct+' --prefetch smart --task-type test --stats',

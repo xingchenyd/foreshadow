@@ -65,26 +65,4 @@ Topic search uses an incremental inverted index, scores terms by rarity, rewards
 
 Token counts are displayed when returned by the provider. Anthropic input includes cache reads and writes. Gemini output includes reported thought tokens. Cached input is a subset of input. 仅在服务返回有效用量时记录 token，缓存输入包含在输入总数内，请勿重复相加。
 
-## Reproduce
-
-From the repository root after installing dependencies / 安装依赖后从仓库根目录运行
-
-```sh
-npm run build
-node --test desktop/test/api.test.cjs desktop/test/api-history.test.cjs
-node scripts/eval-context.cjs
-```
-
-The local tests cover all three protocols using synthetic HTTP responses and the actual read-only CLI. The comparison below uses an OpenAI-compatible loopback fixture, prefetch off, and a fixed tool plan. It compares observed request bodies against a replay using the previous system prompt and independent 12,000-unit tool clipping, with the same tool definitions and source files. The fixture uses no paid inference.
-
-本地协议测试使用模拟 HTTP 响应和真实只读 CLI。下表采用 OpenAI 兼容协议、固定调用顺序和相同源文件，关闭预读。基线按旧系统提示和每条结果单独截取 12,000 个代码单元的规则重放。表中单位为一轮累计请求正文的 UTF-8 字节。
-
-| Fixture / 场景 | HTTP requests | Baseline | 16,000 | 32,000 | 64,000 | Δ at 32,000 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 3-line file / 3 行小文件 | 2 | 4,274 | 4,224 | 4,224 | 4,224 | −1.17% |
-| Four 400-line files / 4 个各 400 行的文件 | 5 | 132,807 | 53,195 | 61,264 | 61,264 | −53.87% |
-| Six reads, two repeats / 6 次读取含 2 次重复 | 5 | 204,730 | 55,949 | 60,959 | 60,959 | −70.22% |
-
-The short-file difference comes from the shorter system prompt. Long examples intentionally omit lines and preserve a way to request another range. A real model may make additional requests. The fixture measures payload size only. It cannot establish answer quality, token savings, billing or latency.
-
-短文件的差异来自系统提示精简。大文件会省略部分行，真实模型可能发起续读。以上结果只衡量固定轨迹下的请求正文大小，不能直接推算回答质量、token 节省、实际费用、Codex 额度或端到端速度。
+[公开任务实验 / Public workloads](PAIRED.md)

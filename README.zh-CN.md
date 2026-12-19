@@ -6,19 +6,25 @@
 
 Foreshadow 是一款通用桌面 Agent 运行环境（Agent Harness）。你选择工作区和模型，说明目标及验收条件。模型决定如何拆解任务，Foreshadow 管理工具权限、任务队列和工作记忆，记录执行过程，并在本机提前准备相关段落、表格统计和可能用到的文件。
 
-**[下载 Windows x64 版 0.10.0](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-win32-x64.zip)** · [校验文件](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-win32-x64.zip.sha256) · [发布说明](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.10.0) · [实机演示](https://xingchenyd.github.io/foreshadow/#demo) · [录屏 MP4](site/demos/agent-0.10.0.mp4) · [实测对照](https://xingchenyd.github.io/foreshadow/#context-preview)
+**[下载 Windows x64 版 0.11.0](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-win32-x64.zip)** · [校验文件](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-win32-x64.zip.sha256) · [发布说明](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.11.0) · [实机演示](https://xingchenyd.github.io/foreshadow/#demo) · [录屏 MP4](site/demos/agent-0.10.0.mp4) · [实测对照](https://xingchenyd.github.io/foreshadow/#trials)
 
-[macOS · Apple Silicon](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-darwin-arm64.zip) · [macOS · Intel](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-darwin-x64.zip) · [安装与验证](docs/MACOS.md) · [欢迎稳定性测试与 PR](https://github.com/xingchenyd/foreshadow/issues/1)
+[macOS · Apple Silicon](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-darwin-arm64.zip) · [macOS · Intel](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-darwin-x64.zip) · [安装与验证](docs/MACOS.md) · [欢迎稳定性测试与 PR](https://github.com/xingchenyd/foreshadow/issues/1)
 
-两种 Mac 架构均通过了[原生自动化验证](https://github.com/xingchenyd/foreshadow/actions/runs/49446419212)。包使用临时签名，未经 Apple 公证。Mac 快捷键用 ⌘ 代替 Ctrl。
+两种 Mac 架构均通过了[原生自动化验证](https://github.com/xingchenyd/foreshadow/actions/runs/50472862015)。包使用临时签名，未经 Apple 公证。Mac 快捷键用 ⌘ 代替 Ctrl。
 
 [![Foreshadow Agent 的工作区、模型选择和任务输入区](site/screenshots/harness.png)](site/screenshots/harness.png)
 
-### 0.10 · 上下文与检索
+### 0.11 · 对话中引导与追问
+
+运行中按 **Enter** 排队，点击文字编辑，或调整次序。在 Codex 当前轮可用时，按 **Ctrl / ⌘ + Enter** 立即补充要求。连续只读任务成功后按序发送，写入需逐条确认。每次追问独立消耗用量。
+
+| 等待时追加变更 | 同一对话中的跟进结果 |
+|---|---|
+| ![Queue](site/screenshots/follow-queue.png) | ![Follow-up](site/screenshots/follow-result.png) |
 
 选择材料后可点「保留」，让后续提问继续引用本次快照。开启「预测上下文」后，短文优先保留原文，长文按题选段。兼容 API 只把近期问答放入活跃历史，旧问答可在同一会话中按主题回查。也可以将同一选段器作为 [DeepSeek Harness 原生插件](integrations/dsh/) 使用。[下载插件包](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/dsh-foreshadow-0.1.0.tgz)
 
-[公开题实测](docs/CONTEXT_TRIALS.md)中，四篇长文的 16 道题两组均答对，普通预览与选段分别使用 372,151 和 318,058 个 Token。首轮缓存会影响折算成本。短财报两组发送了相同的正文，未显示稳定加速。[43 条工具轨迹](docs/PREDICTION_REAL.md)的未用预取字节减少 39.59%，预测命中次数持平。另见[历史证据回查](scripts/longmem/)及[办公与零售组件验证](scripts/workbench-eval/)。
+在 [20 个 SWE-bench 留出任务](docs/PREDICTION_REAL.md)中，预测命中从 4/18 到 6/18，前台直接读取从 88 次降到 65 次。六轮计时主要受已读范围复用影响。[双模型实测](docs/PAIRED.md)覆盖 SCBench、ConvFinQA、LongMemEval、τ²-bench、GDPval 和 SWE-bench 的公开样本。含失败任务和计量限制。见[架构选择](docs/ARCHITECTURE.md)。
 
 ## 从目标到可检查的结果
 
@@ -39,33 +45,6 @@ Foreshadow 是一款通用桌面 Agent 运行环境（Agent Harness）。你选�
 
 [![预测路径与本轮证据来源](site/screenshots/path.png)](site/screenshots/path.png)
 
-### 0.9.0 · 极高推理强度的实测
-
-同样的四份任务，每项对换开关顺序跑两遍，模型与材料在每对中保持一致。两种客户端均有 8 对任务，全部通过关键值校验。
-
-| 模型 | 总耗时，关 → 开 | 总 Token，关 → 开 | 需要留意 |
-|---|---:|---:|---|
-| GPT-6.3 Astra 极高 | 75.933 → 42.954 秒 | 329,647 → 132,073 | 时间减少 43.43%，非缓存输入增加 5.46% |
-| Gemini 4 Neon 极高 | 238.473 → 226.385 秒 | 146,756 → 126,459 | 时间减少 5.07%，简报任务耗时增加 10.07% |
-
-两组工具调用均为 6 → 0。客户端未报告底层模型请求次数。不同供应商的统计口径有差异，不能据此推算订阅额度。查看[分项数据与复现步骤](docs/XHIGH.md)。
-
-### 0.8.0 · 早期对照
-
-用 Codex `gpt-6.3-astra` 分别完成客运数据汇总、简报撰写、跨附件核对和源码查证。每项做两组配对，文件预读均设为自适应，只切换「预测上下文」。开启后，8 对中有 7 对用时更短。
-
-| 8 对任务合计 | 关闭 | 开启 |
-| --- | ---: | ---: |
-| 通过关键值检查 | 8/8 | 8/8 |
-| 耗时 | 93.798 秒 | 50.350 秒（减少 46.32%） |
-| 记录到的工具调用 | 6 | 0 |
-| 输入与输出 Token 合计 | 329,721 | 132,416（减少 59.84%） |
-| 未缓存输入 Token | 139,094 | 131,736（减少 5.29%） |
-
-本组未命中任何预备附件页。工具调用降至 0 时，模型仍需回答，Codex 未提供底层模型请求数。Token 合计含缓存输入，不能直接换算为费用或订阅额度。关键值检查只覆盖指定事实。另一次 Qwen 对照有失败和超时，这些小样本无法说明不同模型的整体回答质量或稳定提速幅度。
-
-[实测方法与局限](docs/HARNESS.md) · [逐轮记录](docs/harness-codex.jsonl) · [预测上下文使用说明](desktop/README.zh-CN.md#预测上下文)
-
 ## 模型与工具权限
 
 | 连接方式 | 工作范围 | 使用前需了解 |
@@ -73,7 +52,7 @@ Foreshadow 是一款通用桌面 Agent 运行环境（Agent Harness）。你选�
 | Google Antigravity | 用官方 `agy` 选择可用的 Gemini 或 Claude，按模型 ID 固定强度。 | 前台文字任务，隔离目录内只读。命令、写入、MCP 和 URL 工具停用。 |
 | 本机官方 Codex | 通过 App Server 使用已登录的官方客户端，支持流式对话、项目工具、写入与检查点 | 由本机 Codex 的沙箱和权限约束执行。真实请求使用账号额度。 |
 | 自配模型 API | 支持 OpenAI 兼容、Anthropic、Gemini 三种协议。启用写入后可新建和精确修改文本文件 | 需要模型支持工具调用。命令执行须另外启用并逐次批准，输出可单独决定是否回传。 |
-| 已有 Agent + [独立 MCP v1.4.0](https://github.com/xingchenyd/foreshadow/releases/tag/v1.4.0) | 通过 stdio 提供三个只读工具 | 宿主继续管理自己的模型、命令与文件操作。仅经过 Foreshadow 的请求可复用预读。 |
+| 已有 Agent + [独立 MCP v1.5.0](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.11.0) | 通过 stdio 提供三个只读工具 | 宿主继续管理自己的模型、命令与文件操作。仅经过 Foreshadow 的请求可复用预读。 |
 | 本地验证 | 用两个临时文件观察一次预测命中 | 无需登录或调用模型。演示会等待预读结束，耗时不代表真实任务速度。 |
 
 网页工具需为当前轮显式授权。模型可以读取可见文字、查找内容和列出同源链接，每次跟随链接都需确认。手动终端、自配 API 获批命令和本地服务使用系统用户权限。只运行你信任的脚本。发送任务后，所选模型服务可收到问题、选中的材料、上下文和获准的工具结果。[详细设置和数据范围](desktop/README.zh-CN.md)
@@ -87,11 +66,11 @@ Foreshadow 通过标准输入输出与本机官方 Codex App Server 或 Antigrav
 预览包尚未签名。将 ZIP 和同名校验文件放在一起，在该目录打开 PowerShell。以下命令核对 SHA-256 后再解压到新目录。
 
 ```powershell
-$zip = '.\Foreshadow-Agent-0.10.0-win32-x64.zip'
+$zip = '.\Foreshadow-Agent-0.11.0-win32-x64.zip'
 $expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw).Trim() -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash -ne $expected) { throw 'SHA-256 mismatch' }
-Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.10.0
-& ".\Foreshadow-0.10.0\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
+Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.11.0
+& ".\Foreshadow-0.11.0\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
 ```
 
 ## 提前准备下一次读取
@@ -100,12 +79,11 @@ Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.10.0
 
 **可选的跨项目学习。** 在「工作记忆」中开启后，应用根据最近任务统计文件类型出现的顺序，例如实现文件之后经常打开测试。重复出现的关系可以影响新任务的候选排序。全局偏好与当前工作区约定在本机加密保存，只有点「本轮带入」才会随本次提问发送。
 
-**连续读取不同区间。** [24 个文件的固定回放](docs/RANGES.md)关闭了跨文件预读，前后均返回 375 次请求的结果。复用小文件分行结果后，全文分行次数从 375 降至 24。这一指标只反映本地处理工作量。[八轮 Codex 对照](docs/LIVE.md)中，四组配对任务中自适应组每次都更慢，尚无证据表明它能稳定加快整轮任务或节省订阅额度。
 
 <details>
 <summary>复现购物车示例，检查预读、文件审查和撤销</summary>
 
-1. 在桌面顶栏点「本地验证」，或打开[交互式预读实验室](https://xingchenyd.github.io/foreshadow/lab.html?lang=zh-CN)。桌面验证使用内置运行环境。
+1. 点桌面工具栏中的「本地验证」，在隔离示例中了解工具行为。
 2. 复现真实任务时，将 [购物车示例](examples/northwind-cart) 复制到独立目录，在应用中打开。用已登录的本机 Codex，选择「智能预读」和「允许写入项目」，发送以下要求。
 
 > 请用 foreshadow 的 read_file 依次读取 src/cart.ts 和 src/price.ts，分别调用。将计算结果写入新文件 total.txt，只写数值。用一句中文说明依据。
@@ -132,7 +110,7 @@ Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.10.0
 准备 Git 和 Node.js 22 或更新版本。从固定版本构建服务，项目根目录执行下列命令。
 
 ```sh
-git clone --branch v1.4.0 https://github.com/xingchenyd/foreshadow.git
+git clone --branch agent-v0.11.0 https://github.com/xingchenyd/foreshadow.git
 cd foreshadow
 npm ci
 npm run build
@@ -177,7 +155,6 @@ codex mcp add foreshadow -- node "/absolute/path/to/foreshadow/dist/cli.js" dire
 | `smart` 智能 | 预计会顺着调用链连续浏览，优先覆盖更多文件。 |
 | `adaptive` 自适应 | 想限制无效预读，允许跳过部分可能命中的候选。 |
 
-**真实任务观测。** [八轮 Codex 对照](docs/LIVE.md)中两组各 4 项都通过，但开启自适应后四次都更慢。当前读盘优化尚未证明能加快整轮模型任务或节省订阅额度。
 
 ## 智能预读如何选文件
 
@@ -197,65 +174,8 @@ codex mcp add foreshadow -- node "/absolute/path/to/foreshadow/dist/cli.js" dire
 - **接口与插件。** 可管理可信的本机 stdio MCP 服务，启用后应用到新的 Codex 任务。自配 API 使用服务商自己的密钥，仅保留在当前应用进程中。问题、保留的对话和实际请求的工具内容会发给所选服务。
 - **上下文控制。** 自配 API 每次请求可选 16,000、32,000 或 64,000 个 UTF-16 代码单元。限制按序列化后的请求计算。长文件按行截取，可续读。重复结果复核后只保留一份正文。官方 Codex 自行管理上下文。
 
-## 实测结果和适用范围
-
-### 预读能命中多少次？
-
-本仓库 9 条固定导航路线共 24 次读取，首读后有 15 次可评价的访问。脚本每步都等预读完成。工具正文和结果数据与关闭时一致。
-
-| 策略 | 预读文件次数 | 后续命中 | 前台执行次数 |
-| --- | ---: | ---: | ---: |
-| 关闭 | 0 | 0 / 15 | 24 |
-| 均衡 | 17 | 5 / 15 | 19 |
-| 智能自动 | 21 | 7 / 15 | 17 |
-| 自适应自动 | 15 | 7 / 15 | 17 |
-| 智能指定任务 | 20 | 8 / 15 | 16 |
-| 自适应指定任务 | 14 | 8 / 15 | 16 |
-
-[全量依赖回放](docs/PREDICTION.md)逐一访问 75 条本地相对导入和导出关系。均衡、智能自动和自适应自动各命中 19 次，分别预读 116、140 和 115 次。自适应比智能少 25 次。每条边使用独立会话，这部分变化来自候选与成本筛选。另测连续错过依赖 24 次时，反馈使预读从 24 次降到 7 次。
-
-[Express、Flask、Vue 与 ripgrep 的 32 条路线](docs/REPOSITORIES.md)里，预读完成后，智能命中 34/98，自适应命中 27/98。未复用字节从 635,627 降到 268,773，减少 57.72%。另测连续请求时关闭预读最快。每次间隔 10 毫秒时，智能模式的前台处理时间最低。
-
-### Codex 整轮耗时
-
-[真实模型对照](docs/LIVE.md)使用相同模型，每项任务各跑一次关闭和自适应。三个只读任务和一个配置修复均核对答案与最终文件状态。两组分别调用 Foreshadow 15 次，自适应命中 6 次。
-
-| 四轮合计 | 关闭 | 自适应 |
-| --- | ---: | ---: |
-| 任务正确 | 4/4 | 4/4 |
-| 整轮耗时 | 65.441 秒 | 85.767 秒 |
-| 工具等待合计 | 44.258 毫秒 | 44.746 毫秒 |
-| 输入与输出 token 合计 | 358,975 | 376,182 |
-| 非缓存输入 token | 61,864 | 58,721 |
-
-只测了四对小任务。工具等待时间只占很小一部分。请求次数、输出长度和缓存状态会波动，单次合计无法推断费用。
-
-### 会多用多少 token？
-
-本地预测本身不额外请求模型。宿主注册工具、传递结构化信息和实际返回结果仍可能消耗上下文。[自配 API 对照实验](docs/CONTEXT.md)使用真实本地只读工具与模拟模型响应，关闭预读，在相同的工具序列下比较累计请求正文大小。默认预算为 32,000 个 UTF-16 代码单元。
-
-| 场景 | 旧版字节 | 新版字节 | 减少 |
-| --- | ---: | ---: | ---: |
-| 短文件 | 4,274 | 4,224 | 1.17% |
-| 四个长文件 | 132,807 | 61,264 | 53.87% |
-| 包含两次重复读取 | 204,730 | 60,959 | 70.22% |
-
-实际模型可能要求补读省略的行。上方截图里的 Codex 单轮报告输入 80,741 个 token，其中缓存输入 73,856 个，输出 341 个，耗时约 18.9 秒。单次观测缺少对照，无法据此承诺订阅额度低于某个倍率。三种 API 协议通过本地模拟服务验证，尚未逐一使用付费账号测试。
-
-在源码根目录完成构建后，以下测试和回放均可离线执行。
-
-```sh
-npm test
-npm --prefix desktop ci --ignore-scripts
-node --test "desktop/test/*.test.cjs"
-node scripts/eval-prediction.mjs --details
-node scripts/eval-context.cjs
-node scripts/eval-codex.mjs --dry-run
-node scripts/eval-codex.mjs --report < docs/codex-pairs.jsonl
-```
-
 <details>
-<summary>历史流式实验、SDK 与临时工作区</summary>
+<summary>流式接口、SDK 与临时工作区</summary>
 
 ## 可选的历史流式模式
 
@@ -269,24 +189,6 @@ node scripts/eval-codex.mjs --report < docs/codex-pairs.jsonl
 | `--tools read-only` | 只开放读文件、列目录、搜索工具，同时关闭命令预执行。默认 `all` 开放全部 9 项。 |
 | `--output compact` | 返回紧凑文本，将目录和搜索中的重复字段名整理为列名。完整结构化数据仍保留。默认 `full` 在文本中包含运行指标。 |
 | `--verify-cmd` | 仅当已配置的验证命令被流中反引号完整引用，且允许所有工具时，才可能提前执行。省略时关闭。 |
-
-## 历史流式实验中的 Token 开销
-
-[本地 20 文件对照](docs/TOKEN_BUDGET.md)包含 6 次读取、2 次目录列表和 2 次搜索。关闭、均衡和全量预取三种策略均转发 10 个相同请求，额外请求为 0，三组紧凑工具文本逐字节一致，各为 **1,934 个 Token**。原始结果对象的紧凑 JSON 共 2,327 个，包含计时字段的完整工具文本本次共 3,825 个。只读和全部工具定义分别为 305 和 700 个。
-
-以上采用 `o200k_base` 独立编码。客户端可能缓存、重复注册工具，也可能同时传入文本与结构化数据。实际账单要结合模型、上下文与供应商计费规则。错猜仍有本地磁盘和计算成本。
-
-## 历史流式实验的延迟与复现
-
-[426 文件的真实仓库回放](docs/REAL_WORLD_EVAL.md)中，36 对读取的结果哈希全部一致。短窗口命中 6/18，额外预留 1,500 毫秒后为 12/18。部分小查询直接执行更快。[25 文件演示](src/bench/benchmark.ts)默认给冷读操作增加 18 毫秒模拟延迟，历史记录的 504.62 → 56.15 毫秒（8.99 倍）仅涵盖脚本任务的阻塞工具等待。模型生成、索引和收尾不在计时范围。用 `--io-ms 0` 观察本机实际 I/O。只有最后两条计量命令依赖 Python。
-
-```sh
-npm test
-node dist/cli.js bench --io-ms 0
-node dist/cli.js bench --io-ms 18 --json
-python -m pip install tiktoken==0.12.0
-python scripts/count-context.py
-```
 
 ## 工作原理与 SDK
 
@@ -312,6 +214,6 @@ try {
 
 对可信项目运行 `node dist/cli.js exec "npm test" --workspace . --json` 可查看变化。全部工具模式还提供 `shadow_exec`、`preview_blast_radius`、`commit_shadow`、`rollback_shadow` 和 `foreshadow_metrics`。`write_file` 直接写入当前项目。应用副本的变更之前请核对差异和并发修改。
 
-[影子工作区](src/shadow/)会尝试文件系统克隆，也可能实际复制文件或链接依赖。耗时受仓库大小和磁盘影响。副本无法隔离网络访问和任意宿主机副作用，仅应执行可信命令。早期的[架构说明](docs/ARCHITECTURE.md)与[测试报告](docs/TEST_REPORT.md)保留供历史比较，当前版本行为以源码和 CI 为准。
+[影子工作区](src/shadow/)会尝试文件系统克隆，也可能实际复制文件或链接依赖。耗时受仓库大小和磁盘影响。副本无法隔离网络访问和任意宿主机副作用，仅应执行可信命令。[架构说明](docs/ARCHITECTURE.md)
 
 </details>
