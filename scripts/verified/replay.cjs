@@ -6,14 +6,20 @@ const {createHash} = require('node:crypto');
 const fs = require('node:fs'), path = require('node:path');
 const {setTimeout: delay} = require('node:timers/promises');
 const remaining = process.argv.slice(2).includes('--remaining');
-const prefix = remaining ? 'remaining' : 'verified';
-const cases = remaining ? require('./remaining.json') : require('./selection.json');
-if(remaining) {
-  const ids=[...require('../swe-views.json').cases,...require('./selection.json'),...cases].map(r=>r.id);
+const lite = process.argv.slice(2).includes('--lite');
+assert(!(remaining && lite));
+const prefix = lite ? 'lite' : remaining ? 'remaining' : 'verified';
+const cases = lite ? require('./lite.json') : remaining ? require('./remaining.json') : require('./selection.json');
+if(remaining || lite) {
+  const ids=[...require('../swe-views.json').cases,...require('./selection.json'),...require('./remaining.json')].map(r=>r.id);
   assert.equal(new Set(ids).size,500);
   assert.equal(ids.length,500);
+  if(lite) {
+    assert.equal(cases.length,207);
+    assert.equal(new Set([...ids,...cases.map(x=>x.id)]).size,707);
+  }
 }
-const modes = ['previous', 'cache', 'adaptive', 'request'];
+const modes = [lite?'priorRequest':'previous', 'cache', 'adaptive', 'request'];
 const load = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const hash = data => createHash('sha256').update(data).digest('hex');
 
@@ -42,7 +48,7 @@ function verify(data, timed) {
         assert(r.attempted >= r.hits && r.bytes >= r.unused);
         assert(r.direct + r.hits <= cases[i].reads.length);
         assert(r.seedHits <= r.hits && r.seedHits <= r.seeded && r.seeded <= 1);
-        if (mode !== 'request') assert.equal(r.seeded, 0);
+        if (mode !== 'request' && mode !== 'priorRequest') assert.equal(r.seeded, 0);
         if (mode === 'cache') assert.equal(r.attempted,0);
       }
     }
@@ -52,7 +58,7 @@ function verify(data, timed) {
   console.table(summaries.map(({ms,...r})=>r));
 }
 async function run(peerFactory, mode, row, folder, question, timed) {
-  const active = mode === 'request';
+  const active = mode === 'request' || mode === 'priorRequest';
   let summary, seeds = 0, hits = 0, seedHits = 0, us = 0;
   const named = x => x?.reasons?.some(t=>t==='task-path'||t==='task-module');
   const start = performance.now();
@@ -98,7 +104,7 @@ async function run(peerFactory, mode, row, folder, question, timed) {
 }
 
 async function main(){
-  const [first,directory,flag]=process.argv.slice(2).filter(x=>x!=='--remaining');
+  const [first,directory,flag]=process.argv.slice(2).filter(x=>x!=='--remaining'&&x!=='--lite');
   if(first==='--check'){
     const data=load(path.join(__dirname,'../../docs/'+prefix+'-counts.json'));
     const timing=load(path.join(__dirname,'../../docs/'+prefix+'-times.json'));
@@ -107,11 +113,11 @@ async function main(){
     assert.deepEqual(timing.rows.map(r=>r.digest),data.rows.map(r=>r.digest));
     return;
   }
-  assert(first && directory,'Usage: node replay.cjs <0.11 dist directory> <snapshots> [--timed] [--remaining]');
+  assert(first && directory,'Usage: node replay.cjs <baseline dist directory> <snapshots> [--timed] [--remaining | --lite]');
   delete process.env.FORESHADOW_HABITS;
   const previous=require(path.resolve(first,'index.js')), current=require('../../dist/index.js');
   const base=fs.realpathSync(directory);
-  const questions=load(path.join(base,remaining?'remaining-questions.json':'questions.json'));
+  const questions=load(path.join(base,lite?'lite-questions.json':remaining?'remaining-questions.json':'questions.json'));
   const timed=flag==='--timed';
   const rows=cases.map(r=>({id:r.id,...Object.fromEntries(modes.map(m=>[m,[]]))}));
   const data={modes,interval:timed?5:null,passes:timed?8:1,rows};

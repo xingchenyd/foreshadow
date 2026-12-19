@@ -25,24 +25,33 @@ def download(url):
     return data
 
 
-def select(selected, remaining):
+def select(selected, remaining, lite=False):
     data = {}
-    for start in range(0, 500, 100):
-        page = json.loads(download(f'{DATASET}&offset={start}&length=100'))
-        assert page['num_rows_total'] == 500
+    size = 300 if lite else 500
+    url = DATASET.replace('princeton-nlp%2FSWE-bench_Verified', 'SWE-bench%2FSWE-bench_Lite') if lite else DATASET
+    for start in range(0, size, 100):
+        page = json.loads(download(f'{url}&offset={start}&length=100'))
+        assert page['num_rows_total'] == size
         for item in page['rows']:
             row = item['row']
             key = row['instance_id']
             assert key not in data
             data[key] = row
-    assert len(data) == 500
+    assert len(data) == size
     skip = {r['id'] for r in ORIGINAL['cases']}
-    order = lambda key: sha256(('foreshadow:v12:' + key).encode()).digest()
-    keys = []
-    for repo in sorted({r['repo'] for r in data.values()}):
-        available = (k for k in data if k not in skip and data[k]['repo'] == repo)
-        ranked = sorted(available, key=order)
-        keys.extend(ranked[12:] if remaining else ranked[:12])
+    if lite:
+        skip.update(r['id'] for r in FIRST + json.loads((HERE / 'remaining.json').read_bytes()))
+        keys = sorted(set(data) - skip)
+        assert len(skip) == 500 and len(keys) == 207
+        suite = [dict(id=k, repo=data[k]['repo'], base_commit=data[k]['base_commit']) for k in keys]
+        assert sha256(json.dumps(suite).encode()).hexdigest() == '3e6147ad00edf9fe2bf2966efa679707815d71e47dc54cbc76991b330f063bb5'
+    else:
+        order = lambda key: sha256(('foreshadow:v12:' + key).encode()).digest()
+        keys = []
+        for repo in sorted({r['repo'] for r in data.values()}):
+            available = (k for k in data if k not in skip and data[k]['repo'] == repo)
+            ranked = sorted(available, key=order)
+            keys.extend(ranked[12:] if remaining else ranked[:12])
     assert keys == [x['id'] for x in selected] and not skip.intersection(keys)
     for r in selected:
         row = data[r['id']]
@@ -51,10 +60,11 @@ def select(selected, remaining):
     return {k: data[k]['problem_statement'] for k in keys}
 
 
-def check(row, root):
+def check(row, root, lite=False):
     key = row['id']
     assert re.fullmatch(r'[\w.-]+-\d+', key)
-    url = f"https://swe-bench-submissions.s3.amazonaws.com/verified/{ORIGINAL['run']}/trajs/{key}/{key}.traj"
+    run = 'lite/20250526_sweagent_claude-4-sonnet-20250514' if lite else 'verified/' + ORIGINAL['run']
+    url = f"https://swe-bench-submissions.s3.amazonaws.com/{run}/trajs/{key}/{key}.traj"
     b = download(url)
     assert sha256(b).hexdigest() == row['trajectorySHA256']
     steps = json.loads(b)['trajectory']
@@ -88,21 +98,24 @@ def check(row, root):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('output', type=Path, nargs='?', help='New folder. Omit for source and trace checks only.')
-    ap.add_argument('--remaining', action='store_true', help='Verify the other 335 traces.')
+    group = ap.add_mutually_exclusive_group()
+    group.add_argument('--remaining', action='store_true', help='Verify the other 335 traces.')
+    group.add_argument('--lite', action='store_true', help='Verify the disjoint 207 Lite traces.')
     args = ap.parse_args()
-    selected = json.loads((HERE / 'remaining.json').read_bytes()) if args.remaining else FIRST
-    seeds = select(selected, args.remaining)
+    subset = 'lite' if args.lite else 'remaining' if args.remaining else ''
+    selected = json.loads((HERE / (subset + '.json')).read_bytes()) if subset else FIRST
+    seeds = select(selected, args.remaining, args.lite)
     folder = args.output.resolve() if args.output else None
     if folder:
         folder.mkdir(exist_ok=False)
-        (folder / ('remaining-questions.json' if args.remaining else 'questions.json')).write_text(json.dumps(seeds), encoding='utf8')
+        (folder / ((subset + '-' if subset else '') + 'questions.json')).write_text(json.dumps(seeds), encoding='utf8')
         spec = importlib.util.spec_from_file_location('snapshots', HERE.parent / 'swe-snapshots.py')
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         with ThreadPoolExecutor(3) as pool:
             list(pool.map(lambda r: module.fetch(r, folder), selected))
     with ThreadPoolExecutor(3) as pool:
-        list(pool.map(lambda r: check(r, folder), selected))
+        list(pool.map(lambda r: check(r, folder, args.lite), selected))
     print('Verified', len(selected), 'instances')
 
 
