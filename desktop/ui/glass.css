@@ -594,3 +594,23 @@ main:has(#welcome:not([hidden])) #completions { max-height: max(100px, 86dvh - 1
   #newTask::before { display: none; }
   #welcome h2:hover { background-position: 0; }
 }
+
+/* Quiet, expandable runs of successful reads. Unfinished actions stay visible. */
+.read-group { border: 1px solid var(--line); border-radius: 13px; background: var(--well); }
+.read-group > summary {
+  display: flex; align-items: center; gap: 11px; cursor: pointer; list-style: none;
+  padding: 9px 13px; min-height: 42px; border-radius: inherit;
+  color: var(--muted); font-size: 13px; transition: background .16s;
+}
+.read-group > summary:hover { background: var(--raise); }
+.read-group > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.read-group > summary > strong { font-weight: 550; color: var(--ink); white-space: nowrap; }
+.read-group > summary > span { flex: 1 1 auto; min-width: 0; font: 12px var(--mono); }
+.read-group > summary > small { color: var(--accent); font-size: 12px; white-space: nowrap; }
+.read-group > summary > .icon:first-child { color: var(--accent); width: 17px; }
+.read-group > summary > .icon:last-child { width: 14px; transition: transform .17s; }
+.read-group[open] > summary > .icon:last-child { transform: rotate(180deg); }
+.read-group > .message.tool { margin: 0 8px 6px; border-radius: 9px; }
+@media (prefers-reduced-motion: reduce) {
+  .read-group > summary, .read-group > summary > .icon:last-child { transition: none; }
+}

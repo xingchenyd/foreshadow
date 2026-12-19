@@ -47,8 +47,12 @@ function fixtures() {
     id, cwd, title, provider: 'codex', model: '', mode: 'read-only', prefetch: 'adaptive',
     status: 'completed', updatedAt: Date.now(), messages: [{ role: 'user', text: title }]
   });
+  const example=task('a2',cart,'跟踪小计');
+  example.messages.push(...Array.from({length:5},(_,i)=>({
+    id:'page'+i,role:'tool',name:'read_material',detail:'chunk-'+i,status:i===4?'error':'done'
+  })),{role:'assistant',text:'The requested snapshot was truncated.'});
   fs.writeFileSync(path.join(profile, 'history.json'), JSON.stringify({
-    cwd: cart, tasks: [task('a1', cart, '检查价格'), task('a2', cart, '跟踪小计'), task('b1', catalog, '检查目录')]
+    cwd: cart, tasks: [task('a1', cart, '检查价格'), example, task('b1', catalog, '检查目录')]
   }));
 }
 
@@ -97,6 +101,15 @@ async function smoke() {
   await $('#quickQuery').fill('小计');
   await press('Enter');
   await view(s => s.activeId === 'a2');
+  await $('.read-group').waitFor();
+  assert.equal(await $('.read-group .message.tool').count(),4);
+  assert.equal(await $('.read-group[open]').count(),0);
+  assert(await $('#messages > .tool.failed').isVisible());
+  await press('Control+f');
+  await $('#chatQuery').fill('chunk-1');
+  await $('.read-group[open] .tool[open]').first().waitFor();
+  assert.equal(await $('.read-group[open] .tool[open]').count(),1);
+  await press('Escape');
   await click('#newTask');
   await view(s => !s.activeId);
   await prompt.fill('查看 @car');

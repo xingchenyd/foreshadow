@@ -59,8 +59,11 @@ function createChatTools({ $, el, icon, prompt, panels, warn, pause }) {
     CSS.highlights.set('fs-current',new Highlight(hit));
     if(!move)return;
     pause();
-    const block=hit.startContainer.parentElement.closest('details');
-    if(block)block.open=true;
+    let block=hit.startContainer.parentElement.closest('details');
+    while(block){
+      block.open=true;
+      block=block.parentElement?.closest('details');
+    }
     const rect=hit.getBoundingClientRect(),viewport=stream.getBoundingClientRect();
     stream.scrollTop+=rect.top-viewport.top-viewport.height/2;
     const pre=hit.startContainer.parentElement.closest('pre');

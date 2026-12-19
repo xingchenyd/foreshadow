@@ -36,6 +36,8 @@
   let stopping = false;
   let following = true;
   let previousMessages = [];
+  const messageNodes=[];
+  const groupReads=readGroups({el,icon});
   let deleteId = null;
   const drafts = new Map();
   const collapsed = new Set();
@@ -425,6 +427,7 @@
     $('progress').hidden = !state.busy;
     if (changed) {
       previousMessages = [];
+      messageNodes.length=0;
       messages.replaceChildren();
       following = true;
     }
@@ -438,13 +441,15 @@
           && entry.waitMs === old.waitMs && entry.detail === old.detail && entry.name === old.name &&
           JSON.stringify(entry.prediction) === JSON.stringify(old.prediction))) continue;
       const node = renderMessage(entry,i);
-      const prev = messages.children[i];
+      const prev = messageNodes[i];
+      messageNodes[i]=node;
       if (prev) {
         if (prev.open && entry.role === 'tool') node.open = true;
         prev.replaceWith(node);
-      } else messages.append(node);
+      }
     }
-    while (messages.childElementCount > entries.length) messages.lastElementChild.remove();
+    messageNodes.length=entries.length;
+    if(!from)groupReads(messages,entries,messageNodes,changed);
     previousMessages = entries;
   }
 
