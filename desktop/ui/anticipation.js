@@ -326,6 +326,7 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
         identical:reason,
         pinned:tr('保留的附件按问题逐轮补充。已发送的部分在同一会话内沿用，仍可按需补读。','Adds new sections from the pinned document. Earlier portions remain in this thread and can be read again.'),
         collection:tr('把多份材料放在一起查找相关内容。每份保留出处，匹配更强的材料多选几段。','Compared passages across attachments. Each source stays identifiable, with more space for stronger matches.'),
+        reference:tr('从 @ 引用的文件中，按报错位置和符号选取原始代码行。','Selected lines in the @ reference by error location and symbol.'),
         anchors:tr('按报错位置与相关符号选取原始代码行，可按需补读。','Selected original source lines by error location and symbol. More lines remain available.'),
         continue:tr('沿用上轮已分享的部分源码，模型仍可按需补读。','Reusing the previous source excerpts. Additional lines remain available.'),
         contiguous:tr('修复需要连贯源码，已带入这份附件的全文。初始输入可能增加，可减少分段补读。','The full attached source is included for this repair. More initial input may reduce follow-up reads.'),

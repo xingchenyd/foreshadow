@@ -35,3 +35,11 @@ node "$ROOT/scripts/verified/searches.cjs" --check
 ```
 
 In the [236 evaluation trajectories](../../docs/search-ranks.json), 1,410 searches met the criteria. A recognized view followed 978. Of these, 933 targets appeared in the results, including 450 not previously viewed. Correct fresh suggestions rose from 187 of 259 to 263 of 332. That is 41.6% → 58.4% of the 450 opportunities, with 72.2% → 79.2% precision. The unfiltered comparison gave 496 of 787 → 628 of 965. These are recorded-path decisions before admission, with no timing claim.
+
+## Explicit project references
+
+The desktop app already sends a small summary for a single, explicitly named long source file when predictive context is enabled. A user asking to diagnose a bug can benefit from original lines around a stack frame or symbol. Keep the 2,200 UTF-16 unit budget, whole-file preview ceiling and the fallback summary. Do not change or expand a line range. The attachment policy remains separate. The local selector gives extra weight to quoted and code-like identifiers and the issue heading. Shorter windows leave room for multiple distant clues. It also ignores directory names in @ references. Structure-aware retrieval was motivated in part by [BLUiR](https://users.ece.utexas.edu/~perry/work/papers/1311-RS-ase.pdf). No learned ranker or additional model is involved.
+
+Tune on the same 166 Verified source issues as the attachment selector. Freeze before inspecting location scores on the 207 disjoint Lite tasks. Use unchanged-path Python files that fit a 256 KiB preview and exceed 16,000 characters. Evaluate the earlier summary, the attachment method with a reduced budget, and the compact project selector. All include their ordinary fallbacks. The scorer gives location credit to exact spans only and includes the summary's fact labels in consumed units. Keep the change if complete and any-target retrieval both improve against the previous summary without increasing the cap. This tests a supplied target path, not file discovery or patch quality.
+
+Save the three public Lite pages from `prepare.py` as `data0.json`, `data100.json`, `data200.json`. Run `node scripts/verified/references.cjs DATA_DIR SNAPSHOT_DIR` from a private output folder, using the script's full path. For the committed counts use `node scripts/verified/references.cjs --check`.

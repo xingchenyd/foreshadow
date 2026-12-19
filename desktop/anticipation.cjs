@@ -208,6 +208,12 @@ class Planner {
       const {item,repair,simple,key,previous,plan}=entry;
       let result;
       try{
+        // Only redirect the normal 2,200-character workspace summary.
+        // Never widen a line selection or treat an @ reference as an attachment.
+        const focus=!item.id&&!item.end&&!item.truncated&&sources.length===1&&
+          plan.mode==='structured'&&editSource(item.name,userQuery)
+          ?sourceWindows({name:item.name.split('/').at(-1),text:item.text,query:userQuery,
+            budget:Math.min(perSource,2200),compact:true}):null;
         const held=this.inputs.pinned&&sources.length===1&&simple&&key?
           heldDocument({item,query:userQuery,previous,ratio,provider:this.task.provider,budget:perSource}):undefined;
         if(held){
@@ -216,7 +222,11 @@ class Planner {
           plan.covered=held.covered;
         }
         const reuse=plan.mode==='reuse';
-        if(held){
+        if(focus){
+          plan.reason='reference';
+          plan.limit=Math.min(perSource,2200);
+          result=focus;
+        }else if(held){
           result={kind:'document',facts:[],checks:[],excerpts:held.excerpts};
         }else if(reuse){
           plan.mode='reuse';
@@ -300,6 +310,7 @@ class Planner {
         this.task.provider==='agy'
           ?' Source line numbers start at 1. For missing code use read_file on the supplied local snapshot.'
           :' Source line numbers start at 1. For missing code use read_material with id and find for an exact literal, or offset and length for a specific range.':
+        policy.items.some(s=>s.reason==='reference')?' Source lines start at 1. Use read_file if you need more code.':
         needsRead?' Use read_material(id,offset,length) for more attachment text.':'')+'\n'+rows.filter(Boolean).join('\n')+'\n'+right;
     if(prompt.length>max||prompt.length-left.length-right.length>cap+400||
       ((policy.mode==='ranked'||policy.mode==='incremental'||policy.items.some(s=>s.reason==='anchors'))&&selected.every(x=>x.item.id)&&prompt.length>=original.length)){fallback('margin');return;}

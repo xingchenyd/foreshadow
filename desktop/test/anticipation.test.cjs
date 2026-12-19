@@ -292,3 +292,43 @@ test('a request stopped before preparation never contributes evidence or warm pa
   assert.equal(inputs.pool.prepared.size,0);
   assert.equal(planner.trace.chars,0);
 });
+
+test('a single explicit repair target can supply bounded exact lines without creating an attachment',async t=>{
+  const {file,send,history}=await harness(t);
+  const prefix='  # distant helper\r\n'.repeat(1100);
+  const body='def settle_charge(amount):\r\n    return amount * 4  # MATERIAL_7782\r\n';
+  const code=prefix+body+prefix;
+  file('invoice.py',code);
+  const query='Diagnose the issue in @invoice.py when calling settle_charge(amount).';
+  const {prompt,options,state}=await send({...codex,text:query,anticipate:true});
+  assert.equal(state.anticipation.policy.reason,'reference');
+  assert.equal(state.anticipation.policy.sentChars<=2200,true);
+  assert.equal(options.readMaterial,undefined);
+  assert.doesNotMatch(prompt,/read_material/);
+  const row=JSON.parse(prompt.split('\n').find(s=>s.startsWith('{"file"')));
+  assert.equal(row.id,undefined);
+  assert.equal(row.file,'invoice.py');
+  assert(row.selected.some(s=>s.text.includes(body)));
+  for(const s of row.selected){
+    assert.equal(s.text,code.slice(s.offset,s.offset+s.text.length));
+    assert.equal(s.line,code.slice(0,s.offset).split('\n').length);
+  }
+  assert.doesNotMatch(history(),/MATERIAL_7782/);
+  file('invoice.py',code.replace('MATERIAL_7782','NEW_COPY_8735'));
+  const again=await send({...codex,text:query,anticipate:true});
+  assert.match(again.prompt,/NEW_COPY_8735/);
+  assert.doesNotMatch(again.prompt,/MATERIAL_7782/);
+});
+
+test('a repair request cannot widen an explicit line range, clipped preview or multi-source selection',async t=>{
+  const {file,send}=await harness(t);
+  const before='unrelated = True\n'.repeat(1400);
+  const after='def settle_charge():\n    return 7  # OUT_OF_SCOPE_98\n';
+  file('bill.py',before+after);
+  file('large.py',before.repeat(12)+after);
+  for(const ref of ['@bill.py#L1-L1200','@large.py','@bill.py#L1-L1200 @large.py']){
+    const {prompt,state}=await send({...api,text:'修复 '+ref+' 报错 settle_charge()',anticipate:true});
+    assert.notEqual(state.anticipation.policy.reason,'reference');
+    assert.doesNotMatch(prompt,/OUT_OF_SCOPE_98/);
+  }
+});

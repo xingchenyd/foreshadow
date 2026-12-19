@@ -52,7 +52,7 @@ function locations(diff,lines) {
   assert(list.every(n=>n>=1&&n<=lines));
   return list;
 }
-function grade(text,windows,diff) {
+function grade(text,windows,diff,selectors=methods,ceiling=limit) {
   const lines=text.split('\n');
   if(!lines.at(-1))lines.pop();
   let offset=0;
@@ -64,13 +64,13 @@ function grade(text,windows,diff) {
   const loc=locations(diff,spans.length);
   if(!loc.length)return;
   const score={targets:loc.length};
-  for(const m of methods){
+  for(const m of selectors){
     let units=0;
     for(const s of windows[m]){
       assert.equal(text.slice(s.offset,s.offset+s.text.length),s.text);
       units+=s.text.length;
     }
-    assert(units<=limit,m+' exceeds the character limit');
+    assert(units<=ceiling,m+' exceeds the character limit');
     const covered=loc.filter(n=>windows[m].some(s=>s.offset<=spans[n-1][0]&&s.offset+s.text.length>=spans[n-1][1]));
     score[m]=[covered.length,units];
   }

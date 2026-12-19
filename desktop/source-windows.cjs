@@ -1,5 +1,5 @@
 'use strict';
-// Rank only the source explicitly attached by the user. Preserve original
+// Rank only a source the user explicitly attached or named. Preserve original
 // offsets, indentation and line endings, even for adjacent windows.
 const noise=new Set(('with that have this what which from would should will where then only about there does other '+
   'when class function import issue code file name model answer please data return true false none self test '+
@@ -7,16 +7,22 @@ const noise=new Set(('with that have this what which from would should will wher
 const id=/[a-z_][a-z_0-9]{2,79}/gi;
 const decl=/^\s*(?:(?:export|default|public|private|static|async|pub|abstract|declare)\s+)*(?:class|interface|def|function|fn|func|let|const|type|struct|trait|enum)\s+([$\w]+)/;
 const normalize=word=>word.toLowerCase().replace(/^_+|_+$/g,'');
-function cues(query,name){
+function cues(query,name,compact){
   const words=new Map(),positions=new Set();
   const issue=query.length>16000?query.slice(0,8000)+'\n'+query.slice(-8000):query;
-  for(const m of issue.matchAll(id)){
+  // On a short reference budget, a repeated directory name should not
+  // beat a quoted identifier in the user's problem description.
+  const input=compact?issue.replace(/@"[^"\n]+"|@[\w.\/-]+/g,' '):issue;
+  const heading=compact&&input.split('\n').find(line=>line.trim().length>=24);
+  const start=heading?input.indexOf(heading):-1;
+  for(const m of input.matchAll(id)){
     const key=normalize(m[0]);
     if(!key||noise.has(key))continue;
-    const left=issue[m.index-1],right=issue[m.index+m[0].length];
+    const left=input[m.index-1],right=input[m.index+m[0].length];
     const marked=/[\x60."']/.test(left||'')||/[\x60(]/.test(right||'');
     const technical=/_|[a-z][A-Z]/.test(m[0]);
-    const weight=(marked?2:1)*(technical?1.6:1);
+    const early=heading&&start<=m.index&&m.index<start+Math.min(180,heading.length);
+    const weight=compact?(marked?3:1)*(technical?2:1)*(early?2:1):(marked?2:1)*(technical?1.6:1);
     words.set(key,Math.max(words.get(key)||0,weight));
     if(words.size>=384)break;
   }
@@ -26,9 +32,9 @@ function cues(query,name){
   return {words,positions};
 }
 
-function sourceWindows({name,text,query,budget}){
+function sourceWindows({name,text,query,budget,compact=false}){
   if(text.length<=budget||text.length>400000||budget<900)return;
-  const {words,positions}=cues(query,name);
+  const {words,positions}=cues(query,name,compact);
   if(!words.size&&!positions.size)return;
   const lines=text.split(/\n|\r(?!\n)/);
   if(lines.length>30000)return;
@@ -70,11 +76,12 @@ function sourceWindows({name,text,query,budget}){
   matches.sort((a,b)=>b.rank-a.rank||a.n-b.n);
   if(matches[0].rank<6)return;
   const selected=[];
+  const first=compact ? .35 : .48,other=compact ? .22 : .29;
   let left=budget;
   for(const {n} of matches){
     if(left<300||selected.length>=7)break;
     if(selected.some(r=>n>=r.a&&n<r.b))continue;
-    const max=Math.min(left,Math.floor(budget*(selected.length===0 ? .48 : .29)));
+    const max=Math.min(left,Math.floor(budget*(selected.length ? other : first)));
     let a=n,b=n+1;
     if(starts[b]-starts[a]>max)continue;
     const prev=selected.reduce((l,r)=>r.b<=n?Math.max(l,r.b):l,0);
