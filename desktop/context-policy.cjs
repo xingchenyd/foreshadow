@@ -177,8 +177,34 @@ function matches(context,keys,index) {
 }
 
 function ranked(context,input,options,limit,index) {
+  const introductions=options.length?undefined:require('./linked-passages.cjs').linkedPassages(context,input,limit,terms);
+  if(!introductions)return windows(context,input,options,limit,index);
+  const free=limit-introductions.reduce((n,[a,b])=>n+b-a+2,0);
+  if(free>=650&&context.length>12000){
+    const remaining=terms(input);
+    for(const [lo,hi] of introductions){
+      visitTokens(context.slice(lo,hi),(_,word)=>{
+        remaining.delete(stem(word));
+        if(!remaining.size)return false;
+      });
+    }
+    const more=windows(context,input,options,free,index,remaining.size?remaining:undefined);
+    introductions.push(...more.ranges);
+  }
+  // A deep hit can straddle the edge of an introduction. Keep both the
+  // overlap and the unseen part without duplicating their bytes.
+  const ranges=[];
+  for(const [start,end] of introductions.sort((a,b)=>a[0]-b[0])){
+    const last=ranges.at(-1);
+    if(last&&start<=last[1])last[1]=Math.max(end,last[1]);
+    else ranges.push([start,end]);
+  }
+  return {ranges,linked:true};
+}
+
+function windows(context,input,options,limit,index,question=terms(input)) {
   const stride=66;
-  const question = terms(input), choices = options.map(terms);
+  const choices = options.map(terms);
   const keys = new Set([question,...choices].flatMap(g=>[...g.keys()]));
   const {offsets,hits}=matches(context,keys,index);
   const freq=new Map();
@@ -290,10 +316,11 @@ function selectEvidence({text,query='',name='',budget=4800},index){
   const prompt=query.slice(-4096);
   const options=prompt.split(/\n\s*[A-H][.)、]\s*/);
   const question=options.shift().split(/(?:Question|问题)\s*[：:]/i).at(-1);
-  const {ranges,paragraphs}=ranked(text,question,options.slice(0,8),limit,index);
+  const {ranges,paragraphs,linked}=ranked(text,question,options.slice(0,8),limit,index);
   if(!ranges.length)return result([slice(text,0,limit)],'opening');
   const selected=result(ranges.map(([l,r])=>slice(text,l,r)),'relevant');
   if(paragraphs)selected.paragraphs=true;
+  if(linked)selected.linked=true;
   return selected;
 }
 

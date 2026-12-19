@@ -18,6 +18,7 @@
   "files": [
     "index.js",
     "dist/context-policy.cjs",
+    "dist/linked-passages.cjs",
     "dist/LICENSE",
     "cordis.patch.yml",
     "README.md"

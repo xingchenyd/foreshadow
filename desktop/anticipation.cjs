@@ -235,7 +235,7 @@ class Planner {
             plan.reason='collection';
           }
           this.signal.throwIfAborted();
-          plan.match=ranked.paragraphs?'paragraphs':ranked.reason;
+          plan.match=ranked.linked?'headings':ranked.paragraphs?'paragraphs':ranked.reason;
           if(ranked.reason==='opening'&&item.id&&item.text.length>=32000){fallback('ambiguous');return;}
           // Reprice the actual selected spans after the routing and
           // feedback gates change their length. Excludes server-side tokens.

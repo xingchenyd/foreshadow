@@ -14,10 +14,10 @@ const appFiles = [
   'providers.cjs', 'context.cjs', 'codex.cjs', 'agy.cjs', 'demo.cjs',
   'main.cjs', 'stream.cjs', 'preload.cjs', 'prefetch.cjs', 'review.cjs',
   'workspace.cjs', 'project.cjs', 'storage.cjs', 'workbench.cjs', 'collection.cjs',
-  'ui'
+  'linked-passages.cjs', 'ui'
 ];
 const workerFiles = [
-  'prepare-worker.cjs', 'context-policy.cjs', 'evidence.cjs', 'materials.cjs', 'workbook-values.cjs',
+  'prepare-worker.cjs', 'context-policy.cjs', 'linked-passages.cjs', 'evidence.cjs', 'materials.cjs', 'workbook-values.cjs',
   'exports.cjs', 'exports', 'THIRD-PARTY-NOTICES.txt'
 ];
 module.exports={appFiles,workerFiles};
