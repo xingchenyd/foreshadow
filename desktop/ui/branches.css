@@ -42,3 +42,32 @@
 .fork-source pre { font:inherit; white-space:pre-wrap; overflow:auto; max-height:220px; border-left:2px solid var(--line); padding-left:14px; }
 .fork-source .fork-parent { color:var(--accent); padding-left:0; }
 .fork-children[hidden], .fork-permission[hidden] { display:none; }
+
+.fork-search {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:2px 9px;
+  margin:0 0 7px;
+  color:var(--muted);
+  border-radius:11px;
+  border:1px solid var(--line);
+  background:var(--hover);
+  transition:border-color .18s ease;
+}
+.fork-search:focus-within { border-color:var(--accent); }
+.fork-search .icon { width:15px; height:15px; flex:none; }
+.fork-search input {
+  min-width:0;
+  flex:auto;
+  background:none;
+  color:var(--ink);
+  font:inherit;
+  font-size:13px;
+  border:0;
+  padding:7px 0;
+  outline:none;
+}
+.fork-search button { font-size:12px; padding:6px 2px; color:var(--accent); }
+.fork-search button:disabled { color:var(--muted); }
+.fork-search[hidden], .fork-search button[hidden] { display:none; }

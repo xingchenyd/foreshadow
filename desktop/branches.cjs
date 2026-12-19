@@ -25,6 +25,70 @@ function excerpt(entries,max=MAX_REFERENCE){
   const tail=safeTail(combined,max-first.length-mark.length);
   return first+mark+tail;
 }
+// The user can narrow an overlong branch before sharing anything. Search
+// just the visible prefix, including incomplete exchanges as individual
+// messages so a tool event can never become part of the handoff.
+function byTopic(entries,topic){
+  const {SessionHistory}=require('./context.cjs');
+  const rows=[];
+  let turn=0;
+  for(const entry of entries){
+    if(entry.role==='user'&&!entry.steered)turn++;
+    if(!['user','assistant','reference'].includes(entry.role)||typeof entry.text!=='string'||!entry.text.trim())continue;
+    rows.push({turn,role:entry.role,text:entry.text});
+  }
+  const chosen=new Map();
+  let room=MAX_REFERENCE;
+  function add(i,start,size){
+    if(chosen.has(i)||chosen.size===6||room<100)return;
+    const row=rows[i],prefix=(row.turn?'#'+row.turn+' ':'')+row.role+': ';
+    const body=row.text;
+    const allowance=Math.min(size,room-prefix.length-10);
+    let from=Math.max(0,Math.min(start,body.length-allowance));
+    if(/[\uDC00-\uDFFF]/.test(body[from]))from--;
+    const part=safeHead(body.slice(from,from+allowance),allowance);
+    const line=prefix+(from?'… ':'')+part+(from+part.length<body.length?' …':'');
+    chosen.set(i,line);
+    room-=line.length+2;
+  }
+  // Literal matches handle IDs, punctuation, short names and the middle of a
+  // long reply. Unicode case folding must not move offsets in the source.
+  const literal=new RegExp(topic.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&'),'iu');
+  for(let i=rows.length-1;i>=0&&chosen.size<6&&room>=100;i--){
+    const pos=rows[i].text.search(literal);
+    if(pos>=0)add(i,pos-260,1100);
+  }
+  if(!chosen.size){
+    const session=new SessionHistory();
+    // Bound indexing on the main process even for 240 long messages.
+    const cap=Math.min(8000,Math.floor(320000/Math.max(1,rows.length)));
+    for(const {role,text} of rows){
+      const s=safeHead(text,cap);
+      session.remember(session.live,role==='user'?s:'',role==='user'?'':s);
+    }
+    for(const hit of session.recoverTopic(topic,{visible:0,limit:4700})){
+      add(hit.turn-1,hit.offset,hit.content.length);
+    }
+  }
+  if(!chosen.size)return '';
+  // Include a brief matching exchange's other speaker if there is room.
+  for(const i of [...chosen.keys()]){
+    const row=rows[i],j=i+(row.role==='user'?1:-1);
+    if(row.turn&&rows[j]?.turn===row.turn&&rows[j].role!==row.role&&rows[j].text.length<=Math.min(700,room-45)){
+      add(j,0,700);
+    }
+  }
+  return [...chosen.keys()].sort((a,b)=>a-b).map(i=>chosen.get(i)).join('\n\n');
+}
+
+function match(work,request){
+  const data=preview(work,request);
+  if(request.stamp!==data.stamp)throw new Error('对话、工作区或可用模型已变化，请重新选择分支。');
+  const topic=typeof request.topic==='string'?request.topic.trim():'';
+  if(!topic||topic.length>256||!data.clipped)return '';
+  return byTopic(work.current.messages.slice(0,data.index+1),topic);
+}
+
 function routes(work){
   const routes=[];
   if(work.connection.ready){
@@ -55,7 +119,8 @@ function preview(work,{id,index}={}){
   const children=source.messages[index].branchPoint?
     work.history.tasks.filter(task=>task.branchOf===id&&task.branchPoint===source.messages[index].branchPoint)
       .map(({id,title})=>({id,title})):[];
-  return {id,index,turn,reference,stamp,options,start,effort:source.effort||'',children};
+  const length=visible.reduce((n,m)=>['user','assistant','reference'].includes(m.role)&&m.text?.trim()?n+m.role.length+3+m.text.length:n,-1);
+  return {id,index,turn,reference,stamp,options,start,effort:source.effort||'',children,clipped:length>MAX_REFERENCE};
 }
 
 function fork(work,request={}){
@@ -92,4 +157,4 @@ function fork(work,request={}){
   work.clearDraft();
   return draft.id;
 }
-module.exports={excerpt,preview,fork,apiBinding,rootBinding};
+module.exports={excerpt,byTopic,match,preview,fork,apiBinding,rootBinding};

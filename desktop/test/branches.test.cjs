@@ -171,3 +171,43 @@ test('persist a pending request before a reply and do not replay it after a rest
     assert.equal(calls.length,1);
   }finally{release();await live;}
 });
+
+test('search an overlong handoff by topic before sending, ignoring tools, later turns and another provider',async t=>{
+  const {w,calls}=await fixture(t);
+  const first=await run(w,ask);
+  const row=first.messages[1];
+  row.text='a'.repeat(9000)+'中文原文 🌙 quote [B-152] 到货日期为三月五日。'+'x'.repeat(8200);
+  first.messages.push({role:'tool',text:'private details B-152'});
+  await run(w,{text:'Include this turn'});
+  const index=first.messages.length-1;
+  await run(w,{text:'exclude later content B-152'});
+  const data=preview(w,index);
+  assert.equal(data.clipped,true);
+  assert(!data.reference.includes('B-152'));
+  const search=topic=>w.branch({action:'match',id:data.id,index,stamp:data.stamp,topic});
+  const focused=search('[B-152]');
+  assert.match(focused,/三月五日/);
+  assert(focused.length<=5000&&focused.isWellFormed());
+  assert.doesNotMatch(focused,/include this|later content|private details/i);
+  assert.equal(search('x'.repeat(257)),'');
+  assert.equal(search('unrelated keyword'),'');
+  assert.equal(calls.length,3);
+  first.updatedAt+=1;
+  assert.throws(()=>search('[B-152]'),/变化/);
+});
+
+test('handoff search handles partial sentences, keeps speaker labels, and clips only whole Unicode characters',()=>{
+  const {byTopic}=require('../branches.cjs');
+  const questions=Array.from({length:25},(_,i)=>[
+    {role:'user',text:i===3?'I asked for the cobalt kiln readings.':'bananas'},
+    {role:'assistant',text:i===3?'The reading is 871 degrees.':'🍌'.repeat(1500)}
+  ]).flat();
+  const topic=byTopic(questions,'What did I say about my kiln?');
+  assert.match(topic,/#4 user: I asked for the cobalt/);
+  assert.match(topic,/#4 assistant: The reading is 871/);
+  const punctuation='0???[A){}]';
+  assert.match(byTopic([{role:'user',text:punctuation}],'{}'),/0\?/);
+  const fruit=byTopic(questions,'🍌');
+  assert(fruit.length<=5000&&fruit.isWellFormed());
+  assert.equal(byTopic([{role:'error',text:'kiwi'},{role:'tool',text:'kiwi'}],'kiwi'),'');
+});

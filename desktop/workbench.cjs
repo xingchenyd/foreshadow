@@ -186,6 +186,7 @@ class Workbench {
   branch(input){
     this.navigable();
     if(input?.action==='preview')return branches.preview(this.active,input);
+    if(input?.action==='match')return branches.match(this.active,input);
     if(input?.action==='create'){
       const source=this.active;
       const id=branches.fork(source,input);

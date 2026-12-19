@@ -23,6 +23,13 @@ function createBranches({el,icon,bridge,warn,errorText,focusPrompt,openTask}) {
   label.htmlFor='forkReference';
   const field=el('textarea');field.id=label.htmlFor;field.maxLength=5000;
   field.spellcheck=false;
+  const filter=el('div','fork-search');
+  const topic=el('input');
+  topic.type='search';topic.maxLength=256;
+  topic.spellcheck=false;topic.autocomplete='off';
+  const find=el('button','text-button'),undo=el('button','text-button');
+  filter.append(icon('search'),topic,find,undo);
+  let previous,searching=false;
   const issue=el('p','fork-issue');
   issue.setAttribute('role','alert');
   const actions=el('div','actions');
@@ -30,7 +37,7 @@ function createBranches({el,icon,bridge,warn,errorText,focusPrompt,openTask}) {
   const create=el('button','primary');
   actions.append(cancel,create);
   row.append(models,effort);
-  dialog.append(header,hint,children,row,label,field,allow,issue,actions);
+  dialog.append(header,hint,children,row,label,filter,field,allow,issue,actions);
   document.body.append(dialog);
 
   function feedback(message=''){
@@ -42,7 +49,12 @@ function createBranches({el,icon,bridge,warn,errorText,focusPrompt,openTask}) {
   }
   function validate(){
     length.textContent=field.value.length+' / 5,000';
-    create.disabled=!!(saving||locked||!selected()||!field.value.trim()||field.value.length>5000);
+    field.readOnly=searching||saving;
+    find.disabled=saving||searching||locked||!topic.value.trim();
+    undo.disabled=saving||searching||locked;
+    undo.hidden=previous===undefined;
+    topic.disabled=saving||searching;
+    create.disabled=!!(searching||saving||locked||!selected()||!field.value.trim()||field.value.length>5000);
     cancel.disabled=saving;
   }
   function select(){
@@ -56,12 +68,42 @@ function createBranches({el,icon,bridge,warn,errorText,focusPrompt,openTask}) {
     write.checked=false;
     feedback();validate();
   }
+  topic.oninput=()=>{feedback();validate();};
+  topic.onkeydown=e=>{
+    if(e.key==='Enter'&&!e.isComposing){
+      e.preventDefault();e.stopPropagation();
+      if(!find.disabled)find.click();
+    }
+  };
+  undo.onclick=()=>{
+    if(previous===undefined)return;
+    field.value=previous;previous=undefined;
+    feedback();validate();field.focus();
+  };
+  find.onclick=async()=>{
+    if(!preview||find.disabled)return;
+    const request=preview;
+    const {id,index,stamp}=request;
+    searching=true;feedback();validate();
+    try{
+      const value=await bridge.branch({action:'match',id,index,stamp,topic:topic.value});
+      if(request!==preview||!dialog.open)return;
+      if(!value){
+        feedback(tr('这一轮以前没有找到相关内容。','No matching text through this turn.'));return;
+      }
+      if(value!==field.value){
+        previous=field.value;field.value=value;field.scrollTop=0;
+      }
+      field.focus();
+    }catch(e){if(request===preview)feedback(t(errorText(e)));}
+    finally{searching=false;validate();}
+  };
   models.onchange=select;
   field.oninput=()=>{feedback();validate();};
   cancel.onclick=()=>dialog.close();
   dialog.oncancel=e=>{if(saving)e.preventDefault();};
   dialog.onclose=()=>{
-    preview=null;field.value='';children.replaceChildren();models.replaceChildren();
+    preview=null;field.value='';topic.value='';previous=undefined;children.replaceChildren();models.replaceChildren();
   };
   create.onclick=async()=>{
     if(!preview||create.disabled||saving||!selected())return;
@@ -87,6 +129,12 @@ function createBranches({el,icon,bridge,warn,errorText,focusPrompt,openTask}) {
       hint.textContent=tr('选好模型，核对要引用的文字。发送新问题时才会共享下方内容。附件、工具记录和单次授权留在原会话。','Review the excerpt before changing models. It is shared only when you send a new question. Attachments, tool logs and one-time permissions stay behind.');
       grant.textContent=tr('允许新分支修改当前工作区','Allow this branch to edit the workspace');
       label.replaceChildren(tr('引用内容','Shared excerpt'),length);
+      filter.hidden=!data.clipped;
+      topic.placeholder=tr('按主题找回更早的对话','Find earlier context by topic');
+      topic.setAttribute('aria-label',topic.placeholder);
+      topic.value='';previous=undefined;
+      find.textContent=tr('提取节选','Find excerpts');
+      undo.textContent=tr('还原','Restore');
       models.setAttribute('aria-label',tr('分支模型','Branch model'));
       effort.setAttribute('aria-label',tr('推理强度','Reasoning effort'));
       children.replaceChildren();

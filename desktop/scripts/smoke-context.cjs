@@ -21,7 +21,7 @@ const server=http.createServer(async(req,res)=>{
   const request=JSON.parse(Buffer.concat(chunks));
   calls.push(request);
   const answer=msg=>res.end(JSON.stringify({choices:[{message:{role:'assistant',...msg}}]}));
-  return answer({content:'查阅完毕。'});
+  return answer({content:calls.length===3?'先前段落。'.repeat(1500)+'待核对的交付批次是 HX-772。'+'后续段落。'.repeat(1400):'查阅完毕。'});
 });
 async function run(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -85,9 +85,19 @@ async function run(){
   assert(!fs.readFileSync(path.join(profile,'history.json'),'utf8').includes('十月二日'));
   // Fork one answer, review its visible text and start a separate
   // thread. Verify nothing is sent at creation, including the attachment.
+  await $('.fork-answer').last().click();
+  await $('.fork-search input').fill('HX-772');
+  await $('.fork-search input').press('Enter');
+  await $('.fork-search button').last().waitFor();
+  assert.match(await $('#forkReference').inputValue(),/HX-772/);
+  assert.equal(calls.length,3);
+  await $('.fork-search button').last().click();
+  assert.doesNotMatch(await $('#forkReference').inputValue(),/HX-772/);
+  await page.keyboard.press('Escape');
   await $('.fork-answer').first().click();
   await $('.fork-dialog[open]').waitFor();
   assert.equal(await $('.fork-permission input').isChecked(),false);
+  assert.equal(await $('.fork-search').isVisible(),false);
   assert(!(await $('#forkReference').inputValue()).includes('再核对'));
   await $('#forkReference').fill('approved context');
   await $('.fork-dialog .primary').click();
