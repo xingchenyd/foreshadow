@@ -116,7 +116,7 @@ async function collect(provider,specs,study={assigned,turnCount,advance}){
   const OpenAI=capture(CodexSession),Google=capture(AgySession);
   const ws=new Workspace({historyFile,history:{cwd,tasks:[]},update(){},
     createCodex:emit=>new OpenAI({codexPath:process.env.FORESHADOW_CODEX_PATH||'codex',nodePath:process.execPath,
-      cliPath:path.resolve(__dirname,'../../dist/cli.js'),turnTimeout:420000,emit:observe(emit)}),
+      cliPath:study.cliPath||path.resolve(__dirname,'../../dist/cli.js'),turnTimeout:420000,emit:observe(emit)}),
     createAgy:emit=>new Google({emit:observe(emit),turnTimeout:420000})});
   async function run(spec){
     const {id,arm,rep,position}=study.assigned(spec);
@@ -127,8 +127,9 @@ async function collect(provider,specs,study={assigned,turnCount,advance}){
       return;
     }
     ws.newTask();ws.history.tasks.length=0;
+    if(study.workspace)await ws.selectProject(study.workspace(spec,base));
     const history=id.startsWith('L')?require('./history.cjs').prepare(id):undefined;
-    const log={id,model,arm,rep,position,rows:[],answers:[],started:new Date().toISOString()};
+    const log={id,model,arm,rep,position,...(study.workspace?{navigation:true}:{}),rows:[],answers:[],started:new Date().toISOString()};
     const store=()=>{
       fs.writeFileSync(file+'.new',JSON.stringify(log),{flag:'wx',mode:0o600});
       fs.renameSync(file+'.new',file);
@@ -153,7 +154,7 @@ async function collect(provider,specs,study={assigned,turnCount,advance}){
       // Begin at submission. No simulated user delay and no free worker
       // lead time. Memory selection is included, fixture I/O and scoring aren't.
       start=history||study.timeSelection?before:performance.now();
-      ws.run({provider,model,effort:isCodex?'xhigh':'',mode:'read-only',prefetch:'adaptive',
+      ws.run({provider,model,effort:isCodex?'xhigh':'',mode:'read-only',prefetch:study.prefetch?.(arm)||'adaptive',
         text:item.text,materials,anticipate,pinned:item.pinned===true});
       await ws.pending?.done;
       const ms=elapsed(start),task=ws.current;
@@ -167,6 +168,7 @@ async function collect(provider,specs,study={assigned,turnCount,advance}){
         policy:plan?.policy?.mode||null,reason:plan?.policy?.reason||null,
         tools:events.length,reads:events.filter(m=>m.name==='read_material'||m.name==='read_file').length,
         hits:plan?.hits||0,indexReuse:plan?.indexReuse||0,earlier:item.earlier??null,retained:item.retained??null};
+      if(study.metrics)row.navigation=study.metrics(task.cwd,events);
       observed=null;
       log.answers.push(answer);log.rows.push(row);
       store();
@@ -188,7 +190,10 @@ async function collect(provider,specs,study={assigned,turnCount,advance}){
   }finally{
     await ws.close();
     for(const f of [historyFile,historyFile+'.tmp'])if(fs.existsSync(f))fs.unlinkSync(f);
-    fs.rmdirSync(cwd);fs.rmdirSync(base);
+    study.cleanup?.(base);
+    for(const dir of [cwd,base]){
+      try{fs.rmdirSync(dir);}catch(e){if(e.code!=='ENOENT')throw e;}
+    }
   }
 }
 

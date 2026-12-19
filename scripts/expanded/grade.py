@@ -38,10 +38,13 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def edits(raw, source):
+def edits(raw, source, target=None):
     text = source.decode()
     trimmed = re.sub(r'(^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$)', '', raw.strip())
-    changes = json.loads(trimmed)['edits']
+    proposal = json.loads(trimmed)
+    if target is not None and proposal['file'] != target:
+        raise ValueError('Different source file selected')
+    changes = proposal['edits']
     if not isinstance(changes, list) or not 1 <= len(changes) <= 3:
         raise ValueError('Invalid edit count')
     for change in changes:
@@ -122,7 +125,7 @@ def main():
             if not run.get('done') or run['pass'] is not None:
                 continue
             try:
-                patch = edits(run['answers'][1], src)
+                patch = edits(run['answers'][1], src, spec['file'] if run.get('navigation') else None)
             except (TypeError, KeyError, ValueError, UnicodeError):
                 score = {'applied': False, 'pass': False}
             else:
