@@ -205,18 +205,18 @@ class ApiSession {
       this.#settings = settings;
       this.#history = new SessionHistory();
       this.tools?.close();
-      this.config = Object.freeze({ cwd, mode, prefetch, taskType, gitHistory, habits, taskPaths });
+      this.config = Object.freeze({ cwd, mode, prefetch, taskType, gitHistory, habits });
       this.writer = mode === 'workspace-write' ? new files.WorkspaceFiles(cwd) : null;
-      await this.#connect();
+      await this.#connect(taskPaths);
     } finally {
       this.starting = false;
     }
   }
 
-  async #connect() {
+  async #connect(taskPaths) {
     if (this.#closed) throw new Error('API 会话已关闭。');
-    this.seen = new Set();
-    this.tools = new LocalTools(this.launch, this.config);
+    // A reconnect after a write must not replay the original task hints.
+    this.tools = new LocalTools(this.launch, { ...this.config, taskPaths });
     try { await this.tools.initialize(); }
     catch {
       this.tools.close();
@@ -234,14 +234,13 @@ class ApiSession {
       const { name, arguments: raw } = call.function;
       const args = normalizeArgs(name, raw);
       const key = name + ':' + JSON.stringify(args);
-      const scope = name === 'read_file' ? name + ':' + args?.path : name;
-      return { call, args, key, scope };
+      return { call, args, key };
     });
-    // Don't reuse scan snapshots or a previously requested file across round trips.
-    // The same direct process can still warm other dependencies in the meantime.
-    if (requests.some(r => this.seen.has(r.scope))) this.tools.close();
+    // The bundled direct peer checks file freshness on every new request
+    // and never retains completed directory or search snapshots. Keep its
+    // process and prediction state across read-only round trips.
     const batch = new Map();
-    for (const { call, args, key, scope } of requests) {
+    for (const { call, args, key } of requests) {
       signal.throwIfAborted();
       const writing = files.names.includes(call.function.name);
       const command = call.function.name === 'run_command';
@@ -256,9 +255,8 @@ class ApiSession {
           this.writer.reads.clear();
           context.invalidateReads();
         } else if (!result.failed) context.invalidateReads(args.path);
-      } else {
-        if (TOOLS.includes(call.function.name)) this.seen.add(scope);
-        if (!result.failed && call.function.name!=='browse_page') batch.set(key, result);
+      } else if (!result.failed && call.function.name!=='browse_page') {
+        batch.set(key, result);
       }
       context.result(call.id, writing ? 'mutation:' + this.#sequence : command ? 'command:' + this.#sequence : key, result);
     }

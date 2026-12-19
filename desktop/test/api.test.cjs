@@ -243,6 +243,7 @@ test('same-batch calls share one read, later rounds and later turns recheck exte
     }
     reply(res, { content: 'ok' });
   });
+  const worker = session.tools.child;
   await session.send('repeat');
   assert.equal(JSON.stringify(calls[1]).match(/rate = 101/g).length, 1);
   assert.match(JSON.stringify(calls[2]), /rate = 102/);
@@ -252,6 +253,34 @@ test('same-batch calls share one read, later rounds and later turns recheck exte
   await session.send('refresh');
   assert.match(JSON.stringify(calls[4]), /rate = 103/);
   assert.doesNotMatch(JSON.stringify(calls[4]), /rate = 10[12]/);
+  assert.equal(session.tools.child, worker);
+});
+
+test('a live direct peer projects new ranges while rechecking search and directory results', async t => {
+  const {session, calls, cwd, events} = await setup(t, async (res, i) => {
+    if (i === 2) await fs.writeFile(path.join(cwd, 'shipping.ts'), 'export const invoice = 370;');
+    if (i > 2) return reply(res, { content: 'ok' });
+    reply(res, { tool_calls: [
+      call('line'+i, 'read_file', { path:'lines.ts', startLine:i, endLine:i }),
+      call('tree'+i, 'list_dir', { maxDepth:1 }),
+      call('find'+i, 'grep_search', { pattern:'invoice' }),
+    ] });
+  }, 'off');
+  await fs.writeFile(path.join(cwd, 'lines.ts'), 'first page\nsecond page\n');
+  const child=session.tools.child;
+  await session.send('check the next section');
+  const first=JSON.stringify(calls[1].payload.messages);
+  const second=calls[2].payload.messages.filter(m=>m.role==='tool').slice(-3);
+  assert.match(first,/first page/);
+  assert.doesNotMatch(first,/second page|shipping.ts/);
+  assert.match(second[0].content,/second page/);
+  assert.doesNotMatch(second[0].content,/first page/);
+  assert.match(second[1].content,/shipping\.ts/);
+  assert.match(second[2].content,/invoice = 370/);
+  assert.equal(session.tools.child,child);
+  const secondRead=events.filter(e=>e.type==='tool'&&e.name==='read_file'&&e.status==='done')[1];
+  assert.equal(secondRead.source,'swan_completed_hit');
+  assert.equal(secondRead.prediction,undefined);
 });
 
 test('budget covers serialized requests and drops whole history pairs before pruning earlier tools', async t => {
