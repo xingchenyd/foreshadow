@@ -4,6 +4,16 @@
 // User messages, paths, model replies and file contents never go through it.
 const language = (() => {
   const dictionary = {
+    "工作目录已更换，请重新选择项目。":"The workspace has changed. Select the project again.",
+    "请重新连接原 API 地址、协议和模型。":"Reconnect the original API endpoint, protocol and model.",
+    "对话、工作区或可用模型已变化，请重新选择分支。":"The conversation, workspace or available models changed. Reopen this branch.",
+    "请选择已完成的回复，再创建分支。":"Select a completed reply to branch from.",
+    "请先连接要使用的模型。":"Connect a model first.",
+    "请保留 1 至 5,000 字符的上下文。":"Keep between 1 and 5,000 characters of context.",
+    "请选择可用的模型与推理强度。":"Select an available model and reasoning effort.",
+    "引用中包含已配置的 API 密钥，请删除后再继续。":"Remove the configured API key from your excerpt before continuing.",
+    "此模型仅支持只读工作区。":"This model only supports read-only access.",
+    "请重新核对要引入的对话节选。":"Check the conversation excerpt before continuing.",
     "入口文件配对":"Entry module pair",
     "任务中的路径":"Path in request",
     "任务中的模块":"Module in request",

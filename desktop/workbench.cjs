@@ -45,6 +45,9 @@ class Workbench {
     const lane=new Workspace({...this.options,history:this.slots[0]?.history,storage:this.storage,
       invalidate:task=>task?this.stream(task):this.notify()});
     lane.api=this.slots[0]?.api||null;
+    // Only startup triggers an unconditional connection check. An API-only
+    // spare must still leave the Connect button usable.
+    if(this.slots.length)lane.connection.checking=false;
     lane.keepTask=id=>this.followUps?.queues.has(id)||this.jobs?.reviews.has(id)||
       this.slots.some(s=>s.activeId===id||s.liveId===id||s.reviewPending===id);
     this.slots.push(lane);
@@ -85,7 +88,11 @@ class Workbench {
       view.checkpointActive=managed.review.checkpointId||null;
     }
     if(this.jobs.owner(view.activeId)&&this.active.current?.status==='running')view.busy=true;
+    const unsaved=new Set([...this.slots,...this.jobs.reviews.values()]
+      .filter(lane=>!lane.review?.checkpointId).map(lane=>lane.reviewPending).filter(Boolean));
     for (const item of view.sessions) {
+      if(unsaved.has(item.id))item.unsavedReview=true;
+      if(item.status==='completed'&&this.slots.some(lane=>lane.liveId===item.id))item.continuable=true;
       const q=this.followUps.queues.get(item.id);
       if (q) item.queued=q.items.length;
     }
@@ -107,6 +114,7 @@ class Workbench {
     if (!this.active.pending) return this.active;
     const idle=this.slots.find(s=>!s.pending);
     if (idle) {
+      if(this.active.connection.ready&&!idle.connection.ready&&!idle.connecting)void idle.reconnect().catch(()=>{});
       if(this.active.google.ready&&!idle.google.ready&&!idle.google.checking)void idle.connectGoogle().catch(()=>{});
       return idle;
     }
@@ -116,17 +124,37 @@ class Workbench {
     if(this.active.google.ready)void lane.connectGoogle().catch(()=>{});
     return lane;
   }
+  // Reuse the same two slots for normal navigation as for parallel turns.
+  // Keep the current conversation alive when opening a second one. An
+  // Antigravity material directory still closes on replacement. Skip a
+  // slot that owns an outstanding review or a queued follow-up.
+  composerSlot(){
+    const source=this.active;
+    const idle=this.idleSlot();
+    if(source!==idle||!source.liveId||source.liveId!==source.activeId||
+       source.current?.status!=='completed'||!['codex','api'].includes(source.current.provider))return idle;
+    const spare=this.slots.find(s=>s!==source&&!s.pending&&!s.reviewPending&&
+      !this.followUps.queues.has(s.liveId)&&!this.followUps.queues.has(s.activeId))||
+      (this.slots.length<2?this.addSlot():null);
+    if(!spare)return idle;
+    if(source.connection.ready&&!spare.connection.ready)void spare.reconnect().catch(()=>{});
+    if(source.google.ready&&!spare.google.ready&&!spare.google.checking)void spare.connectGoogle().catch(()=>{});
+    return spare;
+  }
   newTask() {
     const cwd=this.cwd;
+    const next=this.composerSlot();
     this.active.clearDraft();
-    this.active=this.idleSlot();
+    this.active=next;
     this.active.newTask();
     this.active.history.cwd=cwd;
     this.notify();
+    return next.connecting;
   }
   async selectProject(directory,options) {
-    const lane=this.idleSlot();
+    const lane=this.composerSlot();
     await lane.selectProject(directory,options);
+    if(lane!==this.active)this.active.clearDraft();
     this.active=lane;
     this.notify();
   }

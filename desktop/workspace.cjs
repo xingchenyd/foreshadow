@@ -373,8 +373,8 @@ class Workspace {
     if (provider === 'api' && text.length > 12000) throw new Error('兼容 API 每条消息最多 12,000 个字符。');
     if (this.api?.apiKey && text.includes(this.api.apiKey)) throw new Error('消息中包含已配置的 API 密钥，请删除后再发送。');
     const cwd = resume?.cwd || this.history.cwd;
-    if(draft&&resume.rootBinding&&resume.rootBinding!==rootBinding(cwd))throw new Error('工作目录已更换，请重新创建分支。');
-    if(draft&&resume.apiBinding&&resume.apiBinding!==apiBinding(this.api))throw new Error('请重新连接分支所选的 API 地址、协议和模型。');
+    if(resume?.rootBinding&&resume.rootBinding!==rootBinding(cwd))throw new Error('工作目录已更换，请重新选择项目。');
+    if(resume?.apiBinding&&resume.apiBinding!==apiBinding(this.api))throw new Error('请重新连接原 API 地址、协议和模型。');
     if (!cwd || !fs.existsSync(cwd) || !fs.statSync(cwd).isDirectory()) throw new Error('请先选择本地项目。');
     if (!['codex','api','agy'].includes(provider) || !validPrefetch(prefetch, taskType, gitHistory) ||
         !['read-only','workspace-write'].includes(mode)) throw new Error('任务配置不受支持。');
@@ -392,6 +392,8 @@ class Workspace {
     }
     if(effort&&draft&&resume.branchOf&&!this.connection.models.find(m=>m.id===model)?.efforts?.includes(effort))throw new Error('请重新选择推理强度。');
     const options = {cwd,provider,mode,prefetch,taskType,gitHistory:ranked(prefetch) && gitHistory,
+      rootBinding:resume?.rootBinding||rootBinding(cwd),
+      ...(provider==='api'?{apiBinding:apiBinding(this.api)}:{}),
       apiOrigin:provider==='api'? new URL(this.api.endpoint).origin : undefined,model:provider === 'api' ? this.api.model : model || '',
       ...(effort?{effort}:{})};
     const format = request.format || '';

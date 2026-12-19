@@ -290,3 +290,61 @@ test('MCP registration persists outside the project and is applied to new sessio
   other.removeServer('sample');
   assert.deepEqual(other.getState().servers,[]);
 });
+
+test('ordinary navigation retains two live threads and never replays a question on switch',async t=>{
+  const {wb,submitted,starts,a,b}=await fixture(t);
+  const first=await run(wb,{...ask,text:'First brief'});
+  const slot=wb.active;
+  await wb.newTask();
+  assert.equal(wb.getState().activeId,null);
+  assert.equal(wb.getState().cwd,a);
+  assert.equal(submitted.length,1);
+  assert.notEqual(wb.active,slot);
+  const second=await run(wb,{...ask,text:'Second brief'});
+  assert(second.sessions.find(s=>s.id===first.activeId).continuable);
+  wb.openTask(first.activeId);
+  assert(wb.getState().canContinue);
+  assert.equal(wb.active,slot);
+  assert(!wb.getState().messages.some(m=>m.text==='Second brief'));
+  await run(wb,{text:'First follow-up'});
+  wb.openTask(second.activeId);
+  assert(wb.getState().canContinue);
+  await run(wb,{text:'Second follow-up'});
+  assert.equal(starts.length,2);
+  assert.deepEqual(submitted,['First brief','Second brief','First follow-up','Second follow-up']);
+  await wb.selectProject(b);
+  const third=await run(wb,{...ask,text:'New project'});
+  assert.equal(starts.length,3);
+  assert.equal(third.cwd,b);
+  assert.equal(wb.slots.length,2);
+  wb.openTask(first.activeId);
+  assert(!wb.getState().canContinue);
+  wb.openTask(second.activeId);
+  assert.equal(wb.cwd,a);
+  assert(wb.getState().canContinue);
+  wb.openTask(third.activeId);
+  assert(wb.getState().canContinue);
+});
+
+test('a live conversation cannot silently attach itself to a newly created folder of the same name',async t=>{
+  const {wb,a,submitted}=await fixture(t);
+  const first=await run(wb);
+  await wb.newTask();
+  fs.renameSync(a,a+'-before');
+  fs.mkdirSync(a);
+  wb.openTask(first.activeId);
+  assert.throws(()=>wb.run({text:'continue'}),/目录已更换/);
+  assert.equal(submitted.length,1);
+});
+
+test('a parked review stays reachable from a new task until checkpointed',async t=>{
+  const {wb,file}=await fixture(t,()=>{fs.writeFileSync(file,'changed');return 'ok';});
+  const first=await run(wb,write);
+  await wb.newTask();
+  assert.equal(wb.getState().activeId,null);
+  assert(wb.getState().sessions.find(s=>s.id===first.activeId).unsavedReview);
+  wb.openTask(first.activeId);
+  assert.equal(wb.getState().review.files.length,1);
+  wb.saveCheckpoint();
+  assert(!wb.getState().sessions.find(s=>s.id===first.activeId).unsavedReview);
+});

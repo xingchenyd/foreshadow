@@ -236,9 +236,10 @@
       const date = today ? time.toLocaleTimeString(document.documentElement.lang, { hour: '2-digit', minute: '2-digit' })
         : time.toLocaleDateString(document.documentElement.lang, { month: 'short', day: 'numeric' });
       row.classList.toggle('running', item.status === 'running');
-      const status = { running: t('进行中'), draft: item.branchOf?(en?'Draft':'草稿'):t('已恢复'), interrupted: t('已停止'), error: t('出错') }[item.status] || date;
+      const status = { running: t('进行中'), draft: item.branchOf?(en?'Draft':'草稿'):t('已恢复'), interrupted: t('已停止'), error: t('出错') }[item.status] ||
+        (item.continuable&&item.id!==active?.id?(en?'Ready to continue':'可继续'):date);
       const meta = [item.checkpoint ? t('检查点') : item.provider === 'local' ? '' : item.provider === 'agy' ? 'Antigravity' : item.provider === 'api' ? item.model : 'Codex',
-        ...(item.branchOf?[en?'Branch':'分支']:[]),status, item.queued ? item.queued+(en?' queued':' 条追问') : '', drafts.has(item.id) ? (en?'Draft':'草稿') : ''].filter(Boolean).join(' · ');
+        ...(item.branchOf?[en?'Branch':'分支']:[]),item.unsavedReview?(en?'Review changes':'待审查'):status, item.queued ? item.queued+(en?' queued':' 条追问') : '', drafts.has(item.id) ? (en?'Draft':'草稿') : ''].filter(Boolean).join(' · ');
       open.append(el('span', 'ellipsis', title), el('span', 'task-meta ellipsis',meta));
       open.addEventListener('click', () => {
         if (active?.id !== item.id) navigate(() => bridge.openTask(item.id));
@@ -253,7 +254,7 @@
       remove.addEventListener('click', () => {
         deleteId = item.id;
         $('deleteName').textContent = item.title;
-        $('deleteReview').hidden = item.id !== review.pendingTask();
+        $('deleteReview').hidden = !item.unsavedReview;
         $('remove').showModal();
       });
       const pin = el('button','icon-button pin-task');

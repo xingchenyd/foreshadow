@@ -127,7 +127,7 @@ test('Codex sends the confirmed effort on every turn and restored draft, without
   assert.deepEqual(turns.map(p=>p.effort),['xhigh','xhigh','xhigh']);
   assert.deepEqual(turns.map(p=>p.threadId),['thread-1','thread-1','thread-2']);
   assert(turns.every(p=>p.serviceTierForTurn==='default'));
-  wb.newTask();
+  await wb.newTask();
   await run({...astra,effort:''});
   assert(!Object.hasOwn(method('thread/start').at(-1).config,'model_reasoning_effort'));
   assert(!Object.hasOwn(method('turn/start').at(-1),'effort'));
