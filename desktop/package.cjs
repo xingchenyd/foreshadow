@@ -13,7 +13,8 @@ const appFiles = [
   'focus.cjs', 'api.cjs', 'api-files.cjs', 'deliverables.cjs', 'web-preview.cjs',
   'providers.cjs', 'context.cjs', 'codex.cjs', 'agy.cjs', 'demo.cjs',
   'main.cjs', 'stream.cjs', 'preload.cjs', 'prefetch.cjs', 'review.cjs',
-  'workspace.cjs', 'project.cjs', 'storage.cjs', 'workbench.cjs', 'ui'
+  'workspace.cjs', 'project.cjs', 'storage.cjs', 'workbench.cjs', 'collection.cjs',
+  'ui'
 ];
 const workerFiles = [
   'prepare-worker.cjs', 'context-policy.cjs', 'evidence.cjs', 'materials.cjs', 'workbook-values.cjs',

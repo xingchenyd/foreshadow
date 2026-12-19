@@ -154,14 +154,11 @@ function paragraphRanges(text,query,offsets,hits,budget){
   return ranges;
 }
 
-function ranked(context,input,options,limit,index) {
-  const stride=66;
-  const question = terms(input), choices = options.map(terms);
-  const keys = new Set([question,...choices].flatMap(g=>[...g.keys()]));
-  const offsets = index?.offsets||[], hits = [], freq = new Map();
+function matches(context,keys,index) {
+  const offsets = index?.offsets||[], hits = [];
   if(index){
     // Visit each requested bucket once. Common terms can have many matches.
-    for(const slot of new Set([...keys].map(key=>bucket(key)&65535))){
+    for(const slot of new Set([...keys.keys()].map(key=>bucket(key)&65535))){
       for(let p=index.heads[slot];p;p=index.next[p-1]){
         const i=p-1,pos=offsets[i];
         const key=stem(context.slice(pos,pos+index.lengths[i]));
@@ -176,6 +173,15 @@ function ranked(context,input,options,limit,index) {
       if (keys.has(key)) hits.push([i,key]);
     });
   }
+  return {offsets,hits};
+}
+
+function ranked(context,input,options,limit,index) {
+  const stride=66;
+  const question = terms(input), choices = options.map(terms);
+  const keys = new Set([question,...choices].flatMap(g=>[...g.keys()]));
+  const {offsets,hits}=matches(context,keys,index);
+  const freq=new Map();
   if(!choices.length){
     const ranges=paragraphRanges(context,question,offsets,hits,limit);
     if(ranges)return {ranges,paragraphs:true};
@@ -321,4 +327,4 @@ function credits(usage){
   if(![input,cached,output].every(n=>Number.isSafeInteger(n)&&n>=0)||input<cached)return null;
   return ((input-cached)*200+cached*10+output*1000)/1e6;
 }
-module.exports={startIndex,buildIndex,selectEvidence,policyFor,needsCoverage,credits,estimate};
+module.exports={terms,matches,startIndex,buildIndex,selectEvidence,policyFor,needsCoverage,credits,estimate};

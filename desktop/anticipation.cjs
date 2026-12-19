@@ -4,6 +4,7 @@ const {forecast}=require('./path-forecast.cjs');
 const {analyze}=require('./evidence.cjs');
 const {sourceWindows}=require('./source-windows.cjs');
 const {heldDocument}=require('./held-document.cjs');
+const {collectionQuery,selectCollection}=require('./collection.cjs');
 const {startIndex,selectEvidence,needsCoverage,estimate}=require('./context-policy.cjs');
 const {signature,prose,finishIndex}=require('./preparation.cjs');
 const {planSource,admission,feedback,editSource}=require('./utility.cjs');
@@ -46,8 +47,8 @@ function sourceTool(name){
 const INDEX_BYTES=2*(3*400000+65536)*Uint32Array.BYTES_PER_ELEMENT;
 const indexCache=new WeakMap();
 const indexBytes=index=>Object.values(index).reduce((n,a)=>n+a.byteLength,0);
-async function indexedPassages(owner,key,source,trace,draft,signal){
-  if(!key||source.text.length<32000)return selectEvidence(source);
+async function passageIndex(owner,key,source,trace,draft,signal){
+  if(!key||source.text.length<32000)return;
   let cache=indexCache.get(owner);
   if(!cache)indexCache.set(owner,cache=new Map());
   let index=cache.get(key);
@@ -63,7 +64,7 @@ async function indexedPassages(owner,key,source,trace,draft,signal){
     for(const previous of cache.values())bytes+=indexBytes(previous);
     if(bytes<=INDEX_BYTES&&cache.size<6)cache.set(key,index);
   }else trace.indexReuse=(trace.indexReuse||0)+1;
-  return selectEvidence(source,index);
+  return index;
 }
 class Planner {
   constructor({task,inputs,history,memory,signal,secret,seen=new Map()}){
@@ -175,19 +176,38 @@ class Planner {
     const cache=indexCache.get(this.seen);
     for(const item of snapshots)if(item?.id&&!item.truncated)item.key=signature(item);
     if(cache)for(const k of cache.keys())if(!snapshots.some(item=>item?.key===k))cache.delete(k);
+    const items=snapshots.filter(Boolean);
+    const previewBudget=Math.floor((this.task.provider==='api'?4000:12000)/sources.length);
+    const plans=items.map(item=>{
+      const repair=singleRepair&&!!item.id;
+      const simple=!repair&&prose(item);
+      const key=item.key;
+      const previous=key&&this.seen.get(key);
+      const plan=planSource({item,query:userQuery,budget:perSource,previewBudget,ratio,previous,
+        provider:this.task.provider,kind:repair?'source':simple?'document':'structured'});
+      return {item,simple,repair,key,previous,plan};
+    });
+    if(plans.some(p=>p.plan.reason==='backoff')){fallback('backoff');return;}
+    let collection;
+    const eligible=items.length===sources.length&&items.length>=2&&plans.every(p=>
+      p.simple&&p.key&&!p.previous?.debt&&p.plan.mode==='ranked'&&p.item.text.length>4500);
+    const q=eligible&&collectionQuery(items,userQuery);
+    if(q){
+      const budget=Math.min(5400,Math.floor(plans.reduce((sum,p)=>sum+p.plan.limit,0)*.93));
+      if(budget>=items.length*480){
+        for(const p of plans){
+          p.index=await passageIndex(this.seen,p.key,{name:p.item.name,text:p.item.text,query:userQuery},t,this.inputs.preparation,this.signal);
+          this.signal.throwIfAborted();
+        }
+        collection=selectCollection(items,q,plans.map(p=>p.index),budget,perSource);
+      }
+    }
     let needsRead=false;
-    for(const item of snapshots.filter(Boolean)){
+    for(const [index,entry] of plans.entries()){
       const at=performance.now();
+      const {item,repair,simple,key,previous,plan}=entry;
       let result;
       try{
-        const repair=singleRepair&&!!item.id;
-        const simple=!repair&&prose(item);
-        const key=item.key;
-        const previous=key&&this.seen.get(key);
-        const previewBudget=Math.floor((this.task.provider==='api'?4000:12000)/sources.length);
-        const plan=planSource({item,query:userQuery,budget:perSource,previewBudget,ratio,previous,
-          provider:this.task.provider,kind:repair?'source':simple?'document':'structured'});
-        if(plan.reason==='backoff'){fallback('backoff');return;}
         const held=this.inputs.pinned&&sources.length===1&&simple&&key?
           heldDocument({item,query:userQuery,previous,ratio,provider:this.task.provider,budget:perSource}):undefined;
         if(held){
@@ -207,7 +227,13 @@ class Planner {
         }else if(plan.mode==='full'&&(simple||repair)){
           result={kind:repair?'code':'document',checks:[],facts:[],excerpts:[{offset:0,text:item.text}]};
         }else if(simple&&plan.mode==='ranked'&&item.text.length>4500){
-          const ranked=await indexedPassages(this.seen,key,{name:item.name,text:item.text,query:userQuery,budget:plan.limit},t,this.inputs.preparation,this.signal);
+          const source={name:item.name,text:item.text,query:userQuery,budget:plan.limit};
+          const ranked=collection?{spans:collection[index],reason:'collection'}:
+            selectEvidence(source,entry.index??await passageIndex(this.seen,key,source,t,this.inputs.preparation,this.signal));
+          if(collection){
+            plan.limit=ranked.spans.reduce((sum,s)=>sum+s.text.length,0);
+            plan.reason='collection';
+          }
           this.signal.throwIfAborted();
           plan.match=ranked.paragraphs?'paragraphs':ranked.reason;
           if(ranked.reason==='opening'&&item.id&&item.text.length>=32000){fallback('ambiguous');return;}
@@ -313,7 +339,9 @@ class Planner {
     if(cache)for(const key of cache.keys()){
       if(!this.hasBundle||this.task.status!=='completed'||!this.nextSeen.has(key))cache.delete(key);
     }
-    const stagedReads=this.task.provider==='agy'&&this.nextSeen.size===1?
+    // The native snapshot reader reports tool names, not attachment IDs.
+    // Count an event once and widen the next bundle conservatively.
+    const stagedReads=this.task.provider==='agy'&&(this.nextSeen.size===1||t.policy?.reason==='collection')?
       this.options.events.filter(e=>e.name==='read_file'&&e.status==='done').length:0;
     if(this.hasBundle&&this.task.status==='completed')for(const [k,v] of this.nextSeen){
       feedback(v,(this.reads.get(v.id)||0)+stagedReads);
