@@ -68,7 +68,15 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
   // Debounce only local work. Do not send keystrokes to a provider. Prose
   // postings do not depend on the question, tables and symbol search do.
   const fileIds = new WeakMap();
-  let nextFile=0, timer, last='', expires=0, provider;
+  let nextFile=0, timer, last='', expires=0, provider, expiry, revision=0, ready=0;
+  function clearReady(){
+    ++revision;
+    clearTimeout(timer);
+    clearTimeout(expiry);
+    last='';
+    ready=0;
+    renderLabel();
+  }
   function schedule() {
     if(!view||!bridge?.prepareDraft||!getFiles)return;
     // invoke() disables the composer immediately before sending. Don't
@@ -78,25 +86,36 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
     const files=open?getFiles().filter(f=>f.text?.length>=32000&&!f.truncated&&!f.image):[];
     const scopeId={cwd:view.cwd,taskId:view.activeId||null,provider};
     if(!files.length){
-      clearTimeout(timer);
-      if(last&&!view.busy&&!$('prompt').disabled)void bridge.prepareDraft({...scopeId,materials:[]}).catch(()=>{});
-      last='';
+      if(last){
+        if(!view.busy&&!$('prompt').disabled)void bridge.prepareDraft({...scopeId,materials:[]}).catch(()=>{});
+        clearReady();
+      }
       return;
     }
     const query=$('prompt').value.trim();
-    const querySpecific=files.some(f=>!/\.(?:txt|log|rst|pdf|docx|pptx)$/i.test(f.name)||/\|/.test(f.text.slice(0,1200)));
+    const querySpecific=files.some(f=>!/\.(?:txt|log|rst|pdf|docx|pptx)$/i.test(f.name)||
+      /\.[a-z0-9]+\.txt$/i.test(f.name)||/\|/.test(f.text.slice(0,1200)));
     const ids=files.map(f=>{
       if(!fileIds.has(f))fileIds.set(f,++nextFile);
       return fileIds.get(f);
     });
     const key=JSON.stringify([ids,scopeId,querySpecific?query:'']);
     if(last===key&&performance.now()<expires)return;
-    clearTimeout(timer);
+    clearReady();
+    const request=revision;
     last=key;
     expires=performance.now()+155000;
-    timer=setTimeout(()=>{
-      if(last!==key||!enabled||view.busy||$('prompt').disabled||view.activeId!==scopeId.taskId||view.cwd!==scopeId.cwd)return;
-      void bridge.prepareDraft({...scopeId,materials:files,query:querySpecific?query:''}).catch(()=>{last='';});
+    const current=()=>revision===request&&last===key&&enabled&&!view.busy&&!$('prompt').disabled&&
+      (view.activeId||null)===scopeId.taskId&&view.cwd===scopeId.cwd&&provider===scopeId.provider;
+    timer=setTimeout(async()=>{
+      if(!current()){if(revision===request)clearReady();return;}
+      try{
+        const count=await bridge.prepareDraft({...scopeId,materials:files,query:querySpecific?query:''});
+        if(!current()||performance.now()>=expires||!(count>0))return;
+        ready=count;
+        renderLabel();
+        expiry=setTimeout(clearReady,expires-performance.now());
+      }catch{if(request===revision)clearReady();}
     },querySpecific?320:90);
   }
 
@@ -163,10 +182,18 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
     toggle.disabled = loading || !!view?.busy || !!view?.resolving || $('prompt').disabled;
     toggle.setAttribute('aria-checked',String(enabled));
     schedule();
-    toggleText.textContent = tr('预测上下文','Predictive context');
+    renderLabel();
+  }
+
+  function renderLabel(){
+    const prepared=enabled&&ready>0&&performance.now()<expires;
+    if(prepared)toggle.dataset.ready=String(ready);
+    else delete toggle.dataset.ready;
+    toggleText.textContent=prepared?tr('预测准备就绪','Prepared')+' · '+ready:tr('预测上下文','Predictive context');
     toggle.title = enabled
       ? tr('已开启。本轮附件和 @ 引用的精选内容可直接带入模型。点此关闭。','On. Selected content from attachments and @ mentions can reach the model. Click to disable.')
       : tr('提前准备工具与材料，查看范围并开启','Prepare likely tools and excerpts. Review scope and enable.');
+    if(prepared)toggle.title=tr('本机已处理附件，尚未发送。是否采用取决于提问。','Ready locally. No request sent. Use depends on the question.')+' '+toggle.title;
   }
 
   function renderRail() {
@@ -334,7 +361,7 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
   }
   function sync(state,choice) {
     const changed = state.activeId !== view?.activeId || state.cwd !== scope;
-    if(changed){clearTimeout(timer);last='';}
+    if(changed)clearReady();
     if (changed) { detail.panel.close(); disclosure.panel.close(); }
     view = state; provider=choice.provider;local = provider === 'local';
     if (scope!==state.cwd || (!state.cwd && changed)) {

@@ -52,9 +52,15 @@ async function run(){
   await $('#attachmentPicker').setInputFiles([{name:'纪要.txt',mimeType:'text/plain',
     buffer:Buffer.from('本周例会分组记录，流程汇总及其它讨论事项。\n'.repeat(8200)+'\n星河小组约定的实际交付日期为十月二日。\n'+'随附记录。'.repeat(260))}]);
   await $('.retain-material').click();
-  // Allow the local index to finish, as when the user edits their draft.
-  // The first send also creates a project. Verify an actual early result.
-  await page.waitForTimeout(1400);
+  // Wait for actual local completion. No timer or provider call can fake a hit.
+  await $('#anticipate[data-ready="1"]').waitFor();
+  assert.equal(calls.length,0);
+  await $('#anticipate').click();
+  assert.equal(await $('#anticipate[data-ready]').count(),0);
+  await $('#anticipate').click();
+  await $('#anticipationConfirm').click();
+  await $('#anticipate[data-ready="1"]').waitFor();
+  assert.equal(calls.length,0);
   await $('#send').click();
   await $('.message.assistant').first().waitFor();
   await page.waitForFunction(()=>document.querySelector('#anticipationTrail')?.textContent.includes('本轮已结束'));
@@ -62,6 +68,7 @@ async function run(){
   const staged=await page.evaluate(async()=> (await window.foreshadow.getState()).anticipation.prepared);
   assert.equal(staged?.[0]?.kind,'index');
   assert.equal(staged[0].early,true);
+  assert.equal(await $('#anticipate[data-ready]').count(),0);
   assert(JSON.stringify(calls[0]).includes('十月二日'));
   assert.equal(await $('.retain-material[aria-pressed=true]').count(),1);
   await $('#anticipationTrail').click();

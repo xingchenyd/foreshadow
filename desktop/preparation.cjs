@@ -97,6 +97,14 @@ class Preparation {
       }catch{this.close();return;}
     }
   }
+  // Count only successful, still-current work. This result crosses IPC.
+  // It conveys neither file data nor a claim that a future turn will use it.
+  async readyCount(){
+    const entries=[...this.jobs.entries()];
+    const ready=await Promise.all(entries.map(([,job])=>job.promise.then(Boolean)));
+    if(this.closed||this.claimed)return 0;
+    return entries.filter(([id,job],i)=>ready[i]&&this.jobs.get(id)===job).length;
+  }
   // Building an index takes less time than starting a worker on most
   // documents. Yield between small batches. A send can finish the remaining
   // batches without copying a document or waiting for a second process.

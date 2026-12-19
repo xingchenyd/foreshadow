@@ -182,7 +182,9 @@ class Workspace {
       const {hasIndex}=require('./anticipation.cjs');
       materials=materials.filter(item=>!hasIndex(owner,item));
     }
-    this.draftWork.stage(materials,query,this.api?.apiKey);
+    const draft=this.draftWork;
+    draft.stage(materials,query,this.api?.apiKey);
+    return draft.readyCount().then(count=>draft===this.draftWork&&!draft.closed&&!draft.claimed?count:0);
   }
   clearDraft(){
     this.draftWork?.close(); this.draftWork=null;

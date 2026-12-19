@@ -205,3 +205,21 @@ test('a long matching line leaves no room for an oversized leading block',()=>{
   assert(view.excerpts.some(s=>s.text.includes('matchHere')));
   assert(view.excerpts.reduce((n,s)=>n+s.text.length,0)<=1500);
 });
+
+test('IPC preparation reports only still-current successes and never counts a claimed or replaced draft',async()=>{
+  const w=new Workspace({history:{cwd:process.cwd(),tasks:[]},update(){}});
+  const args={cwd:process.cwd(),taskId:null,provider:'codex',query:q,materials:[doc]};
+  const original=w.prepareDraft(args);
+  const changed=w.prepareDraft({...args,materials:[table]});
+  assert.equal(await original,0);
+  assert.equal(await changed,1);
+  const claiming=w.prepareDraft({...args,materials:[table]});
+  const draft=w.draftWork.claim();
+  assert.equal(await claiming,0);
+  draft.close();
+  const pending=w.prepareDraft(args);
+  w.clearDraft();
+  assert.equal(await pending,0);
+  assert.equal(await w.prepareDraft({...args,query:'Translate all'}),0);
+  await w.close();
+});
