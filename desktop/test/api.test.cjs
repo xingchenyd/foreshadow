@@ -26,7 +26,7 @@ async function setup(t, respond, prefetch = 'balanced', options = {}) {
     const body = [];
     for await (const data of req) body.push(data);
     const raw = Buffer.concat(body);
-    calls.push({ payload: JSON.parse(raw), path: req.url, authorized: req.headers.authorization === 'Bearer ' + apiKey,
+    calls.push({ port: req.socket.remotePort, payload: JSON.parse(raw), path: req.url, authorized: req.headers.authorization === 'Bearer ' + apiKey,
       bytes: raw.length, chars: raw.toString().length, anthropic: req.headers['x-api-key'] === apiKey,
       version: req.headers['anthropic-version'], gemini: req.headers['x-goog-api-key'] === apiKey });
     await respond(res, calls.length);
@@ -432,4 +432,33 @@ test('cancelling a group drains all pending RPCs and permits a clean next turn',
   assert.notEqual(worker,session.tools);
   assert.equal(calls.length,2);
   assert.doesNotMatch(JSON.stringify(calls[1].payload.messages),/first search/);
+});
+
+test('an API turn reuses one connection only within its own tool loop',async t=>{
+  const {session,calls}=await setup(t,(res,i)=>{
+    if(i%3)return reply(res,{tool_calls:[call('read'+i,'read_file',{path:'main.ts'})]});
+    reply(res,{content:'ok'});
+  });
+  for(const prompt of ['first','second'])assert.equal((await session.send(prompt)).text,'ok');
+  assert.equal(calls.length,6);
+  assert.equal(new Set(calls.slice(0,3).map(x=>x.port)).size,1);
+  assert.equal(new Set(calls.slice(3).map(x=>x.port)).size,1);
+  assert(calls[0].port>0&&calls[0].port!==calls[3].port);
+});
+
+test('respect Connection close and never repeat a failed POST even on a reused connection',async t=>{
+  const {session,calls,events}=await setup(t,(res,i)=>{
+    if(i===1)res.setHeader('Connection','close');
+    if(i<=2)return reply(res,{tool_calls:[call('read'+i,'list_dir',{})]});
+    if(i===3)return res.destroy();
+    reply(res,{content:'ok'});
+  });
+  await assert.rejects(session.send('inspect'),/无法连接模型 API/);
+  assert.equal(calls.length,3);
+  assert.notEqual(calls[1].port,calls[0].port);
+  assert.equal(calls[1].port,calls[2].port);
+  assert.equal(events.findLast(e=>e.type==='context').requests,3);
+  assert.equal((await session.send('follow up')).text,'ok');
+  assert.equal(calls.length,4);
+  assert.doesNotMatch(JSON.stringify(calls[3].payload.messages),/inspect/);
 });
