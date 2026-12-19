@@ -206,11 +206,22 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
       path.append(icon('right'),el('span','ellipsis',label(trace.next)));
     }
     const data = el('span','ap-count');
-    data.append(el('span','',tr('带入 ','Included ')+count(trace.chars)+tr(' 字符',' chars')),
-      el('b','',tr('预读命中 ','Read hits ')+count(trace.hits)));
+    const p=trace.policy;
+    const delta=p?.standardChars-p?.promptChars;
+    const pct=delta>0&&p.standardChars>0?Math.floor(100*delta/p.standardChars):0;
+    const labels=[];
+    if(Number.isFinite(trace.chars))labels.push(tr('带入 ','Included ')+count(trace.chars)+tr(' 字符',' chars'));
+    if(trace.hits>0)labels.push(tr('预读页命中 ','Page hits ')+count(trace.hits));
+    else if(pct>0)labels.push(tr('首发字符减少 ','Initial chars −')+pct+'%');
+    else if(p?.additionalReads>0)labels.push(tr('补读 ','Extra reads ')+count(p.additionalReads));
+    else if(p?.mode)labels.push(label(p.mode));
+    if(labels.length>1)data.append(el('span','',labels.shift()));
+    if(labels.length)data.append(el('b',trace.hits>0||pct>0?'':'ap-neutral',labels[0]));
     rail.classList.toggle('ap-running',!!view.busy);
     rail.replaceChildren(el('span','ap-pulse'),el('strong','',tr('预测路径','Forecast')),path,data,icon('down'));
-    rail.title = tr('查看本轮预测、证据来源与实际复用','See predictions, sources and actual reuse for this turn');
+    rail.title=pct>0
+      ?tr('与本轮常规预览比较，只计算首发消息的字符数。实际 Token 见用量。','First message vs the usual preview. See Usage for reported tokens.')
+      :tr('查看本轮预测、证据来源与实际复用','See predictions, sources and actual reuse for this turn');
   }
   // Request one source only on explicit expansion. Excerpts may contain
   // arbitrary markup. Render them as plain text even for Markdown files.
@@ -267,9 +278,10 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
     const summary = el('div','ap-metrics');
     const metrics = [
       [count(trace.chars),tr('带入字符','Included chars')],
-      [count(trace.hits),tr('请求命中','Tool hits')],
-      [count(steps.filter(s=>s.status==='ready').length),view.busy?tr('已预备','Prepared'):tr('预备未用','Unused')],
-      [count(trace.requests),tr('API 请求','API requests')]
+      [count(trace.policy?.additionalReads),tr('材料补读','Additional reads')],
+      [count(trace.hits),tr('预读页命中','Page hits')],
+      Number.isFinite(trace.requests)?[count(trace.requests),tr('API 请求','API requests')]:
+        [Number.isFinite(trace.preparationMs)?count(trace.preparationMs)+' ms':'—',tr('本机选材','Local selection')]
     ];
     for(const [value,name] of metrics) {
       const metric = el('div');
@@ -284,8 +296,7 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
       candidate.title = tr(reason.split(' + ').map(key=>reasons.get(key)||key).join(' + '),reason);
       next.append(candidate);
     }
-    const sourceCount = new Set(steps.map(s=>s.source).filter(Boolean)).size;
-    const sources = el('h3','ap-section',tr('本轮工具与来源','Tools and sources')+' · '+count(sourceCount));
+    const sources = el('h3','ap-section',tr('本轮处理记录','Preparation steps')+' · '+count(steps.length));
     const list = el('div','ap-work');
     for(const step of steps) {
       const row = el('div','ap-row');
@@ -293,7 +304,7 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
       file.title = step.source || '';
       const amount = [
         Number.isFinite(step.chars) ? count(step.chars)+tr(' 字符',' chars') : '',
-        Number.isFinite(step.ms) ? count(step.ms)+' ms' : ''
+        step.ms>0 ? (step.ms<.1?'< 0.1':count(step.ms))+' ms' : ''
       ].filter(Boolean).join(' · ');
       const status = step.status==='ready' && !view.busy ? tr('预备未用','Unused') : label(step.status);
       const badge = el('span','ap-badge',status);
@@ -302,8 +313,9 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
       list.append(row);
     }
     if(!steps.length) list.append(el('p','',tr('还没有工具准备记录。','No tool preparation recorded yet.')));
-    const foot = el('p','ap-note',tr('带入指随请求打包的证据。命中只计模型实际请求后复用的结果。未报告的请求数显示为 —。','Included evidence travels with the request. Hits count only results later requested and reused. A dash means usage was unavailable.'));
-    const parts = [route,info,summary];
+    const foot = el('p','ap-note',tr('材料补读按工具记录计算。预读页命中只计模型确实用过的预备页，每页最多一次。项目文件的命中另见「读取轨迹」。','Extra reads come from tool events. Each prepared page is counted once upon actual reuse. Project file hits appear in Read trail.'));
+    const parts = [summary];
+    if(view.busy)parts.unshift(route,info);
     if(trace.policy){
       const p=trace.policy;
       const group=el('div','ap-policy');
@@ -340,12 +352,13 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
       }[p.reason];
       group.append(el('p','',account||reason||help));
       if(Number.isFinite(p.standardChars)&&p.standardChars!==p.promptChars) {
-        group.append(el('small','',tr('首发消息长度 ','Initial message length ')+count(p.standardChars)+' → '+count(p.promptChars)+tr(' 字符，未计服务端附加内容',' chars before client additions')));
+        group.append(el('small','',tr('常规预览与本次首发消息对比　','Initial message, usual → actual　')+count(p.standardChars)+' → '+count(p.promptChars)+tr(' 字符。实际 Token 见用量。',' chars. See Usage for tokens.')));
       }
+      if(trace.indexReuse>0)group.append(el('small','',tr('复用本会话中未变化的材料索引 ','Reused unchanged document indexes in this thread · ')+count(trace.indexReuse)));
       if(trace.prepared?.length){
         const early=trace.prepared.filter(r=>r.early).length;
         const wait=trace.prepared.reduce((a,r)=>a+r.waitMs,0);
-        group.append(el('small','',tr('已用后台准备 ','Used local preparation ')+early+' / '+trace.prepared.length+
+        group.append(el('small','',tr('本机预处理　','Local preparation　')+early+' / '+trace.prepared.length+
           tr(' 项在发送前就绪，等待 ',' ready before send, waited ')+wait.toFixed(1)+' ms'));
       }
       for(const [index,item] of (p.items||[]).entries()){
@@ -358,14 +371,16 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
         }
         if(item.mode==='ranked'||item.mode==='full'){
           const cache=item.cacheRatio===null?tr('未计折扣','no discount assumed'):tr('缓存单价 ','cache price ')+Math.round(item.cacheRatio*100)+'%';
-          const detail=tr('轮输入估算 · 原文 ',' turn input estimate · full ')+count(item.fullCost)+tr('，选段 ',' / passages ')+count(item.excerptCost)+' · '+cache;
+          const detail=tr(' 轮估算 · 全文 ',' turn estimate · full ')+count(item.fullCost)+tr('，选段 ',' / excerpts ')+count(item.excerptCost)+' · '+cache;
           row.append(el('small','',item.turns+detail));
         }
         if(item.match==='paragraphs')row.append(el('small','',tr('优先保留相关段落和小标题。','Matched whole paragraphs and nearby headings.')));
         if(view.excerptPreview?.available?.[index])row.append(inspection(index));
         group.append(row);
       }
-      group.append(el('small','',tr('按字符粗估的普通输入等价值，实际 Token 以用量面板为准。','Input equivalents use character estimates. See usage for reported tokens.')));
+      if(p.items?.some(x=>['ranked','full'].includes(x.mode))){
+        group.append(el('small','',tr('估算值把缓存折扣计入输入 Token，仅用于选材。','Estimates weight input tokens by cache price for selection only.')));
+      }
       parts.push(group);
     }
     if(trace.extremes?.length){
@@ -380,9 +395,13 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
       parts.push(el('h3','ap-section',tr('独立核算 · 仅在本机显示','Independent local check')),reference);
     }
     if(next.childElementCount) {
-      const stats = Number.isFinite(trace.confidence) ? ' · '+tr('最高分 ','Top score ')+count(trace.confidence)+'/100' : '';
       const learned = trace.learned ? ' · '+tr('参考任务 ','Past tasks ')+count(trace.learned) : '';
-      parts.push(el('h3','ap-section',tr('候选工具与评分','Tool candidates and scores')+stats+learned),next);
+      const rank=el('details','ap-rank');
+      rank.append(el('summary','',tr('预测依据','Why these tools')+learned));
+      if(!view.busy)rank.append(route);
+      rank.append(next,el('p','ap-guide',tr('分数只用于排列候选工具，不能当作命中率。','Scores rank candidate tools. They do not measure accuracy.')));
+      rank.open=body.querySelector('.ap-rank')?.open||false;
+      parts.push(rank);
     }
     if(trace.matches?.length){
       const matches=el('div','ap-numbers');
@@ -414,7 +433,11 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
     if (!trace) { rail.hidden = true; detail.panel.close(); stamp = null; return; }
     const key = JSON.stringify([document.documentElement.lang,view.busy,view.excerptPreview?.key,trace]);
     if (key === stamp) return;
-    stamp = key; rail.hidden = false;
+    stamp = key;
+    // Project reads have their own trail. Do not leave a second empty
+    // strip after a plain text turn with no material to prepare.
+    rail.hidden = !view.busy&&!trace.policy&&!trace.steps?.length;
+    if(rail.hidden){detail.panel.close();return;}
     renderRail();
     if (detail.panel.open) renderDetail();
   }

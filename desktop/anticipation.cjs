@@ -352,10 +352,11 @@ class Planner {
     }
     // The native snapshot reader reports tool names, not attachment IDs.
     // Count an event once and widen the next bundle conservatively.
-    const stagedReads=this.task.provider==='agy'&&(this.nextSeen.size===1||t.policy?.reason==='collection')?
+    const stagedReads=this.task.provider==='agy'?
       this.options.events.filter(e=>e.name==='read_file'&&e.status==='done').length:0;
+    const attributable=this.nextSeen.size===1||t.policy?.reason==='collection'?stagedReads:0;
     if(this.hasBundle&&this.task.status==='completed')for(const [k,v] of this.nextSeen){
-      feedback(v,(this.reads.get(v.id)||0)+stagedReads);
+      feedback(v,(this.reads.get(v.id)||0)+attributable);
       this.seen.set(k,v);
     }
     if(t.policy)t.policy.additionalReads=[...this.reads.values()].reduce((a,n)=>a+n,0)+stagedReads;

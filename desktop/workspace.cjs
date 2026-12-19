@@ -487,7 +487,9 @@ class Workspace {
             secret:this.api?.apiKey,signal:job.signal.signal});
           task.anticipation=planner.trace;
           this.notify();
+          const began=performance.now();
           const bundle=await planner.prepare(text);
+          planner.trace.preparationMs=Math.round((performance.now()-began)*10)/10;
           inputs.preparation?.close();
           job.signal.signal.throwIfAborted();
           if(bundle){text=bundle.prompt;inputs.readMaterial=bundle.readMaterial;}

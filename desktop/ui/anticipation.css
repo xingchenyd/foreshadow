@@ -87,6 +87,7 @@
 .ap-now { color:var(--blue) }
 .ap-count { flex:none; font-variant-numeric:tabular-nums; gap:15px }
 .ap-count b { color:var(--green); font-weight:500 }
+.ap-count b.ap-neutral { color:var(--tone) }
 dialog.anticipation-panel {
   padding:20px 22px;
   max-height:90dvh;
@@ -141,6 +142,10 @@ dialog.anticipation-panel[open] { display:flex; flex-direction:column }
 }
 .ap-candidates span:hover { background:var(--wash) }
 .ap-candidates b { font:600 12px var(--mono); color:var(--blue) }
+.ap-rank { margin:14px 0; color:var(--tone); font-size:13px }
+.ap-rank > summary { cursor:pointer; font-weight:540; width:fit-content; border-radius:4px }
+.ap-rank > summary:hover { color:var(--blue) }
+.ap-rank .ap-stages,.ap-rank .ap-candidates,.ap-guide + .ap-metrics { margin-top:10px }
 .ap-work { background:var(--control); border-radius:11px; border:1px solid var(--line); overflow:hidden }
 .ap-work > p { margin:12px 13px }
 .ap-row {
@@ -188,7 +193,10 @@ dialog.anticipation-panel[open] { display:flex; flex-direction:column }
 .ap-policy > strong {color:var(--blue)}
 .ap-policy > span {font-variant-numeric:tabular-nums}
 .ap-policy > :is(progress,p,div,small){grid-column:1/-1}
-.ap-policy progress {width:100%;height:6px;accent-color:var(--blue)}
+.ap-policy progress {appearance:none;width:100%;height:5px;accent-color:var(--blue);border:none;border-radius:6px;overflow:hidden}
+.ap-policy progress::-webkit-progress-bar {background:var(--stroke)}
+.ap-policy progress::-webkit-progress-value {background:linear-gradient(90deg,var(--blue),var(--green));border-radius:6px;transition:width .23s var(--ease)}
+@media (prefers-reduced-motion:reduce) { .ap-policy progress::-webkit-progress-value {transition:none} }
 .ap-policy p,.ap-policy small {margin:0;color:var(--muted);font-size:12px;line-height:1.65}
 .ap-evidence {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;padding:9px 0 3px;border-top:1px solid var(--line)}
 .ap-evidence small {grid-column:1/-1}

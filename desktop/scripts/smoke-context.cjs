@@ -71,7 +71,9 @@ async function run(){
   assert.equal(await $('#anticipate[data-ready]').count(),0);
   assert(JSON.stringify(calls[0]).includes('十月二日'));
   assert.equal(await $('.retain-material[aria-pressed=true]').count(),1);
+  assert.match(await $('#anticipationTrail').textContent(),/首发字符减少 \d+%/);
   await $('#anticipationTrail').click();
+  assert.match(await $('.ap-metrics').innerText(),/材料补读/);
   await $('.ap-policy').waitFor();
   assert.match(await $('.ap-policy').innerText(),/10%/);
   await $('.ap-excerpts summary').click();
@@ -109,6 +111,7 @@ async function run(){
   // Fork one answer, review its visible text and start a separate
   // thread. Verify nothing is sent at creation, including the attachment.
   await page.waitForFunction(async()=>!(await window.foreshadow.getState()).busy);
+  assert(await $('#anticipationTrail').isHidden());
   await $('#switchModel').click();
   await $('.fork-search input').fill('HX-772');
   await $('.fork-search input').press('Enter');
