@@ -1,0 +1,126 @@
+'use strict';
+const assert=require('node:assert/strict');
+const test=require('node:test');
+const {setTimeout:delay}=require('node:timers/promises');
+const {Preparation}=require('../preparation.cjs');
+const {prepareTurn}=require('../deliverables.cjs');
+const {Planner}=require('../anticipation.cjs');
+const {Workspace}=require('../workspace.cjs');
+const {feedback,planSource,admission}=require('../utility.cjs');
+
+const doc={name:'notes.txt',text:'Conference agenda and speakers.\n'.repeat(1700)+'Cobalt Ridge opened in August.\n'+'other venues.\n'.repeat(600)};
+const table={name:'orders.csv',text:'region,quantity\n'+'East,32\nWest,21\n'.repeat(2250)};
+const q='When did Cobalt Ridge open?';
+async function stage(files,query=q){
+  const prep=new Preparation();
+  prep.stage(files,query);
+  assert(prep.jobs.size);
+  await Promise.all([...prep.jobs.values()].map(job=>job.promise));
+  return prep;
+}
+async function bundle({files=[doc],query=q,provider='codex',draft,seen=new Map(),read=false}={}){
+  const inputs={query,preparation:draft?.claim(),...prepareTurn(files,'',provider,null,query,true)};
+  const planner=new Planner({inputs,task:{provider,model:provider==='codex'?'gpt-6.3-astra':'other',status:'completed',messages:[]},history:[],seen,signal:new AbortController().signal});
+  const original=query+inputs.instructions;
+  const result=await planner.prepare(original);
+  if(read)result.readMaterial({id:'M1',offset:34000,length:100});
+  planner.finish();draft?.close();
+  return {original,prompt:result?.prompt||original,trace:planner.trace};
+}
+test('background index and table analysis preserve exact visible data and report only local work', async()=>{
+  for(const [item,query,kind] of [[doc,q,'index'],[table,'Show total quantity by region','analysis']]){
+    const options={files:[item],query};
+    const cold=await bundle(options);
+    const warm=await bundle({...options,draft:await stage([item],query)});
+    assert.equal(warm.prompt,cold.prompt);
+    assert.notEqual(cold.prompt,cold.original);
+    assert.equal(warm.trace.prepared[0].kind,kind);
+    assert.equal(warm.trace.prepared[0].early,true);
+    assert.equal(warm.trace.hits,0);
+    assert(warm.trace.prepared[0].workerMs>=0);
+    assert.doesNotMatch(JSON.stringify(warm.trace),/August|East,32|West,21/);
+  }
+});
+test('draft changes invalidate computed values, prose postings can serve a changed query',async()=>{
+  const draft=await stage([table,doc]);
+  draft.claim();
+  assert.equal(await draft.take(table,'different','analysis',2200),undefined);
+  assert.equal(await draft.take(table,q,'analysis',800),undefined);
+  assert.equal(await draft.take({...doc,text:doc.text.replace('August','winter')},q,'index'),undefined);
+  assert.equal(await draft.take({...doc,truncated:true},q,'index'),undefined);
+  assert((await draft.take(doc,'different','index')).metrics.early);
+  assert.equal(await draft.take(doc,q,'index'),undefined);
+  draft.close();
+  assert.equal(draft.jobs.size,0);
+});
+test('worker failure, cancellation and expired drafts degrade to a normal response',async()=>{
+  const failed=new Preparation({spawn:()=>{throw Error('unavailable');}});
+  failed.stage([doc],q);
+  assert(failed.closed);
+  const early=new Preparation();
+  early.stage([doc],q);early.claim();
+  const pending=early.take(doc,q,'index');
+  early.close();
+  assert.equal(await pending,undefined);
+  const expired=new Preparation({ttl:5});
+  expired.stage([doc],q);
+  await delay(40);
+  assert(expired.closed);
+  assert.equal((await bundle({draft:expired})).prompt,(await bundle()).prompt);
+});
+test('work stays within selected snapshot, scope and cost limits',async()=>{
+  const refused=new Preparation();
+  refused.stage([doc,{...doc,image:true}],'check every row');
+  assert(!refused.jobs.size);
+  const secret=new Preparation();
+  secret.stage([table],'Which region?', 'East,32');
+  assert(!secret.jobs.size);
+  const draft=new Preparation();
+  draft.stage(Array.from({length:6},(_,i)=>({...doc,name:i+'.txt'})));
+  assert.equal(draft.jobs.size,3);
+  draft.stage([table],q);
+  assert.equal(draft.jobs.size,1);
+  draft.close();
+  const w=new Workspace({history:{cwd:process.cwd(),tasks:[]},update(){}});
+  w.prepareDraft({cwd:process.cwd(),taskId:'wrong',provider:'codex',query:q,materials:[doc]});
+  assert.equal(w.draftWork,null);
+  w.prepareDraft({cwd:process.cwd(),taskId:null,provider:'codex',query:q,materials:[doc]});
+  const old=w.draftWork;
+  assert.equal(old.jobs.size,1);
+  w.newTask();assert(old.closed);
+  await w.close();
+});
+test('read-back feedback widens once, then backs off without disabling the next turn',async()=>{
+  const seen=new Map();
+  const first=await bundle({seen,read:true});
+  assert.equal(first.trace.policy.reason,'cached');
+  assert.equal(first.trace.policy.additionalReads,1);
+  const next=await bundle({seen,read:true});
+  assert.equal(next.trace.policy.reason,'widen');
+  assert(next.trace.policy.items[0].limit>first.trace.policy.items[0].limit);
+  const third=await bundle({seen});
+  assert.equal(third.trace.policy.reason,'backoff');
+  assert.equal(third.original,third.prompt);
+  assert.equal((await bundle({seen})).trace.policy.reason,'cached');
+});
+test('per-session indices survive interleaved tasks, outside contexts never get the same index',async()=>{
+  const one=new Map(),two=new Map();
+  assert(!(await bundle({seen:one})).trace.indexReuse);
+  assert(!(await bundle({seen:two})).trace.indexReuse);
+  assert.equal((await bundle({seen:one})).trace.indexReuse,1);
+  assert.equal((await bundle({seen:two})).trace.indexReuse,1);
+});
+test('small, marginal or ungrounded excerpts cannot silently displace a better preview',async()=>{
+  const short={name:'s.txt',text:'short complete notes\n'.repeat(350)};
+  const result=await bundle({files:[short]});
+  assert.equal(result.prompt,result.original);
+  const absent=await bundle({query:'NonexistentPhotocopy'});
+  assert.equal(absent.trace.policy.reason,'ambiguous');
+  assert.equal(absent.prompt,absent.original);
+  const row={item:{id:'M1'},kind:'document',mode:'ranked',facts:[]};
+  assert.equal(admission('X'.repeat(2100),'X'.repeat(2080),[row],'agy').accept,false);
+  const state={full:true};feedback(state,2);
+  const opts={item:{id:'M1',text:short.text},query:q,budget:16000,previewBudget:12000,kind:'document',provider:'agy'};
+  assert.equal(planSource({...opts,previous:state}).mode,'full');
+  assert.equal(planSource({...opts,previous:{full:true,age:0}}).mode,'reuse');
+});

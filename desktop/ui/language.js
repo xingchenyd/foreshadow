@@ -122,7 +122,7 @@ const language = (() => {
     "字符、字节和重复调用数量仅描述本轮处理过程，无法直接换算为额度节省。": "Characters, bytes and repeated calls describe this turn. They do not establish a billing or quota reduction.",
     "Codex 默认模型": "Codex default",
     "设置其他模型 API…": "Configure model API…",
-    " 个任务运行中，最多同时运行两个不同项目": " running · Up to two projects at once",
+    " 个任务运行中，最多两个。相同项目仅可并行执行只读任务。": " running · Two slots. Only read-only tasks can run together on one project.",
     "已载入检查点。": "Checkpoint loaded",
     "本地验证已结束。": "Local demo finished",
     "历史会话": "History",

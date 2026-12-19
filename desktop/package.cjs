@@ -43,7 +43,7 @@ async function build() {
     const source = path.join(stage,'app');
     const dist = path.join(stage,'dist');
     fs.mkdirSync(source);
-    for (const file of ['context-policy.cjs','anticipation.cjs','path-forecast.cjs','evidence.cjs','recall.cjs','jobs.cjs','followups.cjs','browser.cjs','focus.cjs','api.cjs','api-files.cjs','deliverables.cjs','web-preview.cjs','providers.cjs','context.cjs','codex.cjs','agy.cjs','demo.cjs','main.cjs','preload.cjs','prefetch.cjs',
+    for (const file of ['context-policy.cjs','utility.cjs','preparation.cjs','branches.cjs','anticipation.cjs','path-forecast.cjs','evidence.cjs','recall.cjs','jobs.cjs','followups.cjs','browser.cjs','focus.cjs','api.cjs','api-files.cjs','deliverables.cjs','web-preview.cjs','providers.cjs','context.cjs','codex.cjs','agy.cjs','demo.cjs','main.cjs','preload.cjs','prefetch.cjs',
       'review.cjs','workspace.cjs','project.cjs','storage.cjs','workbench.cjs','ui']) {
       fs.cpSync(path.join(__dirname,file),path.join(source,file),{recursive:true});
     }
@@ -61,7 +61,7 @@ async function build() {
     }
     packages.push('node_modules/@napi-rs/canvas-'+(mac?'darwin-'+arch:'win32-x64-msvc'));
     fs.cpSync(path.join(__dirname,'node_modules','pdfjs-dist','cmaps'),path.join(agents,'cmaps'),{recursive:true});
-    for (const file of ['materials.cjs','exports.cjs','exports','THIRD-PARTY-NOTICES.txt',...packages.filter(p=>!p.includes('tesseract'))]) {
+    for (const file of ['prepare-worker.cjs','context-policy.cjs','evidence.cjs','materials.cjs','exports.cjs','exports','THIRD-PARTY-NOTICES.txt',...packages.filter(p=>!p.includes('tesseract'))]) {
       fs.cpSync(path.join(__dirname,file),path.join(agents,file),{recursive:true});
     }
     const {scripts,devDependencies,...production} = manifest;

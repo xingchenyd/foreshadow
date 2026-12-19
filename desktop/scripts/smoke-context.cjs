@@ -52,10 +52,16 @@ async function run(){
   await $('#attachmentPicker').setInputFiles([{name:'纪要.txt',mimeType:'text/plain',
     buffer:Buffer.from('本周例会分组记录，流程汇总及其它讨论事项。\n'.repeat(8200)+'\n星河小组约定的实际交付日期为十月二日。\n'+'随附记录。'.repeat(260))}]);
   await $('.retain-material').click();
+  // Allow the local worker to finish, as when the user edits their draft.
+  // The first send also creates a project. Verify an actual early result.
+  await page.waitForTimeout(1400);
   await $('#send').click();
   await $('.message.assistant').first().waitFor();
   await page.waitForFunction(()=>document.querySelector('#anticipationTrail')?.textContent.includes('本轮已结束'));
   assert.equal(calls.length,1);
+  const staged=await page.evaluate(async()=> (await window.foreshadow.getState()).anticipation.prepared);
+  assert.equal(staged?.[0]?.kind,'index');
+  assert.equal(staged[0].early,true);
   assert(JSON.stringify(calls[0]).includes('十月二日'));
   assert.equal(await $('.retain-material[aria-pressed=true]').count(),1);
   await $('#anticipationTrail').click();
@@ -77,8 +83,28 @@ async function run(){
   await page.waitForFunction(()=>document.querySelectorAll('.message.assistant').length===3);
   assert(!JSON.stringify(calls[2]).includes('十月二日'));
   assert(!fs.readFileSync(path.join(profile,'history.json'),'utf8').includes('十月二日'));
+  // Fork one answer, review its visible text and start a separate
+  // thread. Verify nothing is sent at creation, including the attachment.
+  await $('.fork-answer').first().click();
+  await $('.fork-dialog[open]').waitFor();
+  assert.equal(await $('.fork-permission input').isChecked(),false);
+  assert(!(await $('#forkReference').inputValue()).includes('再核对'));
+  await $('#forkReference').fill('approved context');
+  await $('.fork-dialog .primary').click();
+  await $('.fork-source').waitFor();
+  assert.equal(calls.length,3);
+  assert.equal(await $('.material-chip').count(),0);
+  await $('#prompt').fill('a different task');
+  await $('#send').click();
+  await $('.message.assistant').waitFor();
+  assert.equal(calls.length,4);
+  assert.match(JSON.stringify(calls[3]),/approved context/);
+  assert.doesNotMatch(JSON.stringify(calls[3]),/十月二日|再核对/);
+  await $('.fork-source summary').click();
+  await $('.fork-parent').click();
+  await page.waitForFunction(()=>document.querySelectorAll('.message.assistant').length===3);
   assert.deepEqual(errors,[]);
-  console.log('Context UI passed: 3 turns, bounded selection, rate, opt-in pin and release, no stored excerpt.');
+  console.log('Context UI passed: 4 turns, worker, visible fork, bounded selection, rate, opt-in pin and release, no stored excerpt.');
 }
 run().catch(err=>{console.error(err);process.exitCode=1;}).finally(async()=>{
   if(app)await app.close().catch(()=>{});

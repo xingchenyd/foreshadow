@@ -48,10 +48,12 @@
   const draftKey = view => view.activeId || 'draft:' + view.cwd;
   const tasks=createTaskTools({$,el,icon,bridge,panels,warn,errorText,prompt,draftKey,controls,focusPrompt});
   const browserDesk=createBrowserDesk({$,el,icon,bridge,warn,errorText,tasks,controls});
+  const branches=createBranches({el,icon,bridge,warn,errorText,focusPrompt,
+    openTask:id=>navigate(()=>bridge.openTask(id))});
   const jobs=createJobPanel({$,el,icon,bridge,warn,errorText,prompt,getChoice:()=>active||settings,
-    getInput:()=>({...tasks.collect().data,browserTicket:browserDesk.ticket()}),openTask:id=>navigate(()=>bridge.openTask(id))});
+    getInput:()=>({...tasks.collect().data,browserTicket:browserDesk.ticket(),anticipate:anticipation.enabled()}),openTask:id=>navigate(()=>bridge.openTask(id))});
   const harness=createHarness({$,el,icon,bridge,warn,errorText,focusPrompt});
-  const anticipation=createAnticipation({$,el,icon,bridge,warn});
+  const anticipation=createAnticipation({$,el,icon,bridge,warn,getFiles:()=>tasks.collect().data.materials});
   const followUps=createFollowUps({$,el,icon,prompt,bridge,invoke,focusPrompt,warn,extras:()=>{
     const {data}=tasks.collect();
     return tasks.loading() || !!(data.materials.length || data.format || browserDesk.ticket() || harness.useNotes());
@@ -232,9 +234,9 @@
       const date = today ? time.toLocaleTimeString(document.documentElement.lang, { hour: '2-digit', minute: '2-digit' })
         : time.toLocaleDateString(document.documentElement.lang, { month: 'short', day: 'numeric' });
       row.classList.toggle('running', item.status === 'running');
-      const status = { running: t('进行中'), draft: t('已恢复'), interrupted: t('已停止'), error: t('出错') }[item.status] || date;
+      const status = { running: t('进行中'), draft: item.branchOf?(en?'Draft':'草稿'):t('已恢复'), interrupted: t('已停止'), error: t('出错') }[item.status] || date;
       const meta = [item.checkpoint ? t('检查点') : item.provider === 'local' ? '' : item.provider === 'agy' ? 'Antigravity' : item.provider === 'api' ? item.model : 'Codex',
-        status, item.queued ? item.queued+(en?' queued':' 条追问') : '', drafts.has(item.id) ? (en?'Draft':'草稿') : ''].filter(Boolean).join(' · ');
+        ...(item.branchOf?[en?'Branch':'分支']:[]),status, item.queued ? item.queued+(en?' queued':' 条追问') : '', drafts.has(item.id) ? (en?'Draft':'草稿') : ''].filter(Boolean).join(' · ');
       open.append(el('span', 'ellipsis', title), el('span', 'task-meta ellipsis',meta));
       open.addEventListener('click', () => {
         if (active?.id !== item.id) navigate(() => bridge.openTask(item.id));
@@ -358,6 +360,7 @@
   }
 
   function renderMessage(entry,index) {
+    if(entry.role==='reference')return branches.reference(entry,active);
     if(entry.role==='plan' && Array.isArray(entry.steps)){
       const card=el('details','message work-plan');
       const done=entry.steps.filter(item=>item.status==='completed').length;
@@ -405,6 +408,7 @@
     if (content && (role === 'assistant' || role === 'user')) chat.decorate(node,role,content);
     if (role==='user' && entry.steered) node.prepend(el('span','steered-label',t('本轮补充')));
     tasks.decorate(node,entry,index);
+    branches.decorate(node,entry,index,active);
     return node;
   }
 
@@ -534,12 +538,12 @@
     const count = state.activeCount ?? state.sessions.filter(s => s.status === 'running').length;
     $('activeCount').hidden = count === 0;
     $('activeCount').textContent = count;
-    $('taskTab').title = count + t(' 个任务运行中，最多同时运行两个不同项目');
+    $('taskTab').title = count + t(' 个任务运行中，最多两个。相同项目仅可并行执行只读任务。');
     for (const id of ['chooseProject', 'welcomeProject', 'project', 'newTask', 'resumeNew']) $(id).disabled = navigating;
     $('demo').disabled = disabled;
     $('resumeTask').hidden = !archived || local;
     $('resumeTask').disabled = disabled;
-    $('resumeNotice').hidden = active?.status !== 'draft';
+    $('resumeNotice').hidden = active?.status !== 'draft' || !!active?.branchOf;
     $('reconnect').disabled = disabled || !!state.connection.checking;
     $('connectGoogle').disabled=disabled||!!state.google?.checking||!!(active?.provider==='agy'&&state.canContinue&&state.google?.ready);
     $('effort').disabled=fixed;
@@ -566,6 +570,7 @@
     jobs.sync(state);
     harness.sync(state,choice);
     anticipation.sync(state,choice);
+    branches.sync(state,disabled);
     followUps.sync(state,active,pending||stopping||state.resolving);
     quick.sync(state);
     trail.sync(state);
@@ -633,6 +638,7 @@
     renderModels(active || settings);
     controls();
     renderMessages(changed);
+    if(changed)branches.sync(state,locked());
     chat.sync(changed);
     stats();
     updateScroll();
@@ -831,6 +837,7 @@
   };
   new ResizeObserver(updateScroll).observe(stream);
   prompt.oninput = () => {
+    anticipation.schedule();
     followUps.input();
     if (state && !locked()) $('send').disabled = tasks.loading() || !prompt.value.trim();
   };

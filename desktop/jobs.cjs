@@ -25,7 +25,8 @@ function valid(item){
     path.isAbsolute(item.cwd) && typeof item.rootId==='string' && typeof item.text==='string' &&
     item.text.trim() && item.text.length<=(item.team?3600:11000) &&
     typeof item.model==='string' && item.model.length<=300 &&
-    (item.provider==='codex'||item.provider==='api' && typeof item.binding==='string') &&
+    (item.provider==='codex'||item.provider==='api' && typeof item.binding==='string'||
+      item.provider==='agy'&&item.mode==='read-only'&&item.model.length>0) &&
     (item.mode==='read-only'||item.mode==='workspace-write'&&!item.team) &&
     ['','docx','md','pptx','xlsx'].includes(item.format) &&
     validPrefetch(item.prefetch,item.taskType,item.gitHistory) &&
@@ -106,6 +107,9 @@ class JobQueue{
     const model=provider==='api'?api?.model:(input.model??'');
     if(provider==='api'&&(!api||input.model&&input.model!==model))throw new Error('请先连接所选 API 模型。');
     if(provider==='codex'&&(!h.active.connection.ready||model&&!h.active.connection.models.some(m=>m.id===model)))throw new Error('请先连接可用的 Codex 模型。');
+    if(provider==='agy'&&(!h.active.google.ready||mode!=='read-only'||!h.active.google.models.some(m=>m.id===model))){
+      throw new Error('请连接 Antigravity，选择已列出的模型并使用只读模式。');
+    }
     if(provider==='codex'&&input.effort&&!h.active.connection.models.find(m=>m.id===model)?.efforts?.includes(input.effort))throw new Error('请重新选择推理强度。');
     if(team&&input.confirmTeam!==true)throw new Error('双 Agent 需要确认三个模型回合。');
     if(mode==='workspace-write'&&input.confirmWrite!==true)throw new Error('请确认该任务的写入授权。');
@@ -116,7 +120,7 @@ class JobQueue{
       throw new Error('请移除任务中的密钥或凭据。');
     const item={id:randomUUID(),cwd,rootId:identity(cwd),text,provider,model,mode,prefetch,taskType,gitHistory,
       ...(provider==='codex'&&input.effort?{effort:input.effort}:{}),
-      team,format,status:'waiting',refs:[],created:Date.now(),binding:provider==='api'?apiBinding(api):undefined};
+      anticipate:input.anticipate===true,team,format,status:'waiting',refs:[],created:Date.now(),binding:provider==='api'?apiBinding(api):undefined};
     if(!valid(item))throw new Error('队列任务配置无效。');
     this.items.push(item);
     if(this.items.length>24)this.items.splice(this.items.findIndex(x=>!active(x)),1);
@@ -246,11 +250,17 @@ class JobQueue{
       if(item.provider==='codex'){
         await lane.reconnect();
         if(!lane.connection.ready)throw new Error('Codex 连接不可用，请重新连接。');
+      }else if(item.provider==='agy'){
+        await lane.connectGoogle();
+        if(!lane.google.ready||!lane.google.models.some(m=>m.id===item.model))throw new Error('Antigravity 模型不可用，请重新连接。');
       }
       this.validate(item);
       if(run.cancel||h.closed)throw new Error('已暂停。');
       const {provider,model,mode,prefetch,taskType,gitHistory}=item;
-      lane.run({provider,model,mode,prefetch,taskType,gitHistory,text,format,effort:item.effort});
+      // Replies from reviewers, prior partial results and generated wrappers
+      // are not authority to open new @references or seed project reads.
+      lane.originalQuestion=item.text;
+      lane.run({provider,model,mode,prefetch,taskType,gitHistory,text,format,effort:item.effort,anticipate:item.anticipate});
       const task=lane.current;
       task.queueRole=role;
       task.title=({analysis:'分析 · ',review:'复核 · ',summary:'汇总 · ',single:''})[role]+item.text.replace(/\s+/g,' ').slice(0,55);
@@ -260,7 +270,7 @@ class JobQueue{
       tasks.unshift(task);
       if(tasks.length>40){
         const index=tasks.findLastIndex(t=>t.status!=='running'&&!this.reviews.has(t.id)&&!h.followUps?.queues.has(t.id)&&
-          !h.slots.some(s=>s.activeId===t.id||s.reviewPending===t.id)&&!this.owner(t.id));
+          !h.slots.some(s=>s.activeId===t.id||s.liveId===t.id||s.reviewPending===t.id)&&!this.owner(t.id));
         if(index>=0)tasks.splice(index,1);
       }
       this.changed();

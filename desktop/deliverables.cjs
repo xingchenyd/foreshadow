@@ -79,6 +79,7 @@ function prepareTurn(items,format,provider,secret,query,predict=false) {
     const text=texts.get(id);
     if(!text||!Number.isInteger(offset)||offset<0||offset>=text.length||!Number.isInteger(length)||length<1||length>3000) throw new Error('Invalid material id or range.');
     if (++reads>60) throw new Error('Attachment read budget exhausted.');
+    pages.observed?.(id);
     const ready=prepared.get(id);
     if(ready&&offset>=ready.start&&offset<ready.end){
       const end=Math.min(text.length,offset+length);

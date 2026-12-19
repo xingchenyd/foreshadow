@@ -1,6 +1,6 @@
 'use strict';
 
-function createAnticipation({ $, el, icon, warn }) {
+function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
   const tr = (zh, en) => document.documentElement.lang === 'en' ? en : zh;
   const names = {
     scope:['明确目标','Scope'], locate:['定位材料','Locate'], inspect:['阅读','Inspect'],
@@ -65,6 +65,40 @@ function createAnticipation({ $, el, icon, warn }) {
   let view, scope, preference, enabled = false, loading = false, local, trace, stamp;
   let sequence = 0;
   const pending = new Map();
+  // Debounce only local work. Do not send keystrokes to a provider. Prose
+  // postings do not depend on the question, tables and symbol search do.
+  const fileIds = new WeakMap();
+  let nextFile=0, timer, last='', expires=0, provider;
+  function schedule() {
+    if(!view||!bridge?.prepareDraft||!getFiles)return;
+    // invoke() disables the composer immediately before sending. Don't
+    // dispose of exactly the work the imminent request is about to claim.
+    if($('prompt').disabled&&!view.busy&&enabled&&!local&&!loading)return;
+    const open=enabled&&!loading&&!local&&!view.busy&&!view.resolving&&!$('prompt').disabled;
+    const files=open?getFiles().filter(f=>f.text?.length>=32000&&!f.truncated&&!f.image):[];
+    const scopeId={cwd:view.cwd,taskId:view.activeId||null,provider};
+    if(!files.length){
+      clearTimeout(timer);
+      if(last&&!view.busy&&!$('prompt').disabled)void bridge.prepareDraft({...scopeId,materials:[]}).catch(()=>{});
+      last='';
+      return;
+    }
+    const query=$('prompt').value.trim();
+    const querySpecific=files.some(f=>!/\.(?:txt|log|rst|pdf|docx|pptx)$/i.test(f.name));
+    const ids=files.map(f=>{
+      if(!fileIds.has(f))fileIds.set(f,++nextFile);
+      return fileIds.get(f);
+    });
+    const key=JSON.stringify([ids,scopeId,querySpecific?query:'']);
+    if(last===key&&performance.now()<expires)return;
+    clearTimeout(timer);
+    last=key;
+    expires=performance.now()+155000;
+    timer=setTimeout(()=>{
+      if(last!==key||!enabled||view.busy||$('prompt').disabled||view.activeId!==scopeId.taskId||view.cwd!==scopeId.cwd)return;
+      void bridge.prepareDraft({...scopeId,materials:files,query:querySpecific?query:''}).catch(()=>{last='';});
+    },querySpecific?320:90);
+  }
 
   // Resolve an opaque per-folder preference key. Missing workspaces get a
   // temporary choice only. Never reuse the previous folder's grant on switch.
@@ -110,7 +144,7 @@ function createAnticipation({ $, el, icon, warn }) {
     project.title = scope || '';
     const points = [
       tr('仅从本轮附件和用 @ 明确引用的本地文本中提取精选片段与统计。它们可能随本轮请求直接发往所选模型，增加 Token 用量。','Excerpts and statistics from this turn’s attachments and local text files mentioned with @ may be sent directly to the selected model. This can increase token use.'),
-      tr('其他只读工具会在本机预先准备结果，模型请求时才会返回。预测不会自动写入文件、执行命令或发起网络请求。','Other read-only results stay local until requested by the model. Prediction does not write files, execute commands or make network requests.'),
+      tr('编辑时在本机为长附件建立索引、准备表格统计。首轮发送时，智能预读可参考问题里的源码路径。预读的文件只在模型请求后返回。预测不会写文件、执行命令或联网。','Long attachments can be indexed and tables analyzed locally while you type. Adaptive prefetch can use source paths in your first request. Prefetched files stay local until requested. Prediction never writes, runs commands or connects to the network.'),
       scope ? tr('本机记住此工作区的选择。可随时点同一开关关闭。','Saved on this device for this workspace. Use the same switch to turn it off.') :
         tr('尚未选择工作区，此次开启只对当前草稿生效。','No workspace selected. This choice applies only to the current draft.')
     ];
@@ -127,6 +161,7 @@ function createAnticipation({ $, el, icon, warn }) {
     toggle.hidden = local || $('composer').hidden;
     toggle.disabled = loading || !!view?.busy || !!view?.resolving || $('prompt').disabled;
     toggle.setAttribute('aria-checked',String(enabled));
+    schedule();
     toggleText.textContent = tr('预测上下文','Predictive context');
     toggle.title = enabled
       ? tr('已开启。本轮附件和 @ 引用的精选内容可直接带入模型。点此关闭。','On. Selected content from attachments and @ mentions can reach the model. Click to disable.')
@@ -225,7 +260,29 @@ function createAnticipation({ $, el, icon, warn }) {
         full:tr('保留原文，避免对短材料重复加工。','Full text preserves short sources without repeated processing.'),
         ranked:tr('按问题匹配原文片段，保留原始位置供复核。','Passages are matched to this question and keep their source offsets.')
       }[p.mode];
-      group.append(el('p','',reason||help));
+      const account={
+        identical:reason,
+        contiguous:tr('修复需要连贯源码，已带入这份附件的全文。初始输入可能增加，可减少分段补读。','The full attached source is included for this repair. More initial input may reduce follow-up reads.'),
+        symbols:tr('优先定位相关符号与附近的源码，保留补读途径。','Prioritized relevant symbols and their surrounding source. Additional ranges remain available.'),
+        backoff:tr('上次选段后仍需多次补读，本轮恢复常规预览。','Earlier excerpts required additional reads. Using the original preview now.'),
+        margin:tr('计入标签、位置和工具说明后，缩短输入的收益太小，保留原始预览。','The excerpts would save too little after metadata. Using the original preview.'),
+        contiguous:tr('已带入整份源文件，便于核对上下文。首轮输入可能增加。','Shared the whole source to check the surrounding code. This can increase initial input.'),
+        symbols:tr('源文件较长，先提供相关定义和片段。','This source is long. Start with definitions and relevant excerpts.'),
+        fits:tr('原始预览足够容纳全文。','The complete text fits in the regular preview.'),
+        widen:tr('上次补读过材料，已扩大本轮选段范围。','The previous turn read more material. The excerpt budget was increased.'),
+        ambiguous:tr('问题与原文匹配较弱，保留常规预览和按页读取。','Weak matches. Kept the regular preview with paging.'),
+        cached:tr('根据缓存输入单价保留更多相关原文，仍可按需补读。','Kept more evidence based on the cached-input rate. Further reading remains available.')
+      }[p.reason];
+      group.append(el('p','',account||reason||help));
+      if(Number.isFinite(p.standardChars)&&p.standardChars!==p.promptChars) {
+        group.append(el('small','',tr('首发消息长度 ','Initial message length ')+count(p.standardChars)+' → '+count(p.promptChars)+tr(' 字符，未计服务端附加内容',' chars before client additions')));
+      }
+      if(trace.prepared?.length){
+        const early=trace.prepared.filter(r=>r.early).length;
+        const wait=trace.prepared.reduce((a,r)=>a+r.waitMs,0);
+        group.append(el('small','',tr('已用后台准备 ','Used local preparation ')+early+' / '+trace.prepared.length+
+          tr(' 项在发送前就绪，等待 ',' ready before send, waited ')+wait.toFixed(1)+' ms'));
+      }
       for(const item of p.items||[]){
         const row=el('div','ap-evidence');
         const name=el('b','ellipsis',item.name);
@@ -274,8 +331,9 @@ function createAnticipation({ $, el, icon, warn }) {
   }
   function sync(state,choice) {
     const changed = state.activeId !== view?.activeId || state.cwd !== scope;
+    if(changed){clearTimeout(timer);last='';}
     if (changed) { detail.panel.close(); disclosure.panel.close(); }
-    view = state; local = choice.provider === 'local';
+    view = state; provider=choice.provider;local = provider === 'local';
     if (scope!==state.cwd || (!state.cwd && changed)) {
       scope = state.cwd;
       void restore(scope);
@@ -289,5 +347,5 @@ function createAnticipation({ $, el, icon, warn }) {
     renderRail();
     if (detail.panel.open) renderDetail();
   }
-  return {sync, enabled:()=>enabled && !local && !loading};
+  return {sync, schedule, enabled:()=>enabled && !local && !loading};
 }

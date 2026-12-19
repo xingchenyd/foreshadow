@@ -2,6 +2,7 @@
 const path = require('node:path');
 const fs = require('node:fs');
 const {Workspace}=require('./workspace.cjs');
+const branches=require('./branches.cjs');
 const {JobQueue}=require('./jobs.cjs');
 const {FollowUps}=require('./followups.cjs');
 const {LocalStore}=require('./storage.cjs');
@@ -43,7 +44,8 @@ class Workbench {
   addSlot() {
     const lane=new Workspace({...this.options,history:this.slots[0]?.history,storage:this.storage,update:()=>this.notify()});
     lane.api=this.slots[0]?.api||null;
-    lane.keepTask=id=>this.followUps?.queues.has(id);
+    lane.keepTask=id=>this.followUps?.queues.has(id)||this.jobs?.reviews.has(id)||
+      this.slots.some(s=>s.activeId===id||s.liveId===id||s.reviewPending===id);
     this.slots.push(lane);
     return lane;
   }
@@ -96,22 +98,27 @@ class Workbench {
     this.navigable();
     if (!this.active.pending) return this.active;
     const idle=this.slots.find(s=>!s.pending);
-    if (idle) return idle;
+    if (idle) {
+      if(this.active.google.ready&&!idle.google.ready&&!idle.google.checking)void idle.connectGoogle().catch(()=>{});
+      return idle;
+    }
     if (this.slots.length>=2) throw new Error('已有两个任务运行中，请先等待或停止其中一个。');
     const lane=this.addSlot();
     void lane.reconnect().catch(()=>{});
+    if(this.active.google.ready)void lane.connectGoogle().catch(()=>{});
     return lane;
   }
   newTask() {
     const cwd=this.cwd;
+    this.active.clearDraft();
     this.active=this.idleSlot();
     this.active.newTask();
     this.active.history.cwd=cwd;
     this.notify();
   }
-  async selectProject(directory) {
+  async selectProject(directory,options) {
     const lane=this.idleSlot();
-    await lane.selectProject(directory);
+    await lane.selectProject(directory,options);
     this.active=lane;
     this.notify();
   }
@@ -125,8 +132,9 @@ class Workbench {
   }
   openTask(id) {
     this.navigable();
-    const lane=this.slots.find(s=>s.pending?.task.id===id || s.review?.taskId===id || s.liveId===id && !s.pending);
+    const lane=this.slots.find(s=>s.pending?.task.id===id || s.review?.taskId===id || !s.pending&&(s.liveId===id||s.activeId===id&&s.current?.status==='draft'));
     if(lane?.pending && lane.pending.task.id!==id) throw new Error('该会话的任务仍在执行。');
+    if(id!==this.active.activeId)this.active.clearDraft();
     this.active=lane||this.idleSlot();
     if (!this.active.pending) this.active.openTask(id);
     this.notify();
@@ -140,28 +148,58 @@ class Workbench {
     for(const s of this.slots) {
       if(s.liveId===id) s.liveId=null;
       if(s.review?.taskId===id) s.review=null;
-      if(s.activeId===id) s.activeId=null;
+      if(s.activeId===id){s.clearDraft();s.activeId=null;}
     }
     const history=this.active.history;
     history.tasks=history.tasks.filter(t=>t.id!==id);
     this.active.save();this.notify();
   }
-  ensureFree() {
+  ensureFree(readOnly=false) {
     this.navigable();
     const cwd=projectRoot(this.cwd);
-    if(this.jobs.occupies(cwd)||this.slots.some(s=>s.pending && sameProject(cwd,s.pending.task.cwd))) throw new Error('此项目或同一仓库已有任务运行。请选择另一个项目。');
+    // Share only the same canonical root, for two independently submitted
+    // read-only conversations. Queues retain their per-project ordering.
+    const parallel=readOnly&&!this.storage.servers?.some(row=>row.enabled);
+    const blocked=this.slots.some(s=>s.pending&&sameProject(cwd,s.pending.task.cwd)&&
+      !(parallel&&s.pending.task.mode==='read-only'&&s.pending.task.cwd===cwd));
+    if(this.jobs.occupies(cwd)||blocked) throw new Error('此项目或同一仓库已有任务运行。请选择另一个项目。');
     if(this.terminal.state.running&&sameProject(cwd,this.terminal.state.cwd)) throw new Error('请先等待本项目终端命令结束。');
   }
   checkCapacity(){
     if(this.activeCount>=2)throw new Error('两个执行位置都在使用中，请稍后重试或添加到队列。');
   }
   run(input) {
-    this.ensureFree();this.checkCapacity();
+    this.ensureFree((this.active.current||input)?.mode==='read-only');this.checkCapacity();
     const id=this.jobs.reviewAt(this.cwd);
     if(id&&this.jobs.reviews.has(id))throw new Error('请先审查该项目的队列改动，或保存检查点。');
     this.active.run(input);
   }
   demo() { this.navigable();this.checkCapacity();this.active.demo(); }
+  branch(input){
+    this.navigable();
+    if(input?.action==='preview')return branches.preview(this.active,input);
+    if(input?.action==='create'){
+      const source=this.active;
+      const id=branches.fork(source,input);
+      // Keep a live parent usable when a second engine is available. Creating
+      // a draft never starts a model turn or evicts an unrelated session.
+      if(source.liveId===input.id){
+        const spare=this.slots.find(s=>s!==source&&!s.pending&&!s.liveId&&!s.reviewPending)||
+          (this.slots.length<2?this.addSlot():null);
+        if(spare){
+          spare.clearDraft();
+          source.activeId=input.id;
+          spare.activeId=id;
+          this.active=spare;
+          if(source.connection.ready&&!spare.connection.ready)void spare.reconnect().catch(()=>{});
+          if(source.google.ready&&!spare.google.ready)void spare.connectGoogle().catch(()=>{});
+        }
+      }
+      this.notify();
+      return id;
+    }
+    throw new Error('请选择分支操作。');
+  }
   resumeTask() {
     this.navigable();
     const from=this.active.activeId;

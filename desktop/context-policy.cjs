@@ -206,4 +206,4 @@ function credits(usage){
   if(![input,cached,output].every(n=>Number.isSafeInteger(n)&&n>=0)||input<cached)return null;
   return ((input-cached)*200+cached*10+output*1000)/1e6;
 }
-module.exports={buildIndex,selectEvidence,policyFor,needsCoverage,credits};
+module.exports={buildIndex,selectEvidence,policyFor,needsCoverage,credits,estimate};

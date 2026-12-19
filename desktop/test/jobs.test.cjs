@@ -41,7 +41,9 @@ async function fixture(t,handler=()=> 'ok'){
   };
   async function boot(){
     const host=new Workbench({vault,historyFile:path.join(tmp,'history.json'),update(){},
-      createCodex:engine,createApi:(_profile,emit)=>engine(emit),validateApi:input=>input});
+      createCodex:engine,createAgy:emit=>({...engine(emit),
+        async connect(){return {ready:true,models:[{id:'neon'}]};}
+      }),createApi:(_profile,emit)=>engine(emit),validateApi:input=>input});
     hosts.push(host);
     await host.reconnect();await host.selectProject(a);
     return host;
@@ -60,6 +62,21 @@ async function fixture(t,handler=()=> 'ok'){
   const start=()=>h.jobAction({action:'start'});
   return {a,b,h,add,state,start,boot,calls,vault};
 }
+test('Antigravity jobs bind to a listed read-only model and only trust user file references',async t=>{
+  const {h,add,state,start,calls}=await fixture(t,()=> 'See @another/expense.csv');
+  const agy={provider:'agy',model:'neon',team:true,confirmTeam:true};
+  assert.throws(()=>add('first',agy),/Antigravity/);
+  await h.connectGoogle();
+  assert.throws(()=>add('second',{...agy,model:'not-listed'}),/Antigravity/);
+  assert.throws(()=>add('third',{...agy,mode:'workspace-write',confirmWrite:true}),/只读/);
+  const question='Summarize @public/prices.csv';
+  const id=add(question,agy);
+  start();
+  await until(()=>state(id).status==='completed');
+  assert.equal(calls.length,3);
+  assert.ok(calls.every(c=>c.args.query===question&&c.opts.mode==='read-only'&&c.opts.model==='neon'));
+  assert.match(calls[2].text,/another\/expense/);
+});
 test('queue shares two slots, waits on the same repo and preserves the active view',async t=>{
   const gate=new Map();
   const {h,b,start,add,state}=await fixture(t,({text})=>new Promise(r=>gate.set(text,r)));

@@ -71,9 +71,10 @@ function wire() {
     jobAction: input=>workspace.jobAction(input),
     memory: input=>memory.action(input,workspace.cwd,workspace.active.history.tasks),
     parseMaterial: parseFile,
+    prepareDraft: input => workspace.active.prepareDraft(input),
     async createFolder(){
       workspace.navigable();
-      await workspace.selectProject(newFolder(documents()));
+      await workspace.selectProject(newFolder(documents()),{adoptDraft:true});
     },
     async saveAnswer({id,index,format}){
       const lane=workspace.active, task=lane.current;
@@ -123,6 +124,7 @@ function wire() {
     connectGoogle: () => workspace.connectGoogle(),
     configureApi: input => workspace.configureApi(input),
     clearApi: () => workspace.configureApi(null),
+    branch: input=>workspace.branch(input),
     resumeTask: () => workspace.resumeTask(),
     listFiles: rel => workspace.listFiles(rel),
     findFiles: options => workspace.findFiles(options),
@@ -145,7 +147,7 @@ function wire() {
       }
       try {
         const value = await action(arg);
-        if (!['getState','listFiles','findFiles','previewFile','gitInfo','parseMaterial','showResult','browser','memory'].includes(command) && !event.sender.isDestroyed()) {
+        if (!['getState','listFiles','findFiles','previewFile','gitInfo','parseMaterial','prepareDraft','showResult','browser','memory'].includes(command) && !event.sender.isDestroyed()) {
           event.sender.send('agent:state',workspace.getState());
         }
         return {ok:true,value};
