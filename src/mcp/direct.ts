@@ -96,6 +96,9 @@ class DirectRuntime extends ForeshadowRuntime {
   private predictionHits = 0;
   private readonly attemptedFiles = new Set<string>();
   private readonly recentlyRead = new Set<string>();
+  // Negative hints are local to speculative probes. Foreground access
+  // always checks the real filesystem, even just after an editor creates a file.
+  private readonly misses = new Map<string, number>();
   private previousWindow?: string;
   private completed = 0;
   private failed = 0;
@@ -153,6 +156,7 @@ class DirectRuntime extends ForeshadowRuntime {
   public override async listDir(inputPath = '', maxDepth = 2) {
     const response = await super.listDir(inputPath, maxDepth);
     this.previousWindow = undefined;
+    this.misses.clear();
     this.smart?.list(response.result);
     return response;
   }
@@ -160,6 +164,7 @@ class DirectRuntime extends ForeshadowRuntime {
   public override async grepSearch(req: Omit<GrepSearchRequest, 'kind'>) {
     const response = await super.grepSearch(req);
     this.previousWindow = undefined;
+    this.misses.clear();
     this.predict(() => this.smart ? this.smart.search(response.result) : searchTarget(response.result));
     return response;
   }
@@ -194,6 +199,7 @@ class DirectRuntime extends ForeshadowRuntime {
     for (const hint of paths) {
       const candidate = typeof hint === 'string' ? hint : hint.path;
       const prediction = typeof hint === 'string' ? undefined : publicPrediction(hint);
+      if (this.adaptive && (this.misses.get(candidate) ?? 0) > performance.now()) continue;
       // No ranking can gain more than four points at admission. Avoid
       // resolving paths whose score cannot reach the lowest threshold.
       if (this.adaptive && prediction && prediction.score < 44) {
@@ -240,7 +246,11 @@ class DirectRuntime extends ForeshadowRuntime {
           this.adaptive?.cancel(canonicalRel);
           this.failed++;
         }
-      } catch {
+      } catch (err) {
+        if (this.adaptive && ['ENOENT', 'ENOTDIR'].includes((err as NodeJS.ErrnoException)?.code ?? '')) {
+          this.misses.set(candidate, performance.now() + 2000);
+          if (this.misses.size > 128) this.misses.delete(this.misses.keys().next().value!);
+        }
         // An unresolved import is a missed hint, never a user-visible tool error.
         continue;
       }

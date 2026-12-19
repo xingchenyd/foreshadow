@@ -22,6 +22,23 @@ it('derives bounded source-only hints without copying user text', () => {
   assert.deepEqual(parseTaskHints(JSON.stringify([{path:'../a.js',source:'path'},{path:'a.ts',source:'bad'},{},null])),[]);
 });
 
+it('prioritizes explicit references, then innermost Python frames, and rejects ambiguous cues', () => {
+  const traceback = [
+    'File "/env/site-packages/wrappers/io.py", line 18',
+    'File "/env/site-packages/storage/query.py", line 11',
+    'File "/env/site-packages/storage/sql.py", line 44',
+  ].join('\n');
+  assert.deepEqual(initialPaths(traceback).map(h => h.path), ['storage/sql.py','storage/query.py','wrappers/io.py']);
+  assert.equal(initialPaths(traceback + '\n@src/store/data.py')[0].path, 'src/store/data.py');
+  for (const text of ['\x60app.shop.forms\x60','[app.shop.forms]','app.shop.forms.LineItem']) {
+    assert.deepEqual(initialPaths(text)[0], {path:'app/shop/forms.py', source:'module'});
+  }
+  for (const text of ['[docs.example.org]', '[repo.tools.secrets]', 'app.shop.forms.A and a.b.c.D',
+    'xxx https://docs.example.com/a.py', '[foo.bar.txt]', '[foo.bar.js]','[foo.bar.private]']) {
+    assert.deepEqual(initialPaths(text), [], text);
+  }
+});
+
 async function setup(t:TestContext) {
   const dir=await fs.mkdtemp(path.join(os.tmpdir(),'hint-session-'));
   const workspaceRoot=await fs.realpath(dir);

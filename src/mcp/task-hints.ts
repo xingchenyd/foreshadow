@@ -33,22 +33,39 @@ export function initialPaths(request: string): TaskFileHint[] {
   if (typeof request !== 'string') return [];
   const text = request.slice(0, 32_000).replaceAll('\\', '/');
   const refs: TaskFileHint[] = [];
-  const add = (file: string, source: TaskFileHint['source']) => {
-    if (eligible(file) && !refs.some(h => h.path === file) && refs.length < 12) refs.push({ path: file, source });
+  const stack: TaskFileHint[] = [];
+  const add = (file: string, source: TaskFileHint['source'], list = refs) => {
+    if (eligible(file) && !list.some(h => h.path === file) && list.length < 12) list.push({ path: file, source });
   };
   // GitHub links and traceback lines are frequent in bug reports. Strip the
   // fixed source prefix and reject absolute filesystem paths and arbitrary URLs.
   for (const m of text.matchAll(/(?:https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:blob|raw)\/[\w.-]+\/|\/site-packages\/|(?:^|[\s("'：\[\x60])@?(?:\.\/)?)([\w-][\w.\/-]{1,199}\.(?:[cm]?[jt]sx?|py|rs|go|java|cs|c|cc|cpp|h|hpp))(?=$|[^\w./-]|\.(?!\w))/gim)) {
-    if (m[1].includes('/') || m[0].includes('@')) add(m[1], 'path');
+    if (m[1].includes('/') || m[0].includes('@')) {
+      // A user's own path carries more evidence than an installed wrapper.
+      // Within a conventional Python traceback the innermost frame is last.
+      const suffix = text.slice(m.index + m[0].length, m.index + m[0].length + 24);
+      const frame = m[0].startsWith('/site-packages/') && /^["'],\s+line\s+\d+/.test(suffix);
+      add(m[1], 'path', frame ? stack : refs);
+    }
   }
-  // An unambiguous dotted module can identify a likely implementation even
-  // if the user never named the source file. Only choose one longest module.
+  for (const frame of stack.reverse()) add(frame.path, frame.source);
+  // Never use ambiguous import lists. A unique qualified class in a
+  // traceback or a marked module can be stronger than a bare import.
   if (!refs.length) {
     const modules = new Set<string>();
     for (const m of text.matchAll(/(?:^|[\s>])from\s+([a-zA-Z_]\w*(?:\.\w+){2,7})\s+import\b/gm)) {
       modules.add(m[1].replaceAll('.', '/') + '.py');
     }
+    const quoted = new Set<string>();
+    for (const m of text.matchAll(/(?:^|[\s\x60"'\[])([a-z_]\w*(?:\.[a-z_]\w*){2,7})\.[A-Z]\w*\b/gm)) {
+      quoted.add(m[1]);
+    }
+    for (const m of text.matchAll(/(?:\x60|\[)([a-z_]\w*(?:\.[a-z_]\w*){2,7})(?:\x60|\])/g)) {
+      // A bare host name, version, or file extension is not a source cue.
+      if (!/\.(?:com|org|net|dev|edu|io|co|cn|ai|app|info|py|js|ts|rs|go|json|log|txt|yaml|md)$/.test(m[1])) quoted.add(m[1]);
+    }
     if (modules.size === 1) add([...modules][0], 'module');
+    else if (quoted.size === 1) add([...quoted][0].replaceAll('.', '/') + '.py', 'module');
   }
   // Skip package marker frames when a traceback also names a concrete file.
   if (refs.some(h => !h.path.endsWith('/__init__.py'))) {
