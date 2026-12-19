@@ -231,7 +231,12 @@ function analyze({name='',text='',query='',budget=2400,truncated=false}={}){
   };
   const {candidates,outline}=rank(lines,query,kind);
   if(truncated)fact('Partial source. No full-table aggregates.');
-  else if(table)summarize(table,query,fact,skills,checks);
+  else if(table){
+    const focus=tabular&&text.length>12000&&text.length>budget&&budget>=1800&&
+      require('./table-focus.cjs').focusTable(table,query,fact,candidates);
+    if(focus)skills.push('field-focus');
+    else summarize(table,query,fact,skills,checks);
+  }
   if(kind!=='data'&&text.length>budget){
     for(const {n,tag,trim} of outline.slice(0,12)){
       const label=trim.slice(0,84).replace(/[\uD800-\uDBFF]$/,'')+(trim.length>84?'…':'');

@@ -150,3 +150,35 @@ test('totals across comparable periods respect density, units and complete sourc
   assert.doesNotMatch(inspect('x.csv',csv,group,1200,{truncated:true}).info,/Across/);
   assert.doesNotMatch(inspect('x.csv',csv,'What is the difference?').info,/Across/);
 });
+
+test('long rectangular data favors queried columns, exact threshold counts and the actual source of a high value',()=>{
+  const table=['SKU,product,region,stock,unit price'];
+  for(let i=0;i<1000;i++)table.push((500+i)+',product-'+i+','+(i%2?'east':'west')+','+(i===742?'1001':i%10)+',0.12');
+  const text=table.join('\r\n');
+  const stats=inspect('supply.csv',text,'Which product has the highest stock? How many have stock above 8?',2200);
+  assert(stats.skills.includes('field-focus'));
+  assert.match(stats.info,/"stock" nonempty=1000 distinct texts=11 min=0 \(first at L2\) max=1001 \(first at L744\)/);
+  assert.match(stats.info,/vs 8 counts\(lt,eq,gt\)=\[799,100,101\]/);
+  assert.doesNotMatch(stats.info,/unit price[^\n]*mean/);
+  assert.match(stats.body,/1242,product-742,west,1001/);
+  assert.match(stats.body,/SKU,product,region/);
+  const east=inspect('supply.csv',text,'How many products have stock above 8 in east?',2200);
+  assert.match(east.info,/For "region"="east" \(500 rows\) "stock"[^\n]*counts\(lt,eq,gt\)=\[400,0,100\]/);
+  const sum=inspect('supply.csv',text,'Which region has the highest total stock?',2200);
+  assert(!sum.skills.includes('field-focus'));
+  assert.match(sum.info,/"stock" by "region"/);
+  for(const record of [inspect('supply.csv',text,'How many products?',2200,{truncated:true}),
+    inspect('supply.csv',text+'\r\n合计,total,east,999,1','how many products?',2200)]){
+    assert(!record.skills.includes('field-focus'));
+    assert.doesNotMatch(record.info,/distinct texts=|sum=|min=/);
+  }
+});
+
+test('field summaries retain zero, ignore blank cells, avoid guessing percentages and keep Sino-English names',()=>{
+  const text='区县\t库存\t编号\t体积\n'+Array.from({length:800},(_,i)=>'华南新区\t'+(i%2===0?'':'0')+'\t00'+i+'\t'+(i/10).toFixed(1)).join('\n');
+  const result=inspect('统计.tsv',text,'库存达到 80% 以上的有多少件？体积超过 50 m^3 的有哪些？',2200);
+  assert.match(result.info,/"库存" nonempty=400/);
+  assert.match(result.info,/"体积"[^\n]*vs 50 counts\(lt,eq,gt\)=\[500,1,299\]/);
+  assert.doesNotMatch(result.info,/vs (?:80|3) /);
+  assert(!inspect('统计.tsv',text,'请分析整张表',2200).skills.includes('field-focus'));
+});

@@ -125,7 +125,7 @@ async function collect(provider,specs,study={assigned,turnCount,advance}){
   const ws=new Workspace({historyFile,history:{cwd,tasks:[]},update(){},
     createCodex:emit=>new OpenAI({codexPath:process.env.FORESHADOW_CODEX_PATH||'codex',nodePath:process.execPath,
       cliPath:study.cliPath||path.resolve(__dirname,'../../dist/cli.js'),turnTimeout:420000,emit:observe(emit)}),
-    createAgy:emit=>new Google({emit:observe(emit),turnTimeout:420000})});
+    createAgy:emit=>new Google({emit:observe(emit),turnTimeout:study.tableStudy?900000:420000})});
   async function run(spec){
     const {id,arm,rep,position}=study.assigned(spec);
     activeArm=arm;
@@ -177,6 +177,11 @@ async function collect(provider,specs,study={assigned,turnCount,advance}){
         policy:plan?.policy?.mode||null,reason:plan?.policy?.reason||null,
         tools:events.length,reads:events.filter(m=>m.name==='read_material'||m.name==='read_file').length,
         hits:plan?.hits||0,indexReuse:plan?.indexReuse||0,earlier:item.earlier??null,retained:item.retained??null};
+      if(study.tableStudy){
+        const queries=events.filter(m=>m.name==='query_table');
+        row.tableCalls=queries.length;
+        row.tableErrors=queries.filter(m=>m.status!=='done').length;
+      }
       if(study.metrics)row.navigation=study.metrics(task.cwd,events);
       observed=null;
       log.answers.push(answer);log.rows.push(row);

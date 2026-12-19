@@ -261,6 +261,7 @@ class Planner {
           result=warm?.value||analyze({name:repair?item.name.replace(/\.txt$/i,''):item.name,text:item.text,query:userQuery,budget,truncated:!!item.truncated});
           if(plan.mode==='full')result.excerpts=[{offset:0,text:item.text}];
           if(!simple)plan.mode='structured';
+          if(result.skills?.includes('field-focus'))plan.reason='columns';
         }
         if(key)this.nextSeen.set(key,{id:item.id,full:!held&&(plan.mode==='full'||reuse&&!plan.partial),age:reuse?previous.age+1:0,
           ...(held?{receipt:held.receipt}:{}),

@@ -1,0 +1,257 @@
+{
+  "revision": "e75d53add267d2f9cfa32efd65ad77f0807adfad",
+  "tables": [
+    {
+      "name": "015_Food",
+      "id": "U015",
+      "rows": 906,
+      "columns": 4,
+      "chars": 44125,
+      "table": "22559f3474230521b03b02d5caa0a988301c09473737692d78afdc4137369f28",
+      "source": "f555e92f0c4829ebba0b9e65b52dc348215235274f38a07593f0abe056e65432",
+      "csv": "338019846674d4b6b139b2f8fdbfe9761953b891e0b95974efd1f1459172aca4",
+      "items": [
+        {
+          "index": 1,
+          "kind": "boolean",
+          "question": "d2f5be598eaf753363ae081b73a96101f9db58b40af6fabd7d89e86aea131d1c",
+          "answer": "3cbc87c7681f34db4617feaa2c8801931bc5e42d8d0f560e756dd4cd92885f18"
+        },
+        {
+          "index": 5,
+          "kind": "number",
+          "question": "e9e125b5d9f7408f3a1a6b669e106ebbaac031ed548257a9a1adc1bc553bf7f4",
+          "answer": "c2356069e9d1e79ca924378153cfbbfb4d4416b1f99d41a2940bfdb66c5319db"
+        },
+        {
+          "index": 8,
+          "kind": "category",
+          "question": "fb878b39ca2f74799310e92f57d520554b2637894c892659f0db24a42f871ccb",
+          "answer": "6c455f5e6343aad487017e00afd6e0b8ba5b3f2adc65ed8d9de409844a7def13"
+        },
+        {
+          "index": 12,
+          "kind": "list[category]",
+          "question": "8d99d1605ec026dc6c478f7b54460f5ee59505fe2246a98e37f70164469ec6f9",
+          "answer": "494b885da97deb08489084720b9943c2413ac3937fe2452ea8a002656416daa9"
+        },
+        {
+          "index": 18,
+          "kind": "list[number]",
+          "question": "b7c799d5e36c5a30f2611f40150e29532c52ac6ffd5d14ec6de797907e69438f",
+          "answer": "f1ae54a10180bb51f76d268d5bc99fc8c35480057dc1f5d7ca56b521bb309b07"
+        }
+      ]
+    },
+    {
+      "name": "027_Supermarket",
+      "id": "U027",
+      "rows": 1000,
+      "columns": 17,
+      "chars": 147176,
+      "table": "230a68420b15e77afc13b768a498af0f3b0f8a2823956cdab1007116a29ca5b5",
+      "source": "7d03d3782a41b48d92d88927c1fc8edbe434dc359f9b0c5b950c96acbb538ef4",
+      "csv": "af4d8ccfdbd2980e5af667d96f5be1eebdb7570324ac1f93c1863af96f061591",
+      "items": [
+        {
+          "index": 1,
+          "kind": "boolean",
+          "question": "68e594f69173d04ea9bd37689e061d20cc961baaf7bea23bfcb2e6d5c9189d31",
+          "answer": "3cbc87c7681f34db4617feaa2c8801931bc5e42d8d0f560e756dd4cd92885f18"
+        },
+        {
+          "index": 5,
+          "kind": "number",
+          "question": "325b2082abae1ff298fde76188fb65d9a52c7f249c48095b15e8fcf0098af0ba",
+          "answer": "4a44dc15364204a80fe80e9039455cc1608281820fe2b24f1e5233ade6af1dd5"
+        },
+        {
+          "index": 10,
+          "kind": "category",
+          "question": "3ec66dd886d8775e4cf0b0421cfc179645777764417c01e611fb73efe3cbaaf4",
+          "answer": "7c968fb71f50e335442b35062a35620a508bbd0bd3ee7888deff2490636a5311"
+        },
+        {
+          "index": 12,
+          "kind": "list[category]",
+          "question": "8b8e59dbeddfc32fea985dbb6e7de8b786ff85142bb44083c28b648564d1f76c",
+          "answer": "997b13a769704ac1f1afbe7fb9bffafbfe5212e3b15e4a7ef5a4e869d92d740c"
+        },
+        {
+          "index": 17,
+          "kind": "list[number]",
+          "question": "cb5534a5e8cee1948bce1f3e31024083cc8fe7fd03789d5d2fd592b4bfa72c4b",
+          "answer": "214ff7af42ba6fa905e3a03cd2512ec1451d47406e3823772bf0b429639c1261"
+        }
+      ]
+    },
+    {
+      "name": "034_World",
+      "id": "U034",
+      "rows": 153,
+      "columns": 20,
+      "chars": 38087,
+      "table": "3c52abbc553528e0936224a671c58630e1a7aebc7bd0c815abfe8eb7e8cfff6f",
+      "source": "56ab32f36e42d2da72115578b4a51db1ebf07bf31376f0cc9ab183f5880073e8",
+      "csv": "c37a43ad092713f999c34e14af6f01f2d58305fb7343b113c7e55410dfdbe6ef",
+      "items": [
+        {
+          "index": 3,
+          "kind": "boolean",
+          "question": "aa3b62111e178b7abe94e36a44ef33b2ec91f7e23ba19d7443aff6497eedebad",
+          "answer": "3cbc87c7681f34db4617feaa2c8801931bc5e42d8d0f560e756dd4cd92885f18"
+        },
+        {
+          "index": 7,
+          "kind": "number",
+          "question": "c5047d713fa021a9f50b3ef6497fb1df1a66a625f482204c3c5c89e7537678c4",
+          "answer": "bd0bb37c35ec410f0a67d599724a3f47a3740d891ee64da655a6b0b2efa53b4d"
+        },
+        {
+          "index": 8,
+          "kind": "category",
+          "question": "4fbe60354f57c84e53fca1f7cc14b42d0fc185d5b329834e99c50292575ec4db",
+          "answer": "52f155eeaf44d152e001dcafc64a33a4bee24f7d74741b51869479b9a06ed39e"
+        },
+        {
+          "index": 13,
+          "kind": "list[category]",
+          "question": "229e654874b42d0fd345ddc10893f92d5b196ea35a2cb90e1deecb295b18cd60",
+          "answer": "1ca131bf69935acd61b4e5fc19225d278d6da5bb65a8112a7536ff41c3cadec3"
+        },
+        {
+          "index": 19,
+          "kind": "list[number]",
+          "question": "71a4d419344d61fae5639ec46f0110bae5087378a884423e1f6dd65454065419",
+          "answer": "f65e62a7d091c3a48db80477dc9d452de9e37b9ae4c9d3ba7c8e51911fd79dad"
+        }
+      ]
+    },
+    {
+      "name": "051_Pokemon",
+      "id": "U051",
+      "rows": 1072,
+      "columns": 13,
+      "chars": 59652,
+      "table": "4a6dc37d63274142ea3a0beaf0494a009a238421c3f9f3d030cd84db24349bc8",
+      "source": "c840caa522bc8843102ad21d06e2c8ee81e7baeb9868616614bbd720c966e14d",
+      "csv": "9037ad07469d22306439f31db98a4845520cb83598eb92796d35705b6988e505",
+      "items": [
+        {
+          "index": 2,
+          "kind": "boolean",
+          "question": "4e9bd5816e8df5afa07fdeb054d557ca77193363219587d5c17cd9940cf04b66",
+          "answer": "60a33e6cf5151f2d52eddae9685cfa270426aa89d8dbc7dfb854606f1d1a40fe"
+        },
+        {
+          "index": 6,
+          "kind": "number",
+          "question": "8ee2ff29078e33eb268f9e261f648b4da4da3ac0bded4d47467a7e14e0f465e3",
+          "answer": "a512db2741cd20693e4b16f19891e72b9ff12cead72761fc5e92d2aaf34740c1"
+        },
+        {
+          "index": 9,
+          "kind": "category",
+          "question": "fedfb0d1f93d17d81af12af56e3625b9d2c0b52791e25da66dc59e955e34a69c",
+          "answer": "4c02bfd897f6523fbce6aca557e9180b0466b03d31324cafb434cd197659c71e"
+        },
+        {
+          "index": 15,
+          "kind": "list[category]",
+          "question": "028c91d42f374f33fcdb594b29073b98feb1e769691989e7b8820a84646eb185",
+          "answer": "c03ac2c21f1a786392a8dff02a0927fdf675ac81699b690aecbd882fc9f95a04"
+        },
+        {
+          "index": 18,
+          "kind": "list[number]",
+          "question": "437197561c7afc2c9d8d7b7996eef048c61b8ece4bcd758f7a3d80e840917784",
+          "answer": "f945cefc02ec4e625bc057c50836a8fbcec390b791aaa7da70eefc833dccea2d"
+        }
+      ]
+    },
+    {
+      "name": "069_Taxonomy",
+      "id": "U069",
+      "rows": 703,
+      "columns": 8,
+      "chars": 47109,
+      "table": "54ba23879e9ac21e4afcc69f24af5f43358351d18c1273519976c9ed87ed9df3",
+      "source": "485ff35ac5e6396000214ada57858f4fbe45eb7987e4ec8f3a45e7ba67c54466",
+      "csv": "14645819719ff02ef6fe59c2bb91405b98e5c6f62322eb8248021427d74b7c13",
+      "items": [
+        {
+          "index": 5,
+          "kind": "boolean",
+          "question": "515d7c88a021c765a3ccfa3a8549c330dd0b6d25308309d3232ca2464807e5ae",
+          "answer": "3cbc87c7681f34db4617feaa2c8801931bc5e42d8d0f560e756dd4cd92885f18"
+        },
+        {
+          "index": 12,
+          "kind": "category",
+          "question": "7912236b41f6ecafc66c971a79428484950e6c7a904193dd29fd31d00559a337",
+          "answer": "48ce32e8ec7741594c8786e445fbed501f5a735a49522314b8e24878e2544b9e"
+        },
+        {
+          "index": 16,
+          "kind": "number",
+          "question": "c4032db1ea07ad6caa0a385bb2fbeb2e9988cf31b9149d801acd64fc1da668d2",
+          "answer": "86e50149658661312a9e0b35558d84f6c6d3da797f552a9657fe0558ca40cdef"
+        },
+        {
+          "index": 27,
+          "kind": "list[number]",
+          "question": "e31ee49672eae91e41d3ca3e6270e827ae6b086c41063ab0f8ebea1fc7748e2d",
+          "answer": "85d38d8690b126f7d70b3334651c5ac8c11474b043697924832a99accde6fea3"
+        },
+        {
+          "index": 31,
+          "kind": "list[category]",
+          "question": "52a9807c1f32a28938db62f27f98f242aa89f7349758eee3541f606ebda5acad",
+          "answer": "57ad5b5dddb3c085fe36aed1babe1769c4a8ba325e639fab46e4557d8c8d1b1c"
+        }
+      ]
+    },
+    {
+      "name": "078_Fires",
+      "id": "U078",
+      "rows": 517,
+      "columns": 15,
+      "chars": 39893,
+      "table": "982840e761aa46c8d2b5f652e3b6bc683e9ae94ecb67f5991a0a5caae53dba63",
+      "source": "1d194120f89641ecea8f52b23ce046a979d72aeb318b97b63af9442f290efe98",
+      "csv": "d9b04a40137b9df71a9444e3cb3be076832c1f1d1c5958639b46231102cf2642",
+      "items": [
+        {
+          "index": 5,
+          "kind": "boolean",
+          "question": "5d5e0ab122cbf89b036050cd2ada6484e04b9ada187071b597feb9b50278262e",
+          "answer": "60a33e6cf5151f2d52eddae9685cfa270426aa89d8dbc7dfb854606f1d1a40fe"
+        },
+        {
+          "index": 14,
+          "kind": "category",
+          "question": "cf29426e6f37670e8ed8ee189d65d19ca29767f492628c7a2360e45395d1f93b",
+          "answer": "37082e68df858e0ba76442174128811135890ae4c2c5df8b6f31aef5885d0be7"
+        },
+        {
+          "index": 21,
+          "kind": "number",
+          "question": "80f0498d3d3f8c647a5037b763e0bc1594a6808cf3739ae14e004e8fb99a81d7",
+          "answer": "37332d165cf770f18e10c50f20d5ab64a95e23926b7aa8e3ee781d5631cca010"
+        },
+        {
+          "index": 27,
+          "kind": "list[number]",
+          "question": "b04003956bfae9330a0ff54381347e98f0232c3d52ec7bb1b8a43486fd70d055",
+          "answer": "27208d1dd37efcf940f945517a8d8c13b49a4c7726b69596629c67c9e758ba50"
+        },
+        {
+          "index": 37,
+          "kind": "list[category]",
+          "question": "046582a069348cb731c424fadb538f51b0fe2728a3ba1b210c3ff2c068facba1",
+          "answer": "3736591d69b0343a2ba2d21943f609406677933f2978c01c5799fae479e717e7"
+        }
+      ]
+    }
+  ]
+}
