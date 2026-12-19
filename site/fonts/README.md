@@ -1,3 +1,12 @@
-The home page, lab and desktop application use local variable-weight subsets of [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc). Both copies include the [SIL Open Font License](./OFL.txt). Other glyphs use platform fallbacks.
+# Local Chinese fonts
 
-When changing Chinese text, use fontTools with Brotli support and the upstream `NotoSansSC[wght].ttf`. Collect code points at or above U+3000 from the relevant HTML and JavaScript sources. Generate independent subsets for the website (`index.html`, `app.js`, `motion.js`, `lab.html`, `lab.js`) and desktop (`desktop/ui`). Restrict the website weight range to 350–700. Keep `foreshadow-sc.woff2` here and `ui-sc.woff2` under `desktop/ui/fonts` next to its license.
+The website and desktop app include different variable-weight subsets of [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) 2.004 under the [SIL Open Font License](./OFL.txt). Other characters use platform fallbacks.
+
+To refresh both assets after changing Chinese interface text, install fontTools and Brotli. Run the following at the repository root with the upstream variable font on disk.
+
+```sh
+python scripts/fonts.py --source "/path/to/NotoSansSC[wght].ttf"
+python scripts/fonts.py --check
+```
+
+The script reads the text of the local site, desktop interface and desktop messages. It limits the variable weight axis to 350–700 and writes a separate WOFF2 file for each surface next to its license. Avoid committing a copy of the complete source font.
