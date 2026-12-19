@@ -472,3 +472,13 @@ test('an oversized search drops requested excerpts before exact matches',()=>{
   assert.equal(result.contextTruncated,true);
   assert(!result.context);
 });
+
+test('checks nested table arguments after JSON decoding before a local read',async t=>{
+  const {session,calls}=await setup(t,res=>{
+    const request=call('table','query_table',{id:'M1',action:'count',where:[{column:'name',op:'eq',value:apiKey}]});
+    request.function.arguments=request.function.arguments.replace('test','\\u0074est');
+    reply(res,{tool_calls:[request]});
+  });
+  await assert.rejects(session.send('Count matching rows',{queryTable:()=>assert.fail('must not read')}),/敏感信息/);
+  assert.equal(calls.length,1);
+});

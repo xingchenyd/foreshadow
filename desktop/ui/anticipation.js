@@ -6,7 +6,7 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
     scope:['明确目标','Scope'], locate:['定位材料','Locate'], inspect:['阅读','Inspect'],
     analyze:['分析','Analyze'], verify:['核对','Verify'], compose:['整理答复','Compose'],
     export:['导出','Export'], done:['结束','Done'], outline:['提取大纲','Outline'],
-    search:['定位段落','Relevant passages'], table:['表格统计','Table statistics'],
+    search:['定位段落','Relevant passages'], table:['表格统计','Table statistics'], query_table:['查询表格','Query table'],
     symbols:['符号与依赖','Symbols'], read_material:['读取附件','Read attachment'],
     read_file:['文件读取','Read file'], list_directory:['列出目录','List directory'],
     search_text:['文本检索','Search text'], ready:['已预备','Prepared'],
@@ -354,6 +354,7 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
       if(Number.isFinite(p.standardChars)&&p.standardChars!==p.promptChars) {
         group.append(el('small','',tr('常规预览与本次首发消息对比　','Initial message, usual → actual　')+count(p.standardChars)+' → '+count(p.promptChars)+tr(' 字符。实际 Token 见用量。',' chars. See Usage for tokens.')));
       }
+      if(p.tableQueries>0)group.append(el('small','',tr('本机表格查询 ','Local table queries · ')+count(p.tableQueries)+tr(' 次。单独计数，未计为预读命中。',' · Excluded from page hits.')));
       if(trace.indexReuse>0)group.append(el('small','',tr('复用本会话中未变化的材料索引 ','Reused unchanged document indexes in this thread · ')+count(trace.indexReuse)));
       if(trace.prepared?.length){
         const early=trace.prepared.filter(r=>r.early).length;

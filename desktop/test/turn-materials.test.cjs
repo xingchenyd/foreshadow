@@ -304,3 +304,63 @@ test('literal jumps stay inside the current attachment, count against the read c
   for(let i=3;i<60;i++)readMaterial({id:'M1',find:'absent'});
   assert.throws(()=>readMaterial({id:'M1'}),/budget/);
 });
+
+for(const tabular of [true,false]){
+  test('Codex binds '+(tabular?'initial':'deferred')+' tables to the exact namespace, turn and attachment',async t=>{
+    const calls=[],replies=[],events=[];
+    const client=new CodexSession({codexPath:process.execPath,cliPath:__filename,nodePath:process.execPath,
+      emit:e=>events.push(e),spawnImpl:()=>assert.fail('No real process')});
+    t.after(()=>client.close());client.ready=true;client.lazyTables=true;
+    const namespace=tabular?null:'foreshadow_tables';
+    client._write=frame=>replies.push(frame);
+    client._rpc=async(method,args)=>{
+      if(method==='thread/start'){
+        const table=args.dynamicTools[2];
+        if(tabular)assert.equal(table.name,'query_table');
+        else{
+          assert.equal(table.type,'namespace');
+          assert.equal(table.name,namespace);
+          assert.equal(table.tools[0].name,'query_table');
+          assert.equal(table.tools[0].deferLoading,true);
+        }
+        return {thread:{id:'a'},approvalPolicy:'never',sandbox:{type:'readOnly'}};
+      }
+      if(method==='mcpServerStatus/list')return {data:[{name:'foreshadow',tools:{read_file:{},list_dir:{},grep_search:{}}}]};
+      if(method==='turn/start'){
+        calls.push(args.input);
+        return {turn:{id:'t'+calls.length,status:'inProgress'}};
+      }
+      if(method==='turn/interrupt')return {};
+      assert.fail(method);
+    };
+    const ask=(extra={})=>{
+      client._frame({method:'item/tool/call',id:1,params:{threadId:'a',turnId:'t1',tool:'query_table',
+        namespace,callId:'c1',arguments:{id:'M1',action:'sum',column:'qty'},...extra}});
+      return replies.at(-1).result;
+    };
+    await client.start({cwd:__dirname,tabular});
+    const inputs=prepareTurn([{name:'report.csv',text:'region,qty\nEast,2121\nWest,1212'}],'','codex');
+    const turn=client.send('Check sales',inputs);
+    assert.equal(ask().success,false);
+    await defer();
+    for(const extra of [{namespace:'unknown'},{threadId:'b'},{turnId:'t2'},{arguments:{id:'M2',action:'rows'}}]){
+      const response=ask(extra);
+      assert.equal(response.success,false);
+      assert.doesNotMatch(JSON.stringify(response),/2121|3333|1212/);
+    }
+    const reply=ask();
+    assert.equal(reply.success,true);
+    assert.match(reply.contentItems[0].text,/3333/);
+    assert.doesNotMatch(JSON.stringify(events),/2121|3333|1212/);
+    await client.stop();
+    assert.equal(ask().success,false);
+    client._frame({method:'turn/completed',params:{threadId:'a',turn:{id:'t1',status:'interrupted'}}});
+    await turn;
+    const next=client.send('Next question');
+    await defer();
+    assert.equal(ask({turnId:'t2'}).success,false);
+    client._frame({method:'turn/completed',params:{threadId:'a',turn:{id:'t2',status:'completed',
+      items:[{type:'agentMessage',id:'ans',text:'ok'}]}}});
+    assert.equal((await next).text,'ok');
+  });
+}

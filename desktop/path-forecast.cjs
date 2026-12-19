@@ -5,7 +5,7 @@
 const stages = new Map([
   ['list_directory','locate'], ['search_text','locate'], ['search','locate'],
   ['outline','inspect'], ['read_file','inspect'], ['read_material','inspect'],
-  ['table','analyze'], ['symbols','analyze'], ['verify','verify'], ['export','export'],
+  ['table','analyze'], ['query_table','analyze'], ['symbols','analyze'], ['verify','verify'], ['export','export'],
   ['write_file','compose'], ['edit_file','compose'], ['fileChange','compose']
 ]);
 const aliases = new Map([['list_dir','list_directory'],['grep_search','search_text']]);
@@ -51,7 +51,7 @@ function feedback({history,learn,since,excluded},kinds,previous,candidates) {
       if (!tool) { prior = null; continue; }
       const untyped = types.size === 0;
       if (tool === 'read_file') types.add(typeOf({name:m.detail}));
-      if (tool === 'table') types.add('data');
+      if (tool === 'table'||tool==='query_table') types.add('data');
       if (tool === 'symbols') types.add('code');
       if (tool === 'outline') types.add('document');
       const compatible = kinds.size ? [...kinds].some(k => types.has(k)) : untyped;

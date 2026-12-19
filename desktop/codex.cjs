@@ -163,6 +163,10 @@ class CodexSession {
           this.emit({ type: 'notice', text: '暂时无法获取模型列表，可以使用 Codex 默认模型。' });
         }
       }
+      // Older app-servers accept dynamic functions but may reject a
+      // namespace for deferred tools. Only use the tested wire shape.
+      const [major,minor]=version.split('.').map(Number);
+      this.lazyTables=major>0||major===0&&minor>=178;
       this.ready = known;
       this.catalog=models;
       return { ready: known, auth: known ? auth : '', models, version };
@@ -172,7 +176,7 @@ class CodexSession {
     }
   }
 
-  async start({ cwd, model = '', effort = '', mode = 'read-only', prefetch = DEFAULT_PREFETCH, taskType = 'auto', gitHistory = false, servers = [], habits, taskPaths }) {
+  async start({ cwd, model = '', effort = '', mode = 'read-only', prefetch = DEFAULT_PREFETCH, taskType = 'auto', gitHistory = false, servers = [], habits, taskPaths, tabular=false }) {
     if (!this.ready || this.closed) throw new Error('请先登录并连接 Codex。');
     if (this.starting || this.active) throw new Error('当前会话仍在运行。');
     if (typeof cwd !== 'string' || !path.isAbsolute(cwd) || !fs.statSync(cwd, { throwIfNoEntry: false })?.isDirectory()) {
@@ -199,11 +203,15 @@ class CodexSession {
       const extras = Object.fromEntries(servers.filter(s => s.enabled).map(s => [s.name, {
         command:s.command, args:s.args, enabled:true, required:false, startup_timeout_sec:12
       }]));
+      const table=require('./table-tool.cjs').spec;
+      const lazy=!tabular&&this.lazyTables;
+      const tableTools=tabular?[table]:lazy?[{type:'namespace',name:'foreshadow_tables',description:'Read-only attachment tables',
+        tools:[{...table,deferLoading:true}]}]:[];
       const result = await this._rpc('thread/start', {
         cwd, ephemeral: true, sandbox: mode, approvalPolicy: 'never',
         ...(model.trim() ? { model: model.trim() } : {}),
         developerInstructions: HINT,
-        dynamicTools: [require('./deliverables.cjs').materialTool,require('./browser.cjs').browserTool],
+        dynamicTools: [require('./deliverables.cjs').materialTool,require('./browser.cjs').browserTool,...tableTools],
         // This client only needs local project tools. Limit pre-approval to the
         // three read-only operations of the bundled direct server in this thread.
         config: { ...(effort?{model_reasoning_effort:effort}:{}), features: { apps: false, plugins: false }, mcp_servers: { ...extras, foreshadow: {
@@ -230,6 +238,8 @@ class CodexSession {
       if (server?.httpUrl || tools.length !== TOOLS.length || !TOOLS.every(t => tools.includes(t))) {
         throw new Error('Foreshadow 本地只读工具未就绪，请检查 Node 和工具安装。');
       }
+      this.tablesAvailable=!!tableTools.length;
+      this.tableNamespace=lazy?'foreshadow_tables':null;
       this.threadId = id;
       this.cwd = cwd;
       this.mode = mode;
@@ -243,7 +253,7 @@ class CodexSession {
     }
   }
 
-  async send(text,{pictures=[],readMaterial,finalOnly=false,browsePage}={}) {
+  async send(text,{pictures=[],readMaterial,queryTable,finalOnly=false,browsePage}={}) {
     if (!this.threadId || this.closed || this.starting) throw new Error('请先打开项目会话。');
     if (this.active) throw new Error('上一轮仍在运行。');
     if (typeof text !== 'string' || !text.trim()) throw new Error('请输入消息。');
@@ -252,7 +262,7 @@ class CodexSession {
       : { type: 'readOnly', networkAccess: false };
     return new Promise((resolve, reject) => {
       const active = this.active = {
-        resolve, reject, pending: [], messages: new Map(), text: '',readMaterial,finalOnly,browsePage,
+        resolve, reject, pending: [], messages: new Map(), text: '',readMaterial,queryTable,finalOnly,browsePage,
         timer: setTimeout(() => this._fatal('Codex 回合超时，连接已关闭。'), this.turnTimeout),
       };
       this._rpc('turn/start', {
@@ -341,6 +351,19 @@ class CodexSession {
         if(!current()||!job.browsePage){respond(false);return;}
         this.emit({type:'tool',id:p.callId,name:'browse_page',detail:'Browser',status:'running'});
         Promise.resolve().then(()=>job.browsePage(p.arguments)).then(text=>respond(true,text),()=>respond(false)).catch(()=>{});
+        return;
+      }
+      if(frame.method==='item/tool/call'&&frame.params?.tool==='query_table'){
+        const p=frame.params,job=this.active;
+        let success=false,text='No table is available on this turn.';
+        if(this.tablesAvailable&&(p.namespace??null)===this.tableNamespace&&job?.queryTable&&job.id&&
+          job.id===p.turnId&&p.threadId===this.threadId&&!job.cancel){
+          try{text=job.queryTable(p.arguments);success=true;}
+          catch(e){text=require('./table-tool.cjs').failure(e);}
+          this.emit({type:'tool',id:p.callId,name:'query_table',detail:success?p.arguments.id+' · '+p.arguments.action:'',
+            status:success?'done':'error'});
+        }
+        this._write({id:frame.id,result:{success,contentItems:[{type:'inputText',text}]}});
         return;
       }
       if(frame.method==='item/tool/call' && frame.params?.tool==='read_material') {

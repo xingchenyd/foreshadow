@@ -249,3 +249,28 @@ test('stop cancels the pending approval and prevents remaining writes', { timeou
   assert.equal(bodies.length, 1);
   assert.equal(fs.existsSync(file('no.txt')), false);
 });
+
+for(const protocol of ['openai','anthropic','gemini']){
+  test(protocol+' offers aggregate reads for this attachment only and never stores the result as chat history',async t=>{
+    const {session,bodies,events}=await loopback(t,[
+      [['query_table',{id:'M1',action:'sum',column:'cost',where:[{column:'region',op:'eq',value:'east'}]}]],
+      'ok','next'
+    ],protocol,'read-only');
+    const {prepareTurn}=require('../deliverables.cjs');
+    const query='Check sales',inputs=prepareTurn([{name:'sales.csv',text:'region,cost\neast,11111\neast,33333\nwest,12345'}],'','api','',query);
+    await session.send(query+inputs.instructions,{query,...inputs});
+    await session.send('Follow up.');
+    assert.equal(bodies.length,3);
+    assert.match(JSON.stringify(bodies[0]),/query_table/);
+    if(protocol==='gemini'){
+      const tool=bodies[0].tools[0].functionDeclarations.find(f=>f.name==='query_table');
+      assert.equal(tool.parametersJsonSchema.additionalProperties,false);
+      assert.equal(tool.parameters,undefined);
+    }
+    assert.match(JSON.stringify(bodies[1]),/44444/);
+    assert.doesNotMatch(JSON.stringify(bodies[2]),/query_table|33333|44444/);
+    const call=events.find(e=>e.type==='tool'&&e.name==='query_table'&&e.status==='done');
+    assert.equal(call.detail,'M1');
+    assert.doesNotMatch(JSON.stringify(events),/11111|33333|44444/);
+  });
+}

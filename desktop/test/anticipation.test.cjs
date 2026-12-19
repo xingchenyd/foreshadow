@@ -332,3 +332,19 @@ test('a repair request cannot widen an explicit line range, clipped preview or m
     assert.doesNotMatch(prompt,/OUT_OF_SCOPE_98/);
   }
 });
+
+test('local calculations requested by the model are separate from page hits, raw re-reads and forecasts',async t=>{
+  const {send,starts}=await harness(t,{onSend(prompt,inputs,emit){
+    assert.match(prompt,/query_table/);
+    const out=JSON.parse(inputs.queryTable({id:'M1',action:'sum',column:'amount'}));
+    assert.deepEqual(out.data,[['49',2,2]]);
+    emit({type:'tool',name:'query_table',id:'1',detail:'M1 · sum',status:'done'});
+    emit({type:'tool',name:'query_table',id:'2',status:'done',source:'batch_duplicate'});
+    emit({type:'tool',name:'query_table',id:'3',status:'error'});
+  }});
+  const {state}=await send({...codex,anticipate:true,text:'Check the numbers',materials:[{name:'sales.csv',text:'city,amount\nNorth,20\nSouth,29'}]});
+  assert.equal(starts[0].tabular,true);
+  assert.equal(state.anticipation.policy.tableQueries,1);
+  assert.equal(state.anticipation.policy.additionalReads,0);
+  assert.equal(state.anticipation.hits,0);
+});

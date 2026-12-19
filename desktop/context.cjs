@@ -376,7 +376,8 @@ function normalizeArgs(name, raw) {
         (endLine !== undefined && (!Number.isSafeInteger(endLine) || endLine < startLine))) return;
     args.startLine = startLine;
   }
-  // Tool arguments are flat. Order is irrelevant to the same-batch identity.
+  // Sort the top-level fields. Keep nested table filters in their supplied
+  // order so distinct queries can never be mistaken for the same call.
   return Object.fromEntries(Object.keys(args).sort().map(k => [k, args[k]]));
 }
 

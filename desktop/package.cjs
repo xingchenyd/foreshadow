@@ -9,7 +9,7 @@ const manifest = require('./package.json');
 const appFiles = [
   'context-policy.cjs', 'held-document.cjs', 'utility.cjs', 'usage.cjs', 'source-windows.cjs',
   'preparation.cjs', 'history.cjs', 'task-list.cjs', 'branches.cjs', 'anticipation.cjs', 'path-forecast.cjs',
-  'evidence.cjs', 'recall.cjs', 'jobs.cjs', 'followups.cjs', 'browser.cjs',
+  'evidence.cjs', 'table-grid.cjs', 'table-tool.cjs', 'recall.cjs', 'jobs.cjs', 'followups.cjs', 'browser.cjs',
   'focus.cjs', 'api.cjs', 'api-files.cjs', 'deliverables.cjs', 'web-preview.cjs',
   'providers.cjs', 'context.cjs', 'codex.cjs', 'agy.cjs', 'demo.cjs',
   'main.cjs', 'stream.cjs', 'preload.cjs', 'prefetch.cjs', 'review.cjs',
@@ -17,7 +17,7 @@ const appFiles = [
   'linked-passages.cjs', 'ui'
 ];
 const workerFiles = [
-  'prepare-worker.cjs', 'context-policy.cjs', 'linked-passages.cjs', 'evidence.cjs', 'materials.cjs', 'workbook-values.cjs',
+  'prepare-worker.cjs', 'context-policy.cjs', 'linked-passages.cjs', 'evidence.cjs', 'table-grid.cjs', 'materials.cjs', 'workbook-values.cjs',
   'exports.cjs', 'exports', 'THIRD-PARTY-NOTICES.txt'
 ];
 module.exports={appFiles,workerFiles};

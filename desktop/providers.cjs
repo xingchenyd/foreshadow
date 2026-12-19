@@ -88,7 +88,9 @@ function format({ protocol, model }, messages, tools) {
   }
   if (gemini) {
     return { systemInstruction: { parts: [{ text: system }] }, contents: turns,
-      ...(tools?.length && { tools: [{ functionDeclarations: tools.map(t => t.function) }] }) };
+      ...(tools?.length && { tools: [{ functionDeclarations: tools.map(({function:f}) =>
+        Object.hasOwn(f.parameters,'additionalProperties')
+          ? {name:f.name,description:f.description,parametersJsonSchema:f.parameters} : f) }] }) };
   }
   return { model, max_tokens: 4096, system, messages: turns,
     ...(tools?.length && { tools: tools.map(({ function: f }) =>

@@ -397,7 +397,8 @@ class Workspace {
       apiOrigin:provider==='api'? new URL(this.api.endpoint).origin : undefined,model:provider === 'api' ? this.api.model : model || '',
       ...(effort?{effort}:{})};
     const format = request.format || '';
-    const inputs = prepareTurn(request.materials,format,provider,this.api?.apiKey,text,request.anticipate===true);
+    const tables=provider!=='codex'||!resume||draft||this.codex.tablesAvailable!==false;
+    const inputs = prepareTurn(request.materials,format,provider,this.api?.apiKey,text,request.anticipate===true,tables);
     const prefs=this.memory?.context(cwd,this.history.tasks,request.useNotes===true)||{};
     if(prefs.content && this.api?.apiKey && prefs.content.includes(this.api.apiKey)) throw new Error('本轮偏好中包含已配置的密钥。');
     let prompt=text+inputs.instructions;
@@ -498,6 +499,7 @@ class Workspace {
         if (fresh) {
           const {cwd,model,mode,prefetch} = task;
           const extra=ranked(prefetch) ? {taskType:task.taskType || 'auto',gitHistory:!!task.gitHistory} : {};
+          if (task.provider==='codex' && inputs.queryTable)extra.tabular=true;
           if (task.provider==='codex' && this.storage) extra.servers=this.storage.servers;
           if (task.provider==='codex' && task.effort) extra.effort=task.effort;
           if(inputs.habits && ranked(prefetch))extra.habits=inputs.habits;
@@ -525,7 +527,7 @@ class Workspace {
           ? (command,signal)=>this.runApproved(task,command,signal || job.signal.signal) : undefined;
         result = await engine.send(text,task.provider==='agy'?
           {query:inputs.referenceQuery,attachments:inputs.attachments,materials:inputs.temporaryMaterials,secret:this.api?.apiKey,readMaterial:inputs.readMaterial}
-          :{...(task.provider==='api'?{query:inputs.referenceQuery,predictHistory:!!inputs.pool}:{}),readMaterial:inputs.readMaterial,pictures:inputs.pictures,finalOnly:!!inputs.format,runApproved,browsePage:inputs.browsePage?(arg,signal)=>inputs.browsePage(arg,signal||job.signal.signal):undefined});
+          :{...(task.provider==='api'?{query:inputs.referenceQuery,predictHistory:!!inputs.pool}:{}),readMaterial:inputs.readMaterial,queryTable:inputs.queryTable,pictures:inputs.pictures,finalOnly:!!inputs.format,runApproved,browsePage:inputs.browsePage?(arg,signal)=>inputs.browsePage(arg,signal||job.signal.signal):undefined});
       }
       task.status = job.cancelled || result.status === 'interrupted' ? 'interrupted' : 'completed';
       if (result.text && !job.streamed && !job.cancelled) emit({type:'delta',text:result.text});

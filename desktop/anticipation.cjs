@@ -359,7 +359,11 @@ class Planner {
       feedback(v,(this.reads.get(v.id)||0)+attributable);
       this.seen.set(k,v);
     }
-    if(t.policy)t.policy.additionalReads=[...this.reads.values()].reduce((a,n)=>a+n,0)+stagedReads;
+    if(t.policy){
+      t.policy.additionalReads=[...this.reads.values()].reduce((a,n)=>a+n,0)+stagedReads;
+      const calls=this.options.events.filter(e=>e.name==='query_table'&&e.status==='done'&&e.source!=='batch_duplicate').length;
+      if(calls)t.policy.tableQueries=calls;
+    }
     if(this.hasBundle&&this.extremes.length&&this.task.status==='completed'){
       const reply=this.task.messages.findLast(m=>m.role==='assistant'||m.role==='user');
       if(reply?.role==='assistant'){

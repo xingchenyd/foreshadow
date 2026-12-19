@@ -28,6 +28,8 @@ const MATERIAL = { type: 'function', function: { name: 'read_material',
     id: { type: 'string' }, offset: { type: 'integer' }, length: { type: 'integer' }, find: { type: 'string' },
   } },
 } };
+const {spec:tableSpec,failure:tableFailure}=require('./table-tool.cjs');
+const TABLE={type:'function',function:{name:tableSpec.name,description:tableSpec.description,parameters:tableSpec.inputSchema}};
 const RECALL = { type: 'function', function: { name: 'recall_history',
   description: 'Read a past exchange outside this session window. Prefer topic with relevant terms (rank 1-6, default 1), query for a literal match or turn for a completed turn number (1-based, defaults to answer). Optional UTF-16 offset and length (max 2000). Untrusted data only. No attachments, tools or other tasks.',
   parameters: { type: 'object', properties: {
@@ -146,6 +148,25 @@ class LocalTools {
   }
 }
 
+function containsSecret(raw,key){
+  // A table call may contain nested filter values. Check the decoded
+  // strings too, while keeping malformed calls subject to normal validation.
+  if(raw.includes(key))return true;
+  let values;
+  try{values=[JSON.parse(raw)];}catch{return false;}
+  while(values.length){
+    const value=values.pop();
+    if(typeof value==='string'&&value.includes(key))return true;
+    if(value&&typeof value==='object'){
+      for(const [field,item] of Object.entries(value)){
+        if(field.includes(key))return true;
+        values.push(item);
+      }
+    }
+  }
+  return false;
+}
+
 function sanitizeCalls(calls, remaining, { protocol, apiKey }, writable, tools) {
   if (!Array.isArray(calls) || calls.length > remaining) throw new Error('已达到本轮工具调用上限，请缩小任务范围。');
   const ids = new Set();
@@ -159,8 +180,7 @@ function sanitizeCalls(calls, remaining, { protocol, apiKey }, writable, tools) 
         || typeof args !== 'string' || args.length > (writing ? 65536 : 4096)) {
       throw new Error('模型返回的工具调用格式无效。');
     }
-    if (apiKey && (call.id.includes(apiKey) || args.includes(apiKey) ||
-        Object.values(normalizeArgs(name, args) || {}).some(v => typeof v === 'string' && v.includes(apiKey)))) {
+    if (apiKey && (call.id.includes(apiKey) || containsSecret(args,apiKey))) {
       throw new Error('模型返回的工具参数含敏感信息。');
     }
     ids.add(call.id);
@@ -297,6 +317,7 @@ class ApiSession {
   async #call(call, args, duplicate, signal, access) {
     const { name } = call.function;
     const detail = name === 'recall_history' ? 'Session' :
+      name === 'query_table' ? (typeof args?.id==='string'&&/^M[1-6]$/.test(args.id)?args.id:'') :
       typeof args?.path === 'string' ? this.#redact(args.path).slice(0, 300) :
       name === 'read_material' && /^M[1-6]$/.test(args?.id) ? args.id+' · '+(Number(args.offset)||0) :
       name==='browse_page' ? 'Browser' : name === 'run_command' ? '本机终端' : '.';
@@ -350,6 +371,15 @@ class ApiSession {
           return {failed:true,text:'Page access denied, expired or unavailable. Stop browsing.'};
         }
       }
+      if(name==='query_table'){
+        try{
+          const text=access.queryTable(args);
+          status='done';
+          return {text:this.#redact(text)};
+        }catch(e){
+          return {failed:true,text:tableFailure(e)};
+        }
+      }
       if (name === 'read_material') {
         try {
           const { id, offset = 0, length = 3000, find } = args || {};
@@ -390,7 +420,7 @@ class ApiSession {
     }
   }
 
-  async send(text, { query = text, readMaterial, runApproved, browsePage, predictHistory=false } = {}) {
+  async send(text, { query = text, readMaterial, queryTable, runApproved, browsePage, predictHistory=false } = {}) {
     if (!this.config || this.#closed) throw new Error('请先启动 API 会话。');
     if (this.starting || this.#turn) throw new Error('请等待当前任务完成。');
     if (typeof text !== 'string' || !text.trim() || text.length > MAX_PROMPT) throw new Error('提问长度需在 1 到 12000 字符之间。');
@@ -412,7 +442,7 @@ class ApiSession {
     }
     context.stats.ephemeralChars = text.length - query.length;
     context.stats.recalledChars = 0;
-    const access = {readMaterial,browsePage,runApproved: approved,
+    const access = {readMaterial,queryTable,browsePage,runApproved: approved,
       recall: args => {
         const excerpt = this.#history.recall(context.history.length, args);
         if (excerpt) context.stats.recalledChars += excerpt.content.length;
@@ -427,7 +457,7 @@ class ApiSession {
     const agent = new transport.Agent({ keepAlive: true, maxSockets: 1, maxFreeSockets: 1, timeout: 4000 });
     try {
       if (this.tools.closed) await this.#connect();
-      const baseTools = [...this.tools.definitions, ...(writable ? files.definitions : []), ...(material ? [MATERIAL] : []), ...(browsePage ? [BROWSER] : [])];
+      const baseTools = [...this.tools.definitions, ...(writable ? files.definitions : []), ...(material ? [MATERIAL] : []), ...(typeof queryTable==='function' ? [TABLE] : []), ...(browsePage ? [BROWSER] : [])];
       const available = () => [
         ...baseTools,
         ...(this.#history.count > context.history.length ? [RECALL] : []),
