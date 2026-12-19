@@ -3,29 +3,32 @@
 const stop = new Set(('a an the and or but if for of in to with as on at from into by after before about how when where why what which who whom whose that this these those it its do does did is are was were be been being has have had will would should could can may might not he she they him her his hers their them you your i we our me my us there here than then all most one following according novel book story character name').split(' '));
 function stem(w) {
   w = w.toLowerCase();
-  if (w.length > 5 && w.endsWith('ies')) return w.slice(0,-3)+'y';
-  if (w.length > 4 && !/(ss|us|is)$/.test(w)) return w.replace(/s$/, '');
+  if (w.length<=4||!w.endsWith('s')) return w;
+  if (w.length>5&&w.endsWith('ies')) return w.slice(0,-3)+'y';
+  if (!'sui'.includes(w.at(-2))) return w.slice(0,-1);
   return w;
 }
 // Overlapping Han bigrams keep quoted passages searchable without a tokenizer.
-function* tokens(s){
-  for(const m of s.matchAll(/[\p{Script=Han}]+|[[\p{L}\p{N}]--\p{Script=Han}]+/gv)){
-    if(!/^\p{Script=Han}/u.test(m[0])){yield [m.index,m[0]];continue;}
+function visitTokens(s,visit){
+  const pattern=/([\p{Script=Han}]+)|[[\p{L}\p{N}]--\p{Script=Han}]+/gv;
+  let m;
+  while((m=pattern.exec(s))){
+    if(!m[1]){if(visit(m.index,m[0])===false)return;continue;}
     let pos=m.index, prev='';
     for(const ch of m[0]){
-      if(prev)yield [pos-prev.length,prev+ch];
+      if(prev&&visit(pos-prev.length,prev+ch)===false)return;
       pos+=ch.length;prev=ch;
     }
   }
 }
 function terms(s) {
   const keys = new Map();
-  for (const [,word] of tokens(s)) {
-    if (stop.has(word.toLowerCase()) || (word.length === 1 && !/\d/.test(word))) continue;
+  visitTokens(s,(_,word)=>{
+    if (stop.has(word.toLowerCase()) || (word.length === 1 && !/\d/.test(word))) return;
     const key = stem(word);
-    if(keys.size>=96)break;
+    if(keys.size>=96)return false;
     keys.set(key,Math.max(keys.get(key)||0, /^[\p{Lu}\d]/u.test(word)?1.35:1));
-  }
+  });
   return keys;
 }
 // A single bounded, session-scoped posting index. Keep only token offsets,
@@ -38,11 +41,11 @@ function bucket(key) {
 }
 function buildIndex(context){
   const offsets=[],lengths=[],next=[],heads=new Uint32Array(65536);
-  for(const [pos,word] of tokens(context)){
+  visitTokens(context,(pos,word)=>{
     const slot=bucket(stem(word))&65535;
     next.push(heads[slot]);heads[slot]=offsets.length+1;
     offsets.push(pos);lengths.push(word.length);
-  }
+  });
   return {offsets:Uint32Array.from(offsets),lengths:Uint32Array.from(lengths),next:Uint32Array.from(next),heads};
 }
 function ranked(context,input,options,limit,index) {
@@ -61,11 +64,11 @@ function ranked(context,input,options,limit,index) {
     }
     hits.sort((a,b)=>a[0]-b[0]);
   }else{
-    for (const [pos,word] of tokens(context)) {
+    visitTokens(context,(pos,word)=>{
       const key=stem(word), i=offsets.length;
       offsets.push(pos);
       if (keys.has(key)) hits.push([i,key]);
-    }
+    });
   }
   const bins = [];
   for (let start=0, left=0; start<offsets.length; start+=stride) {

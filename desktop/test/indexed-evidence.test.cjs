@@ -31,3 +31,23 @@ test('reuse requires the same session, signed content and consecutive, successfu
  assert.equal(await execute(other,source+'!','interrupted'),1);
  assert.equal(await execute(other,source+'!'),0);
 });
+
+test('the preview keeps UTF-16 offsets and credits duplicate substrings only once per window',()=>{
+ const {focusWindow}=require('../focus.cjs');
+ const query='alphabets alphabet bravo 客户资料';
+ const inputs=['a ', '🙂！', '读书 ', 'İx ', '数据'].map(fill=>
+   fill.repeat(1400)+'alphabet '.repeat(120)+fill.repeat(2100)+'客户资料 alphabets bravo\n'+fill.repeat(900));
+ for(const text of inputs)for(const budget of [700,1950,4000]){
+   const size=Math.min(1800,Math.floor(budget*.45));
+   const words=['alphabets','alphabet','bravo','客户','户资','资料'];
+   let offset=0,high=0;
+   for(let i=0;i<text.length;i+=Math.max(120,Math.floor(size*.72))){
+     const chunk=text.slice(i,i+size).toLowerCase();
+     const weight=words.reduce((n,s)=>n+(chunk.includes(s)?s.length>=4?3:1:0),0);
+     if(weight>high){high=weight;offset=i;}
+   }
+   if(/[\uDC00-\uDFFF]/.test(text[offset]))offset++;
+   assert.deepEqual(focusWindow(text,query,budget),
+     {offset,text:text.slice(offset,offset+size).replace(/[\uD800-\uDBFF]$/,'')});
+ }
+});

@@ -15,11 +15,39 @@ function focusWindow(text,query,budget){
   const words=[...keys].slice(0,48);
   if(!words.length)return null;
   const limit=Math.min(1800,Math.floor(budget*0.45));
+  const stride=Math.max(120,Math.floor(limit*.72));
+  const weights=new Uint16Array(Math.ceil(text.length/stride));
+  const lower=text.toLowerCase();
+  if(lower.length===text.length) {
+    // All terms are ASCII words of at least four characters or Chinese
+    // bigrams. Filter by the first pair, then verify the entire term.
+    const firstPair=new Uint8Array(8192), chain=new Uint8Array(words.length);
+    const next=new Uint32Array(words.length);
+    const pair=(s,i)=>(s.charCodeAt(i)*131+s.charCodeAt(i+1))&8191;
+    for(let i=0;i<words.length;i++){
+      const bucket=pair(words[i],0);
+      chain[i]=firstPair[bucket];firstPair[bucket]=i+1;
+    }
+    for(let pos=0;pos+1<lower.length;pos++){
+      for(let n=firstPair[pair(lower,pos)];n;n=chain[n-1]){
+        const i=n-1,word=words[i];
+        if(pos<next[i]||!lower.startsWith(word,pos))continue;
+        const first=Math.max(next[i]/stride,Math.ceil((pos+word.length-limit)/stride));
+        const last=Math.floor(pos/stride);
+        for(let j=first;j<=last;j++)weights[j]+=word.length>=4?3:1;
+        next[i]=(last+1)*stride;
+      }
+    }
+  } else {
+    // A lowercase mapping may expand, changing the original offsets.
+    for(let i=0;i<weights.length;i++){
+      const part=text.slice(i*stride,i*stride+limit).toLowerCase();
+      for(const key of words)if(part.includes(key))weights[i]+=key.length>=4?3:1;
+    }
+  }
   let score=0,offset=0,delta=0;
-  for(let at=0;at<text.length;at+=Math.max(120,Math.floor(limit*.72))){
-    const window=text.slice(at,at+limit).toLowerCase();
-    let weight=0;
-    for(const key of words)if(window.includes(key))weight+=key.length>=4?3:1;
+  for(let i=0;i<weights.length;i++){
+    const at=i*stride,weight=weights[i];
     if(at<budget-limit)delta=Math.max(delta,weight);
     if(weight>score){score=weight;offset=at;}
   }

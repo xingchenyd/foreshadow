@@ -113,15 +113,14 @@ class Preparation {
     if(!this.claimed||this.closed||item.truncated||(kind==='analysis'&&budget!==2200))return;
     const id=identity(item,query,kind);
     const job=this.jobs.get(id);
-    if(!job||job.taken||job.kind!==kind)return;
+    // An unfinished worker can take longer to start than the foreground
+    // computation itself. A miss must never park the user's request.
+    if(!job?.ready||job.taken||job.kind!==kind)return;
     job.taken=true;
     const at=performance.now();
-    let timer;
-    try{
-      const result=await Promise.race([job.promise,new Promise(resolve=>{timer=setTimeout(()=>resolve(null),125);})]);
-      if(!result||this.closed)return;
-      return {value:result.value,metrics:{kind,early:!!job.early,workerMs:Math.round(result.ms*100)/100,waitMs:elapsed(at)}};
-    }finally{clearTimeout(timer);}
+    const result=await job.promise;
+    if(!result||this.closed)return;
+    return {value:result.value,metrics:{kind,early:!!job.early,workerMs:Math.round(result.ms*100)/100,waitMs:elapsed(at)}};
   }
   close(){
     if(this.closed)return;
