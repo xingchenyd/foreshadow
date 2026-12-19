@@ -118,3 +118,22 @@ test('a single long relevant paragraph keeps its match even when shorter neighbo
   assert(r.text.includes('August 22.'));
   assert(r.text.length<=1500);
 });
+
+test('single-break Han prose keeps the full matching paragraph and exact source offsets',()=>{
+  const query='蓝鹭港的采购验收日期是哪天？';
+  for(const br of ['\r\n','\n']){
+    const entry='蓝鹭港签订了餐饮供应合同，收货后须留存单据。'+'📍市区货运单据需存档一年。'.repeat(65)+'采购验收日期定在五月七日。';
+    const rows=Array.from({length:18},(_,i)=>i===12?entry:'第'+i+'次讨论。'+'会议讨论了活动安排与会员权益。'.repeat(20));
+    const text=rows.join(br);
+    const a={text,query,budget:1400};
+    const sel=selectEvidence(a);
+    assert.equal(sel.paragraphs,true);
+    assert.ok(sel.text.includes(entry));
+    assert.ok(sel.text.length<=a.budget);
+    for(const {offset,text:body} of sel.spans)assert.equal(text.slice(offset,offset+body.length),body);
+    assert.deepEqual(sel,selectEvidence(a,require('../context-policy.cjs').buildIndex(text)));
+    assert.equal(selectEvidence({...a,text:rows.join('\t'+br)}).paragraphs,undefined);
+    assert.equal(selectEvidence({...a,text:rows.map(s=>s.slice(0,75)).join(br),budget:950}).paragraphs,undefined);
+    assert.equal(selectEvidence({...a,query:'请逐段校对蓝鹭港的采购文档'}).reason,'coverage');
+  }
+});

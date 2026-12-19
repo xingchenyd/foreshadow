@@ -82,6 +82,22 @@ function paragraphRanges(text,query,offsets,hits,budget){
     start=gap.index+gap[0].length;
   }
   add(text.length);
+  // Word paragraphs can be separated by a single newline. Allow them
+  // only for Han prose with long lines and few existing blank breaks.
+  // Keep offsets in the unmodified input, including both bytes of CRLF.
+  if(blocks.length<8 && [...query.keys()].some(k=>/\p{Script=Han}/u.test(k))){
+    const sample=text.slice(0,4096);
+    if(!/[\t|]/.test(sample)&&(sample.match(/\p{Script=Han}/gu)?.length||0)>=sample.length/4){
+      blocks.length=0;
+      start=0;
+      for(const gap of text.matchAll(/\r?\n/g)){
+        add(gap.index);
+        if(blocks.length>1800||blocks.length*86>text.length)return;
+        start=gap.index+gap[0].length;
+      }
+      add(text.length);
+    }
+  }
   // Avoid wrapping code, short lists, tables and sparse line breaks.
   if(blocks.length<8||blocks.length>1800||blocks.length*86>text.length)return;
   const df=new Map();
