@@ -228,3 +228,35 @@ for(const protocol of ['openai','anthropic','gemini']){
     assert.equal(events.at(-1).predictedChars,undefined);
   });
 }
+
+test('a shared topic can span adjacent replies without returning an unrelated neighbor or changing literal lookup', () => {
+  const session = new SessionHistory();
+  session.remember(session.live, 'windfall', 'corridors');
+  session.remember(session.live, 'distant unrelated', 'irrelevant');
+  session.remember(session.live, 'windfall', 'poppies');
+  // Only the older occurrence is next to another matching term.
+  assert.equal(session.recall(0, {topic:'windfall corridor'}).turn, 1);
+  assert.deepEqual(session.recoverTopic('windfall corridor', {visible:0}).map(x=>x.content).sort(),
+    ['corridors','windfall','windfall']);
+  assert.equal(session.recall(0, {topic:'poppy'}).content, 'poppies');
+  assert.equal(session.recall(0, {query:'poppy'}), undefined);
+  assert.equal(session.recall(1, {topic:'poppy'}), undefined);
+  assert.equal(session.recall(0, {topic:'poppy',part:'question'}), undefined);
+});
+
+test('mixed script topics keep Latin product names, Han bigrams and the original UTF-16 offsets', () => {
+  const session = new SessionHistory();
+  const input = '🍇'.repeat(1200) + 'Foreshadow部署每日统计。';
+  session.remember(session.live, input, 'UI交接记录');
+  session.remember(session.live, 'Budget approved', 'We shipped the report.');
+  for (const topic of ['部署', 'Foreshadow', 'UI', 'ship', 'budget']) {
+    const hit=session.recall(0,{topic, length:80});
+    assert.ok(hit,topic);
+    assert.ok(hit.content.isWellFormed());
+    if (hit.part==='question'&&hit.turn===1) {
+      assert.equal(input.slice(hit.offset, hit.offset + hit.content.length),hit.content);
+      assert.ok(hit.content.includes('部署'));
+    }
+  }
+  assert.equal(session.recall(0,{query:'ship',part:'question'}), undefined);
+});

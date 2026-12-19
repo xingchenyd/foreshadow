@@ -14,10 +14,24 @@ const COMMON = new Set(('the and for with from you your that this was were are h
   'before after tell remember recall think mention mentioned said asked conversation conversations previous earlier last ' +
   'first recently most more many much often long ago give please find forgot want know based').split(' '));
 
-// Literal normalized words and overlapping Chinese bigrams. Record UTF-16
+// Fold common English inflections for topic matching only. Literal recall
+// and every returned character, including offsets, use the original text.
+function topicKey(word) {
+  if (!/^[a-z]{4,26}$/.test(word)) return word;
+  if (word.length > 4 && /i(?:es|ed)$/.test(word)) return word.slice(0, -3) + 'y';
+  let key = word;
+  if (/(?:[sxz]|[cs]h)es$/.test(word)) key = word.slice(0, -2);
+  else if (word.endsWith('s') && !/(ss|us|is)$/.test(word)) key = word.slice(0, -1);
+  if (key.length >= 6 && /(?:ing|ed)$/.test(key)) {
+    key = key.replace(/(?:ing|ed)$/, '').replace(/([bdfgklmnprt])\1$/, '$1');
+  }
+  return key.length > 4 && key.endsWith('e') ? key.slice(0, -1) : key;
+}
+
+// Normalized words and overlapping Chinese bigrams. Record UTF-16
 // positions so lookup can quote the original text without reconstructing it.
 function* terms(text) {
-  for (const token of text.matchAll(/\p{Script=Han}+|[\p{L}\p{N}]+/gu)) {
+  for (const token of text.matchAll(/\p{Script=Han}+|(?:(?!\p{Script=Han})[\p{L}\p{N}])+/gu)) {
     if (/^\p{Script=Han}/u.test(token[0])) {
       const points = Array.from(token[0]);
       let offset = token.index;
@@ -28,10 +42,9 @@ function* terms(text) {
       continue;
     }
     const word = token[0].toLowerCase();
-    if (word.length > 48 || COMMON.has(word) || (word.length < 3 && !/\d/.test(word))) continue;
-    const key = /^[a-z]+$/.test(word) && word.length > 4 && !/(ss|us|is)$/.test(word)
-      ? word.replace(/ies$/, 'y').replace(/s$/, '') : word;
-    yield [key, token.index];
+    if (word.length > 48 || COMMON.has(word) ||
+        (word.length < 3 && !/\d/.test(word) && !/^[A-Z]{2}$/.test(token[0]))) continue;
+    yield [topicKey(word), token.index];
   }
 }
 
@@ -148,7 +161,8 @@ class SessionHistory {
       for (const [id, offset] of entries) {
         const turn = Math.floor(id / 2), field = id % 2 ? 'answer' : 'question';
         if (turn >= cutoff || (part && field !== part)) continue;
-        const c = scores.get(id) || { id, turn, field, score: 0, peak: 0 };
+        const c = scores.get(id) || { id, turn, field, score: 0, peak: 0, matched: [] };
+        c.matched.push(word);
         c.score += idf;
         if (idf > c.peak) { c.peak = idf; c.offset = offset; }
         scores.set(id, c);
@@ -157,7 +171,24 @@ class SessionHistory {
     const bodyOf = c => this.#indexed.get(c.turn).pair[c.id % 2].content;
     const order = (a, b) => b.score - a.score || b.id - a.id;
     const candidates = [...scores.values()];
-    for (const c of candidates) c.score /= 1 + Math.log1p(bodyOf(c).length / 512) * 0.35;
+    // A question can name a project and its answer mention only the deadline.
+    // Two adjacent statements with complementary terms corroborate each other.
+    // Never introduce unmatched text, cross the visible cutoff or cascade scores.
+    for (const c of candidates) {
+      const own = this.#indexed.get(c.turn).fields[c.id % 2].keys;
+      let support = 0;
+      if (c.matched.length < weights.size) {
+        for (const delta of [-2, -1, 1, 2]) {
+          const neighbor = scores.get(c.id + delta);
+          if (!neighbor) continue;
+          let extra = 0;
+          for (const key of neighbor.matched) if (!own.has(key)) extra += weights.get(key);
+          support = Math.max(support, Math.abs(delta) === 1 ? extra : extra * .75);
+        }
+      }
+      const raw = c.score;
+      c.score = raw / (1 + Math.log1p(bodyOf(c).length / 512) * .5) + .4 * Math.min(support, raw * 2);
+    }
     const shortlist = candidates.sort(order).slice(0, 24);
     const phrases = new Set(words.slice(1).map((w, i) => words[i] + ' ' + w));
     for (const c of shortlist) {
@@ -167,7 +198,7 @@ class SessionHistory {
       for (const word of terms(bodyOf(c).slice(0, 16000))) {
         const phrase = prev && prev[0] + ' ' + word[0];
         if (phrases.has(phrase) && !seen.has(phrase)) {
-          const bonus = ((weights.get(prev[0]) || 0) + (weights.get(word[0]) || 0)) * 0.7;
+          const bonus = ((weights.get(prev[0]) || 0) + (weights.get(word[0]) || 0)) * 0.4;
           c.score += bonus;
           if (bonus > c.peak) { c.peak = bonus; c.offset = prev[1]; }
           seen.add(phrase);
@@ -175,7 +206,7 @@ class SessionHistory {
         prev = word;
       }
     }
-    const items = shortlist.sort(order).slice(0, 6);
+    const items = shortlist.sort(order).slice(0, 6).map(({id, turn, field, offset}) => ({id, turn, field, offset}));
     this.#ranking = { fingerprint, items };
     return items;
   }

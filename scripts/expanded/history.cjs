@@ -15,8 +15,8 @@ function load(){
 }
 // Build one ordered API conversation. Do not build pairs across a session
 // boundary. Only roles, dates and visible text go into the retrieval index.
-function conversation({haystack_dates,haystack_sessions}){
-  const session=new SessionHistory(),positions=[];
+function conversation({haystack_dates,haystack_sessions},History=SessionHistory){
+  const session=new History(),positions=[];
   for(const [sid,messages] of haystack_sessions.entries()){
     for(let j=0;j+1<messages.length;j++){
       if(messages[j].role!=='user'||messages[j+1].role!=='assistant')continue;
