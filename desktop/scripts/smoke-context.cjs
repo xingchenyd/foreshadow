@@ -20,7 +20,7 @@ const server=http.createServer(async(req,res)=>{
   for await(const chunk of req)chunks.push(chunk);
   const request=JSON.parse(Buffer.concat(chunks));
   calls.push(request);
-  const answer=msg=>res.end(JSON.stringify({choices:[{message:{role:'assistant',...msg}}]}));
+  const answer=msg=>res.end(JSON.stringify({usage:{prompt_tokens:201,completion_tokens:16,prompt_tokens_details:{cached_tokens:120}},choices:[{message:{role:'assistant',...msg}}]}));
   return answer({content:calls.length===3?'先前段落。'.repeat(1500)+'待核对的交付批次是 HX-772。'+'后续段落。'.repeat(1400):'查阅完毕。'});
 });
 async function run(){
@@ -80,6 +80,14 @@ async function run(){
   await $('#send').click();
   await page.waitForFunction(()=>document.querySelectorAll('.message.assistant').length===2);
   assert.equal(calls.length,2);
+  await page.waitForFunction(async()=>!(await window.foreshadow.getState()).busy);
+  await $('#stats').click();
+  await $('#turnUsage summary').click();
+  await $('#meterTotals td').first().waitFor();
+  assert.deepEqual(await $('#meterTotals td').allTextContents(),['402','240','32','434','2']);
+  assert.equal(await $('#meterRows tr').count(),2);
+  if(process.env.METER_CAPTURE)await page.screenshot({path:process.env.METER_CAPTURE});
+  await page.keyboard.press('Escape');
   const thread=calls[1].messages;
   assert(!JSON.stringify(thread.slice(0,-1)).includes('十月二日'));
   assert(thread.at(-1).content.includes('十月二日'));

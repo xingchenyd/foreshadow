@@ -616,3 +616,17 @@ main:has(#welcome:not([hidden])) #completions { max-height: max(100px, 86dvh - 1
 @media (prefers-reduced-motion: reduce) {
   .read-group > summary, .read-group > summary > .icon:last-child { transition: none; }
 }
+
+#metrics { width:min(545px,92vw); }
+#turnUsage { margin-bottom:18px; border-radius:12px; background:var(--wash); }
+#turnUsage summary { padding:12px 13px; cursor:pointer; font-size:13px; }
+#turnUsage summary::after { content:''; display:block; clear:both; }
+#turnUsage summary:hover { color:var(--blue); }
+#turnUsage summary strong { float:right; font-weight:550; color:var(--blue); font-variant-numeric:tabular-nums; }
+#turnUsage > div { overflow:auto; max-height:min(32vh,260px); margin:0 10px; }
+#turnUsage table { white-space:nowrap; width:100%; text-align:right; border-spacing:0; font-size:12px; }
+#turnUsage :is(td,th) { padding:6px 5px; border-bottom:1px solid var(--line); }
+#turnUsage th { color:var(--muted); font-weight:500; }
+#turnUsage td { font-family:var(--mono); }
+#turnUsage tfoot td { color:var(--blue); }
+#turnUsage #meterHelp { margin:0; padding:10px 14px 14px; font-size:12px; line-height:1.6; }

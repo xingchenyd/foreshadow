@@ -37,6 +37,7 @@
   <script src="./reads.js" defer></script>
   <link rel="stylesheet" href="./answers.css">
   <script src="./answers.js" defer></script>
+  <script src="./meter.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
@@ -387,9 +388,14 @@
   <dialog id="metrics" aria-labelledby="metricsTitle">
     <header><h2 id="metricsTitle">工具与模型用量</h2><button class="icon-button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
     <div class="metrics-grid" id="metricCards"></div>
+    <details id="turnUsage" hidden>
+      <summary><span id="meterTitle"></span><strong id="meterSummary"></strong></summary>
+      <div><table aria-labelledby="meterTitle"><thead id="meterColumns"></thead><tbody id="meterRows"></tbody><tfoot id="meterTotals"></tfoot></table></div>
+      <p id="meterHelp"></p>
+    </details>
     <dl id="counts"></dl>
     <p id="usageNote"></p>
-    <p>工具统计仅包含当前记录中有来源标记的调用。复用包括预读和先前显式读取的缓存。Token 仅统计本轮模型报告的用量。</p>
+    <p>工具统计仅包含当前记录中有来源标记的调用。复用包括预读和先前显式读取的缓存。Token 来自服务端上报。</p>
   </dialog>
   <dialog id="review" aria-labelledby="reviewTitle">
     <header><h2 id="reviewTitle">文件改动</h2><button class="text-button" id="saveCheckpoint"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg>保存检查点</button><button class="icon-button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>

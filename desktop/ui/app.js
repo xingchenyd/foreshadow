@@ -403,7 +403,8 @@
     const elapsed = state.elapsedMs ?? context?.elapsedMs;
     const number = value => Number.isFinite(value) ? value.toLocaleString('zh-CN') : t('未报告');
     const duration = Number.isFinite(elapsed) ? (elapsed >= 1000 ? (elapsed / 1000).toFixed(1) + ' s' : Math.round(elapsed) + ' ms') : t('未报告');
-    $('stats').hidden = !tools.length && !usage && !context && !Number.isFinite(elapsed);
+    $('stats').hidden = !tools.length && !usage && !context && !Number.isFinite(elapsed) && !state.meter;
+    if ($('metrics').open) renderMeter({$,el},state,active);
     const cards = [[t('本轮用时'), duration], [t('输入 Token'), number(usage?.input)], [t('输出 Token'), number(usage?.output)]];
     $('metricCards').replaceChildren(...cards.map(([label, value]) => {
       const card = el('div');
@@ -414,10 +415,10 @@
     $('stats').title = t('查看工具缓存与 Token 用量');
     const cells = [];
     for (const [name, value] of [
-      [t('带来源的工具调用'), tools.length || null],
-      [t('已完成缓存命中'), tools.length ? completed : null],
-      [t('进行中读取复用'), tools.length ? joined : null],
-      [t('预测命中，不含普通缓存'),tools.length?tools.filter(m=>m.prediction&&m.source!=='direct_execution').length:null],
+      ...(tools.length?[[t('带来源的工具调用'), tools.length],
+      [t('已完成缓存命中'), completed],
+      [t('进行中读取复用'), joined],
+      [t('预测命中，不含普通缓存'),tools.filter(m=>m.prediction&&m.source!=='direct_execution').length]]:[]),
       [t('本轮缓存输入 Token'), usage?.cached],
       ...(active?.provider==='codex'&&Number.isFinite(usage?.cached)&&usage.input>=usage.cached?[
         [t('本轮非缓存输入 Token'),usage.input-usage.cached]
@@ -693,7 +694,13 @@
     demo();
   };
   $('dismiss').onclick = () => warn();
-  $('stats').onclick = () => $('metrics').showModal();
+  $('stats').onclick = () => {
+    renderMeter({$,el},state,active);
+    $('metrics').showModal();
+  };
+  $('turnUsage').ontoggle = () => {
+    if ($('turnUsage').open) renderMeter({$,el},state,active);
+  };
   $('confirmDelete').onclick = () => {
     const id = deleteId;
     $('remove').close();

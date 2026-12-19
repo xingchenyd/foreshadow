@@ -395,7 +395,7 @@ const language = (() => {
     "清空": "Reset",
     "保存插件": "Save server",
     "工具与模型用量": "Tools and usage",
-    "工具统计仅包含当前记录中有来源标记的调用。复用包括预读和先前显式读取的缓存。Token 仅统计本轮模型报告的用量。": "Tool counts include only calls with a reported source. Reuse includes prefetched and previously requested reads. Token counts come from the model for the current turn.",
+    "工具统计仅包含当前记录中有来源标记的调用。复用包括预读和先前显式读取的缓存。Token 来自服务端上报。": "Tool counts include only calls with a reported source. Reuse includes prefetched and previously requested reads. Token counts come from provider reports.",
     "文件改动": "File changes",
     "本轮文件差异": "Changes in this turn",
     "选择保留后，无法再从此处撤销该文件的改动。开始下一轮任务或退出应用会清除临时快照。可先保存检查点。": "Keeping a file ends its undo option. Save a checkpoint to retain this snapshot beyond this turn or after closing the app.",

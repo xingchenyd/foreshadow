@@ -4,7 +4,7 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { runDemo } = require('./demo.cjs');
 const { beginReview } = require('./review.cjs');
-const {credits}=require('./context-policy.cjs');
+const {addUsage,finishUsage,standard}=require('./usage.cjs');
 const {excerpt,rootBinding,apiBinding}=require('./branches.cjs');
 const { prepareTurn } = require('./deliverables.cjs');
 const { DEFAULT_PREFETCH, ranked, validPrefetch } = require('./prefetch.cjs');
@@ -21,7 +21,10 @@ function loadHistory(file) {
     throw new Error('本地记录格式不正确。');
   }
   for (const task of data.tasks) {
-    if (task.status === 'running') task.status = 'interrupted';
+    if (task.status === 'running') {
+      task.status='interrupted';
+      if(task.meter)finishUsage({task});
+    }
     if (task.status === 'draft') task.mode = 'read-only';
     for (const m of task.messages) if (m.status === 'running') m.status = 'error';
   }
@@ -90,11 +93,12 @@ class Workspace {
       requests:t?.requests??null,
       elapsedMs:t?.elapsedMs ?? null,
       checkpointActive:t && this.review?.taskId === t.id ? this.review.checkpointId || null : null,
-      sessions: this.history.tasks.map(({messages,usage,anticipation,apiBinding,rootBinding,...info}) => info),
+      sessions: this.history.tasks.map(({messages,usage,meter,anticipation,apiBinding,rootBinding,...info}) => info),
       activeId: t?.id || null,
       messages:t?.messages || [],
       usage:t?.usage || null,
-      standardCredits:t?.provider==='codex'&&t.model==='gpt-6.3-astra'&&t.status==='completed'?credits(t.usage):null,
+      standardCredits:standard(t),
+      meter:t?.meter||null,
       canContinue:Boolean(t && (this.liveId === t.id || t.status === 'draft') && t.provider !== 'local')
     };
   }
@@ -336,10 +340,7 @@ class Workspace {
         if(task.anticipation)task.anticipation.requests=e.requests;
       }
     } else if (e.type === 'usage') {
-      task.usage ??= {};
-      for (const field of provider==='agy'?['input','output','cached','thinking','responses','total']:['input','output','cached']) {
-        if (Number.isSafeInteger(e[field]) && e[field] >= 0) task.usage[field] = (task.usage[field] || 0) + e[field];
-      }
+      addUsage(job,e);
     } else if (e.type === 'notice' || e.type === 'fatal') {
       task.messages.push({role:e.type === 'notice' ? 'notice' : 'error',text:hide(e.text).slice(0,1200)});
     }
@@ -568,6 +569,7 @@ class Workspace {
       for (const m of task.messages) if (m.status === 'running') m.status = 'error';
       if (task.messages.length > MAX_MESSAGES) task.messages = task.messages.slice(-MAX_MESSAGES);
       task.elapsedMs = Math.max(0,Date.now()-task.updatedAt);
+      finishUsage(job);
       job.planner?.finish();
       if(!job.planner||task.status!=='completed')this.evidenceState.delete(task);
       task.updatedAt = Date.now();
