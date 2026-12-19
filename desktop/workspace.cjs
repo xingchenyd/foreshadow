@@ -448,6 +448,12 @@ class Workspace {
           if (task.provider==='codex' && this.storage) extra.servers=this.storage.servers;
           if (task.provider==='codex' && task.effort) extra.effort=task.effort;
           if(inputs.habits && ranked(prefetch))extra.habits=inputs.habits;
+          if (inputs.pool && prefetch==='adaptive' && task.provider!=='agy') {
+            const runtime=process.resourcesPath && !fs.existsSync(path.join(__dirname,'../dist/mcp/task-hints.js'))
+              ? path.join(process.resourcesPath,'dist') : path.join(__dirname,'../dist');
+            const hints=require(path.join(runtime,'mcp/task-hints.js')).initialPaths(inputs.query);
+            if(hints.length)extra.taskPaths=hints;
+          }
           const started = await engine.start({cwd,model,mode,prefetch,...extra});
           job.signal.signal.throwIfAborted();
           if (started?.model) task.model = started.model;

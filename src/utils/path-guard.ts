@@ -97,17 +97,21 @@ export class PathGuard {
   }
 
   private verifyRealAncestorContainment(absTarget: string, rawInput: string): void {
+    // Existing files need one canonical lookup. Only missing components
+    // require an ancestor walk. Never accept a failed permission check.
     let cursor = absTarget;
-    while (!fs.existsSync(cursor)) {
-      const parent = path.dirname(cursor);
-      if (parent === cursor) {
-        break;
+    for (;;) {
+      let realCursor: string;
+      try {
+        realCursor = fs.realpathSync.native(cursor);
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException).code;
+        if (code !== 'ENOENT' && code !== 'ENOTDIR') throw err;
+        const parent = path.dirname(cursor);
+        if (parent === cursor) throw err;
+        cursor = parent;
+        continue;
       }
-      cursor = parent;
-    }
-
-    if (fs.existsSync(cursor)) {
-      const realCursor = fs.realpathSync.native(cursor);
       const relReal = path.relative(this.rootReal, realCursor);
       if (
         relReal === '..' ||
@@ -120,6 +124,7 @@ export class PathGuard {
           `Resolved realpath "${realCursor}" escapes workspace root "${this.rootReal}"`
         );
       }
+      return;
     }
   }
 }

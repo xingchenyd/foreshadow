@@ -16,4 +16,5 @@ export type { ProviderUsage } from './proxy/provider-usage.js';
 export * from './mcp/mcp-server.js';
 export * from './mcp/compact.js';
 export * from './mcp/direct.js';
+export { initialPaths, type TaskFileHint } from './mcp/task-hints.js';
 export * from './version.js';

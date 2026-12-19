@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import * as path from 'node:path';
 import { createDirectMcp, type TaskType } from './mcp/direct.js';
+import { parseTaskHints } from './mcp/task-hints.js';
 import { taskTypes } from './mcp/prediction.js';
 import { VERSION } from './version.js';
 import { ForeshadowMcpServer } from './mcp/mcp-server.js';
@@ -94,6 +95,7 @@ async function main(): Promise<void> {
       prefetch,
       taskType,
       gitHistory: args.includes('--git-history'),
+      taskPaths: parseTaskHints(process.env.FORESHADOW_SOURCE_HINTS),
       onStats: args.includes('--stats') ? stats => console.error(JSON.stringify(stats)) : undefined,
     });
     const stdio = session.server.startStdio();

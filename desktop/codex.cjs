@@ -133,7 +133,7 @@ class CodexSession {
     }
   }
 
-  async start({ cwd, model = '', effort = '', mode = 'read-only', prefetch = DEFAULT_PREFETCH, taskType = 'auto', gitHistory = false, servers = [], habits }) {
+  async start({ cwd, model = '', effort = '', mode = 'read-only', prefetch = DEFAULT_PREFETCH, taskType = 'auto', gitHistory = false, servers = [], habits, taskPaths }) {
     if (!this.ready || this.closed) throw new Error('请先登录并连接 Codex。');
     if (this.starting || this.active) throw new Error('当前会话仍在运行。');
     if (typeof cwd !== 'string' || !path.isAbsolute(cwd) || !fs.statSync(cwd, { throwIfNoEntry: false })?.isDirectory()) {
@@ -170,7 +170,8 @@ class CodexSession {
         config: { ...(effort?{model_reasoning_effort:effort}:{}), features: { apps: false, plugins: false }, mcp_servers: { ...extras, foreshadow: {
           command: this.nodePath,
           args: directArgs(this.cliPath, cwd, prefetch, taskType, gitHistory),
-          env: habits?{...this.nodeEnv,FORESHADOW_HABITS:habits}:this.nodeEnv, enabled: true, required: true, startup_timeout_sec: 20,
+          env: { ...this.nodeEnv, ...(habits?{FORESHADOW_HABITS:habits}:{}),
+            ...(prefetch==='adaptive'&&taskPaths?.length?{FORESHADOW_SOURCE_HINTS:JSON.stringify(taskPaths)}:{}) }, enabled: true, required: true, startup_timeout_sec: 20,
           enabled_tools: [...TOOLS],
           tools: Object.fromEntries(TOOLS.map(name => [name, { approval_mode: 'approve' }])),
         } } },

@@ -1,5 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import { taskCandidates, type TaskFileHint } from './task-hints.js';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { ForeshadowRuntime } from '../runtime.js';
 import type { GrepSearchRequest, GrepSearchResult, ReadFileResult } from '../types.js';
@@ -19,6 +20,8 @@ export interface DirectMcpOptions {
   taskType?: TaskType;
   /** Only in smart or adaptive mode, and only for local repositories rooted at the workspace. */
   gitHistory?: boolean;
+  /** Optional, bounded hints derived from the user's initial request. Adaptive only. */
+  taskPaths?: readonly TaskFileHint[];
   /** Explicit local observer. Contains relative paths; never sent over MCP. */
   onPrediction?: (candidates: readonly RankedCandidate[]) => void;
   /** Path-free local diagnostics, never appended to the tool text. */
@@ -112,6 +115,10 @@ class DirectRuntime extends ForeshadowRuntime {
     if (settings.prefetch === 'adaptive') this.adaptive = new AdaptiveAdmission();
     if (settings.prefetch === 'smart' || this.adaptive) {
       this.smart = new SmartPredictor(this.pathGuard.rootReal, settings.taskType ?? 'auto', settings.gitHistory === true, !!this.adaptive);
+    }
+    if (this.adaptive && settings.taskPaths?.length) {
+      const candidates = taskCandidates(settings.taskPaths, settings.taskType ?? 'auto');
+      if (candidates.length) this.predict(() => candidates);
     }
   }
 

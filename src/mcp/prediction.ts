@@ -7,7 +7,7 @@ export const taskTypes = ['auto', 'debug', 'test', 'explore', 'edit'] as const;
 export type TaskType = typeof taskTypes[number];
 type Task = Exclude<TaskType, 'auto'>;
 type Reason = 'import' | 'call' | 'test-pair' | 'graph-peer' | 'grep' | 'definition'
-  | 'git-cochange' | 'entry-pair' | 'listed' | 'caller' | 'test-file' | 'habit';
+  | 'task-path' | 'task-module' | 'git-cochange' | 'entry-pair' | 'listed' | 'caller' | 'test-file' | 'habit';
 
 export interface PredictionInfo {
   taskType: Task;
@@ -242,11 +242,23 @@ export class SmartPredictor {
       const exact = packageTests(file.replace(/\/_([a-zA-Z]\w*\.py)$/, '/$1'));
       exact.forEach((peer, i) => ranking.add(peer, 84 - i, 'test-pair', 'entry-pair'));
     }
+    // Dependency-free entry points in colocated test projects often open
+    // directly into a test, without an import edge to follow first.
+    if (this.firstSource && this.adaptive && !test && this.task === 'auto' && task === 'explore' &&
+        /\.(?:[cm]?[jt]sx?|go|java|cs)$/.test(file)) {
+      this.firstSource = false;
+      if (!outgoing.length) {
+        const peers = pairs.filter(p => path.dirname(p) === path.dirname(file) || p.startsWith('tests/'));
+        peers.slice(0, 4).forEach((p, i) => ranking.add(p, 78 - i * 2, 'test-pair', 'entry-pair'));
+      }
+    }
     // Further modules require test intent or a corroborating directory listing.
     this.testing = test ? 4 : Math.max(0, this.testing - 1);
     if (!test && (task === 'test' || (this.task === 'auto' && task === 'explore'))) {
       packageTests(file).forEach((peer, i) => {
-        if (task === 'test' || this.testing > 0 || this.known.has(peer)) {
+        // Seeing one test doesn't imply every later dependency will
+        // need a companion test. Require a listing, entry or test intent.
+        if (task === 'test' || (!this.adaptive && this.testing > 0) || this.known.has(peer)) {
           ranking.add(peer, task === 'test' ? 96 - i * 3 : 86 - i * 7, 'test-pair');
         }
       });
@@ -356,6 +368,18 @@ export class AdaptiveAdmission {
     // Permit a short list only when an independent edge corroborates it.
     if (plain && alternatives[hint.rank - 1]?.path.endsWith('.py')
         && rivals > (reasons.includes('graph-peer') ? 3 : 1)) return 'ambiguous';
+    const target = alternatives[hint.rank - 1]?.path;
+    if (target?.endsWith('.py') && reasons.includes('import') && !reasons.includes('listed') &&
+        !reasons.includes('git-cochange') && !reasons.includes('habit')) {
+      // A test reading a fixture or a broad utility module is a weak
+      // handoff. A unique named call is stronger than several tied calls.
+      if (task === 'test' && plain) return 'weak';
+      const tied = alternatives.some(x => x.path !== target && x.score >= score && x.reasons.includes('call'));
+      if (!plain && tied && !reasons.includes('graph-peer')) return 'ambiguous';
+      const shared = /(?:^|\/)_{0,2}(?:utils?|common|helpers?|compat|constants?|exceptions?|types?)\.py$/i.test(target);
+      if (shared && bytes > 12 * 1024 && !reasons.includes('listed')) return 'cost';
+      if (this.trials.size > 0 && task === 'explore' && !reasons.includes('graph-peer')) return 'feedback';
+    }
     const confidence = score + (plain && rivals === 1 ? 4 : 0);
     if (confidence < floor || reasons.every(r => r === 'graph-peer' || r === 'listed')) return 'weak';
     // Charge for each doubling of plausible competitors. Linear growth would

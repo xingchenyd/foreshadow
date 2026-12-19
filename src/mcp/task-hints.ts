@@ -1,0 +1,74 @@
+import { SKIP_DIR, SOURCE, type RankedCandidate, type TaskType } from './prediction.js';
+
+// A path hint is derived exclusively from the current user's request. Never
+// pass prompts, file contents, pasted secrets or a complete stack to a child.
+export interface TaskFileHint {
+  path: string;
+  source: 'path' | 'module';
+}
+const SENSITIVE = /^(?:\.|secrets?|credentials?|auth|tokens?|passwords?|private|config\.local)(?:[._-]|$)/i;
+function eligible(file: unknown): file is string {
+  return typeof file === 'string' && file.length <= 200 && SOURCE.test(file)
+    && /^(?:[\w-][\w.-]{0,63}\/){0,10}[\w-][\w.-]{0,79}$/.test(file)
+    && !file.includes('..') && !file.split('/').some(x => SKIP_DIR.test(x) || SENSITIVE.test(x));
+}
+function normalize(input: unknown): TaskFileHint[] {
+  if (!Array.isArray(input) || input.length > 32) return [];
+  const found = new Map<string, TaskFileHint>();
+  for (const row of input) {
+    if (!eligible(row?.path) || !['path', 'module'].includes(row.source)) continue;
+    if (!found.has(row.path)) found.set(row.path, { path: row.path, source: row.source });
+    if (found.size === 4) break;
+  }
+  return [...found.values()];
+}
+
+export function parseTaskHints(raw = ''): TaskFileHint[] {
+  if (!raw || raw.length > 1200) return [];
+  try { return normalize(JSON.parse(raw)); } catch { return []; }
+}
+
+/** Source paths only. No filesystem access, globbing, module loading or directory walk. */
+export function initialPaths(request: string): TaskFileHint[] {
+  if (typeof request !== 'string') return [];
+  const text = request.slice(0, 32_000).replaceAll('\\', '/');
+  const refs: TaskFileHint[] = [];
+  const add = (file: string, source: TaskFileHint['source']) => {
+    if (eligible(file) && !refs.some(h => h.path === file) && refs.length < 12) refs.push({ path: file, source });
+  };
+  // GitHub links and traceback lines are frequent in bug reports. Strip the
+  // fixed source prefix and reject absolute filesystem paths and arbitrary URLs.
+  for (const m of text.matchAll(/(?:https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:blob|raw)\/[\w.-]+\/|\/site-packages\/|(?:^|[\s("'：\[\x60])@?(?:\.\/)?)([\w-][\w.\/-]{1,199}\.(?:[cm]?[jt]sx?|py|rs|go|java|cs|c|cc|cpp|h|hpp))(?=$|[^\w./-]|\.(?!\w))/gim)) {
+    if (m[1].includes('/') || m[0].includes('@')) add(m[1], 'path');
+  }
+  // An unambiguous dotted module can identify a likely implementation even
+  // if the user never named the source file. Only choose one longest module.
+  if (!refs.length) {
+    const modules = new Set<string>();
+    for (const m of text.matchAll(/(?:^|[\s>])from\s+([a-zA-Z_]\w*(?:\.\w+){2,7})\s+import\b/gm)) {
+      modules.add(m[1].replaceAll('.', '/') + '.py');
+    }
+    if (modules.size === 1) add([...modules][0], 'module');
+  }
+  // Skip package marker frames when a traceback also names a concrete file.
+  if (refs.some(h => !h.path.endsWith('/__init__.py'))) {
+    for (let i = refs.length - 1; i >= 0; --i) if (refs[i].path.endsWith('/__init__.py')) refs.splice(i, 1);
+  }
+  const out: TaskFileHint[] = [];
+  for (const hint of refs) {
+    out.push(hint);
+    if (hint.path.endsWith('.py') && !/^(?:src|lib|tests?)\//.test(hint.path) && refs.length <= 2) {
+      out.push({ ...hint, path: 'src/' + hint.path }, { ...hint, path: 'lib/' + hint.path });
+    }
+  }
+  return normalize(out);
+}
+
+export function taskCandidates(hints: unknown, task: TaskType): RankedCandidate[] {
+  const items = normalize(hints);
+  return items.map(({ path, source }, i) => ({
+    path, taskType: task === 'auto' ? 'debug' : task,
+    score: source === 'path' ? 97 - i : 81 - i, reasons: [source === 'path' ? 'task-path' : 'task-module'],
+    candidates: items.length, rank: i + 1,
+  }));
+}

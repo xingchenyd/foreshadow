@@ -80,10 +80,11 @@ function complete(settings, payload, signal) {
 
 // Requests are serial. Keep one direct process alive to reuse the same bounded prefetch cache.
 class LocalTools {
-  constructor({ nodePath, cliPath, nodeEnv }, { cwd, prefetch, taskType, gitHistory, habits }) {
+  constructor({ nodePath, cliPath, nodeEnv }, { cwd, prefetch, taskType, gitHistory, habits, taskPaths }) {
     this.id = 0;
     const args = directArgs(cliPath, cwd, prefetch, taskType, gitHistory);
     const env = nodeEnv?.ELECTRON_RUN_AS_NODE === '1' ? { ELECTRON_RUN_AS_NODE: '1' } : {};
+    if (prefetch==='adaptive' && taskPaths?.length) env.FORESHADOW_SOURCE_HINTS=JSON.stringify(taskPaths);
     if (ranked(prefetch) && habits) env.FORESHADOW_HABITS=habits;
     if (ranked(prefetch) && gitHistory) {
       for (const key of ['PATH', 'SystemRoot', 'ProgramFiles']) {
@@ -187,7 +188,7 @@ class ApiSession {
     this.emit = emit;
   }
 
-  async start({ cwd, model, mode = 'read-only', prefetch = DEFAULT_PREFETCH, taskType = 'auto', gitHistory = false, habits }) {
+  async start({ cwd, model, mode = 'read-only', prefetch = DEFAULT_PREFETCH, taskType = 'auto', gitHistory = false, habits, taskPaths }) {
     if (this.#closed) throw new Error('请新建 API 会话。');
     if (this.starting || this.#turn) throw new Error('当前会话仍在运行。');
     if (!['read-only', 'workspace-write'].includes(mode) || !validPrefetch(prefetch, taskType, gitHistory)) {
@@ -204,7 +205,7 @@ class ApiSession {
       this.#settings = settings;
       this.#history = new SessionHistory();
       this.tools?.close();
-      this.config = Object.freeze({ cwd, mode, prefetch, taskType, gitHistory, habits });
+      this.config = Object.freeze({ cwd, mode, prefetch, taskType, gitHistory, habits, taskPaths });
       this.writer = mode === 'workspace-write' ? new files.WorkspaceFiles(cwd) : null;
       await this.#connect();
     } finally {
