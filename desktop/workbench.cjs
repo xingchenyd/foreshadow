@@ -42,12 +42,20 @@ class Workbench {
     this.followUps=new FollowUps(this);
   }
   addSlot() {
-    const lane=new Workspace({...this.options,history:this.slots[0]?.history,storage:this.storage,update:()=>this.notify()});
+    const lane=new Workspace({...this.options,history:this.slots[0]?.history,storage:this.storage,
+      invalidate:task=>task?this.stream(task):this.notify()});
     lane.api=this.slots[0]?.api||null;
     lane.keepTask=id=>this.followUps?.queues.has(id)||this.jobs?.reviews.has(id)||
       this.slots.some(s=>s.activeId===id||s.liveId===id||s.reviewPending===id);
     this.slots.push(lane);
     return lane;
+  }
+  stream(task) {
+    if(this.closed||!this.active)return;
+    if(!this.options.stream)return this.notify();
+    // Background text is available on open. It does not change navigation,
+    // approvals, queue scheduling or any visible progress counter.
+    if(this.active.current===task)this.options.stream(task);
   }
   notify() {
     if(!this.closed && this.active){

@@ -417,7 +417,7 @@
     $('latest').hidden = following || messages.hidden;
   }
 
-  function renderMessages(changed) {
+  function renderMessages(changed, from=0) {
     const entries = state.messages;
     const welcome = !active && !entries.length && !state.busy;
     $('welcome').hidden = !welcome;
@@ -429,7 +429,7 @@
       following = true;
     }
     // Preserve expanded tools, selections and scroll position across deltas.
-    for (let i = 0; i < entries.length; i++) {
+    for (let i = from; i < entries.length; i++) {
       const entry = entries[i];
       const old = previousMessages[i];
       if (old && old.role === entry.role && (entry.role !== 'tool'
@@ -886,7 +886,15 @@
 
   async function start() {
     try {
-      const unsubscribe = bridge.onState(render);
+      const unsubscribe = bridge.onState(transcriptUpdates({
+        getState:()=>bridge.getState(),current:()=>state,render,
+        append(next,index) {
+          state=next;
+          renderMessages(false,index);
+          updateScroll();
+        },
+        fail:error=>warn(errorText(error))
+      }));
       window.addEventListener('pagehide', () => unsubscribe(), { once: true });
       const first = await bridge.getState();
       if (!state) render(first);

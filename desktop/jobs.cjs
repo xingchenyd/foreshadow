@@ -234,14 +234,15 @@ class JobQueue{
     if(run.cancel||h.closed)throw new Error('已暂停。');
     let flushed=0;
     const lane=new Workspace({...h.options,storage:undefined,bindBrowser:undefined,runApproved:undefined,
-      history:{cwd:item.cwd,tasks:[]},update:()=>{
+      history:{cwd:item.cwd,tasks:[]},invalidate:task=>{
         // Save only the normal history record. Never serialize an engine,
         // its configuration, execution permissions or a tool-call replay.
         if(lane.pending&&this.history.tasks.includes(lane.current)&&Date.now()-flushed>=2500){
           try{lane.save();}catch{}
           flushed=Date.now();
         }
-        h.notify();
+        if(task)h.stream(task);
+        else h.notify();
       }});
     lane.save=()=>h.slots[0].save();
     lane.api=item.provider==='api'?h.active.api:null;

@@ -35,7 +35,7 @@ function shortError(error, secret) {
 }
 
 class Workspace {
-  constructor({ historyFile, runtimeDir, update, createCodex, createAgy, createApi, validateApi, demo=runDemo, history, storage, exportFile, approveApiWrite, runApproved, bindBrowser, memory }) {
+  constructor({ historyFile, runtimeDir, update, invalidate, createCodex, createAgy, createApi, validateApi, demo=runDemo, history, storage, exportFile, approveApiWrite, runApproved, bindBrowser, memory }) {
     this.bindBrowser=bindBrowser;
     this.memory=memory;
     this.runApproved = runApproved;
@@ -44,6 +44,7 @@ class Workspace {
     this.file = historyFile;
     this.runtimeDir = runtimeDir;
     this.update = update;
+    this.invalidate = invalidate;
     this.createCodex = createCodex;
     this.createAgy=createAgy;
     this.google=disconnected();
@@ -98,8 +99,10 @@ class Workspace {
     };
   }
 
-  notify() {
-    if (!this.closed) this.update(this.getState());
+  notify(streamingTask) {
+    if (this.closed) return;
+    if (this.invalidate) this.invalidate(streamingTask);
+    else this.update(this.getState());
   }
 
   save() {
@@ -342,7 +345,7 @@ class Workspace {
       job.savedAt=Date.now();
       try{this.save();}catch{/* The final save reports any persistent failure. */}
     }
-    this.notify();
+    this.notify(e.type==='delta'?task:undefined);
   }
 
   makeTask(options, title) {

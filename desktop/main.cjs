@@ -205,7 +205,12 @@ function boot() {
   session.defaultSession.setPermissionCheckHandler(() => false);
   const runtimeDir = app.isPackaged ? path.join(process.resourcesPath,'dist') : path.resolve(__dirname,'..','dist');
   const launch = { nodePath:process.execPath, cliPath:path.join(runtimeDir,'cli.js'), nodeEnv:{ELECTRON_RUN_AS_NODE:'1'} };
-  let scheduled;
+  const stream = require('./stream.cjs').createStream({
+    getState:()=>workspace.getState(),
+    send:frame=>{
+      if (!closing && windowRef && !windowRef.isDestroyed()) windowRef.webContents.send('agent:state',frame);
+    }
+  });
   const {Memory}=require('./recall.cjs');
   memory=new Memory(app.getPath('userData'),safeStorage);
   workspace = new Workbench({
@@ -240,13 +245,8 @@ function boot() {
     createApi: (settings,emit) => new ApiSession({...settings,...launch,emit}),
     createCodex: emit => new CodexSession({codexPath:findCodex(),...launch,emit}),
     createAgy: emit => new (require('./agy.cjs').AgySession)({emit}),
-    update() {
-      if (scheduled) return;
-      scheduled = setTimeout(() => {
-        scheduled = null;
-        if (!closing && windowRef && !windowRef.isDestroyed()) windowRef.webContents.send('agent:state',workspace.getState());
-      },25);
-    }
+    update:stream.update,
+    stream:stream.text
   });
   wire();
   windowRef = new BrowserWindow({
