@@ -44,6 +44,10 @@ class Workbench {
   addSlot() {
     const lane=new Workspace({...this.options,history:this.slots[0]?.history,storage:this.storage,
       invalidate:task=>task?this.stream(task):this.notify()});
+    lane.publishExcerpts=(task,key,rows)=>{
+      if(!this.closed&&this.active===lane&&this.active.current===task)
+        this.selection={task,key,trace:task.anticipation,rows};
+    };
     lane.api=this.slots[0]?.api||null;
     // Only startup triggers an unconditional connection check. An API-only
     // spare must still leave the Connect button usable.
@@ -60,7 +64,22 @@ class Workbench {
     // approvals, queue scheduling or any visible progress counter.
     if(this.active.current===task)this.options.stream(task);
   }
+  // Short-lived passage inspection belongs to this view, outside task history,
+  // state IPC and branch handoffs. Expire on navigation and on the next turn.
+  currentSelection(){
+    const s=this.selection;
+    if(s&&(this.closed||s.task!==this.active?.current||s.trace!==s.task.anticipation||
+      s.task.status!=='completed'))this.selection=null;
+    return this.selection;
+  }
+  inspectExcerpts({id,key,index}={}){
+    const s=this.currentSelection();
+    if(!s||s.task.id!==id||s.key!==key||!Number.isInteger(index)||index<0||index>=s.rows.length||
+        !s.rows[index])return null;
+    return JSON.parse(s.rows[index]);
+  }
   notify() {
+    this.currentSelection();
     if(!this.closed && this.active){
       this.jobs?.maintainReviews();
       this.followUps?.observe();
@@ -81,6 +100,8 @@ class Workbench {
   }
   getState() {
     const view=this.active.getState();
+    const selection=this.currentSelection();
+    if(selection)view.excerptPreview={key:selection.key,available:selection.rows.map(Boolean)};
     const managed=this.jobs.reviews.get(view.activeId);
     if(managed){
       view.review=managed.review.snapshot.state();
@@ -332,6 +353,7 @@ class Workbench {
   }
   async close() {
     this.closed=true;
+    this.selection=null;
     this.search?.abort();
     await Promise.allSettled([this.jobs.close(),this.terminal.stop(), ...this.slots.map(s=>s.close())]);
   }

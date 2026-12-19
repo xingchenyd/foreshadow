@@ -348,3 +348,46 @@ test('a parked review stays reachable from a new task until checkpointed',async 
   wb.saveCheckpoint();
   assert(!wb.getState().sessions.find(s=>s.id===first.activeId).unsavedReview);
 });
+
+test('inspect only accepted attachment excerpts for the foreground turn without copying them into state or history',async t=>{
+  const {wb,submitted,historyFile}=await fixture(t);
+  const payload='Indigo cargo moved to Nacre House. <b>Literal</b>';
+  const material='General ledger. '.repeat(1600)+payload+' Ordinary service. '.repeat(1500);
+  const request={...ask,text:'Where did Indigo cargo move?',anticipate:true,materials:[{name:'cargo.txt',text:material}]};
+  let state=await run(wb,request);
+  assert.deepEqual(state.excerptPreview.available,[true]);
+  const id=state.activeId,arg={id,key:state.excerptPreview.key,index:0};
+  const picked=wb.inspectExcerpts(arg);
+  const section=picked.spans.find(s=>s.text.includes(payload));
+  assert(section);
+  assert(submitted[0].includes(JSON.stringify(section)));
+  assert.equal(section.text,material.slice(section.offset,section.offset+section.text.length));
+  assert(!JSON.stringify(state).includes('Nacre House'));
+  assert(!fs.readFileSync(historyFile,'utf8').includes('Nacre House'));
+  for(const patch of [{key:''},{id:'another'},{index:-1},{index:1},{index:'0'},{index:0.1}])
+    assert.equal(wb.inspectExcerpts({...arg,...patch}),null);
+  picked.spans.length=0;
+  assert(wb.inspectExcerpts(arg).spans.length);
+  state=await run(wb,request);
+  assert.equal(wb.inspectExcerpts(arg),null);
+  assert(state.excerptPreview);
+  arg.key=state.excerptPreview.key;
+  wb.newTask();
+  wb.openTask(id);
+  assert.equal(wb.inspectExcerpts(arg),null);
+  assert.equal(wb.getState().excerptPreview,undefined);
+});
+test('whole files and project references create no duplicate attachment preview',async t=>{
+  const {wb}=await fixture(t);
+  for(const extra of [{text:'inspect @cart.ts'}, {materials:[{name:'brief.txt',text:'read once.'}]}]){
+    const state=await run(wb,{...ask,anticipate:true,...extra});
+    assert.equal(state.excerptPreview,undefined);
+  }
+});
+test('failed turns cannot expose proposed excerpts',async t=>{
+  const {wb}=await fixture(t,()=>{throw Error('Provider disconnected');});
+  const state=await run(wb,{...ask,text:'Inspect the Indigo entries',anticipate:true,
+    materials:[{name:'note.txt',text:'Indigo moved to a new address. '.repeat(1200)}]});
+  assert.equal(state.sessions[0].status,'error');
+  assert.equal(state.excerptPreview,undefined);
+});

@@ -72,6 +72,7 @@ function wire() {
     memory: input=>memory.action(input,workspace.cwd,workspace.active.history.tasks),
     parseMaterial: parseFile,
     prepareDraft: input => workspace.active.prepareDraft(input),
+    inspectExcerpts: input => workspace.inspectExcerpts(input),
     async createFolder(){
       workspace.navigable();
       await workspace.selectProject(newFolder(documents()),{adoptDraft:true});
@@ -147,7 +148,7 @@ function wire() {
       }
       try {
         const value = await action(arg);
-        if (!['getState','listFiles','findFiles','previewFile','gitInfo','parseMaterial','prepareDraft','showResult','browser','memory'].includes(command) && !event.sender.isDestroyed()) {
+        if (!['getState','listFiles','findFiles','previewFile','gitInfo','parseMaterial','prepareDraft','inspectExcerpts','showResult','browser','memory'].includes(command) && !event.sender.isDestroyed()) {
           event.sender.send('agent:state',workspace.getState());
         }
         return {ok:true,value};

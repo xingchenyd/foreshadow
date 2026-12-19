@@ -571,6 +571,9 @@ class Workspace {
       task.elapsedMs = Math.max(0,Date.now()-task.updatedAt);
       finishUsage(job);
       job.planner?.finish();
+      if(!this.closed&&task.status==='completed'&&job.planner?.excerpts?.some(Boolean)){
+        this.publishExcerpts?.(task,job.key,job.planner.excerpts);
+      }
       if(!job.planner||task.status!=='completed')this.evidenceState.delete(task);
       task.updatedAt = Date.now();
       if(task.provider==='agy'&&task.status!=='completed')this.liveId=null;

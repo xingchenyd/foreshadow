@@ -74,6 +74,14 @@ async function run(){
   await $('#anticipationTrail').click();
   await $('.ap-policy').waitFor();
   assert.match(await $('.ap-policy').innerText(),/10%/);
+  await $('.ap-excerpts summary').click();
+  await $('.ap-pieces pre').first().waitFor();
+  assert((await $('.ap-pieces').textContent()).includes('十月二日'));
+  if(process.env.EXCERPTS_CAPTURE)await page.screenshot({path:process.env.EXCERPTS_CAPTURE});
+  assert.equal(calls.length,1);
+  assert(!JSON.stringify(await page.evaluate(()=>window.foreshadow.getState())).includes('十月二日'));
+  await $('.ap-excerpts summary').click();
+  await $('.ap-pieces pre').first().waitFor({state:'detached'});
   if(process.env.FORECAST_CAPTURE)await page.screenshot({path:process.env.FORECAST_CAPTURE});
   await page.keyboard.press('Escape');
   await $('#prompt').fill('再核对星河小组约定的实际交付日期');

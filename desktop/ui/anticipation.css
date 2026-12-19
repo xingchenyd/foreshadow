@@ -196,3 +196,17 @@ dialog.anticipation-panel[open] { display:flex; flex-direction:column }
 .retain-material:is(:hover,[aria-pressed=true]) {background:var(--tint);color:var(--blue)}
 #weightNote {font-size:12px;line-height:1.5;color:var(--muted)}
 #preferences {max-height:calc(100vh - 40px);overflow:auto}
+
+.ap-excerpts {grid-column:1/-1;min-width:0;margin:2px 0}
+.ap-excerpts summary {
+  color:var(--blue);width:fit-content;font-weight:560;font-size:12px;
+  padding:4px 6px;margin-inline:-6px;cursor:pointer;border-radius:6px;
+  transition:background .18s
+}
+.ap-excerpts summary:is(:hover,:focus-visible) {background:var(--wash)}
+.ap-pieces {max-height:min(36vh,290px);overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;user-select:text}
+.ap-pieces b {display:block;margin-top:10px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ap-pieces pre {
+  margin:5px 0 10px;padding:9px 12px;background:var(--wash);border-radius:8px;
+  white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4;font:inherit;line-height:1.7
+}

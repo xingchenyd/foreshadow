@@ -47,6 +47,7 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
 
   const disclosure = modal('anticipationConsent');
   const detail = modal('anticipationDialog');
+  detail.panel.addEventListener('close',()=>detail.body.replaceChildren());
   const toggle = button('anticipate','ap-switch', switchForecast);
   const rail = button('anticipationTrail','ap-rail', () => {
     if (!trace || detail.panel.open) return;
@@ -206,10 +207,43 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
     }
     const data = el('span','ap-count');
     data.append(el('span','',tr('带入 ','Included ')+count(trace.chars)+tr(' 字符',' chars')),
-      el('b','',tr('命中 ','Hits ')+count(trace.hits)));
+      el('b','',tr('预读命中 ','Read hits ')+count(trace.hits)));
     rail.classList.toggle('ap-running',!!view.busy);
     rail.replaceChildren(el('span','ap-pulse'),el('strong','',tr('预测路径','Forecast')),path,data,icon('down'));
     rail.title = tr('查看本轮预测、证据来源与实际复用','See predictions, sources and actual reuse for this turn');
+  }
+  // Request one source only on explicit expansion. Excerpts may contain
+  // arbitrary markup. Render them as plain text even for Markdown files.
+  function inspection(index){
+    const {activeId:id,excerptPreview:{key}}=view;
+    const fold=el('details','ap-excerpts');
+    const content=el('div','ap-pieces');
+    const toggle=el('summary','',tr('查看本轮带入的内容','Inspect included evidence'));
+    fold.append(toggle,content);
+    let revision=0;
+    fold.ontoggle=async()=>{
+      const ticket=++revision;
+      content.replaceChildren();
+      if(!fold.open)return;
+      let selection;
+      try{selection=await bridge.inspectExcerpts({id,key,index});}catch{}
+      if(!fold.isConnected||!detail.panel.open||!fold.open||ticket!==revision||
+         view.activeId!==id||view.excerptPreview?.key!==key)return;
+      if(!selection){content.textContent=tr('本轮片段已清除。','This preview has expired.');return;}
+      const {facts,spans}=selection;
+      if(facts.length)content.append(el('b','',tr('本机提取与计算','Local extraction and calculations')),
+        el('pre','',facts.join('\n')));
+      for(const s of spans){
+        const pos=Number.isInteger(s.line)?tr('第 ','Line ')+count(s.line)+tr(' 行起',''):
+          Number.isInteger(s.offset)?tr('位置 ','Offset ')+count(s.offset):tr('摘录','Excerpt');
+        content.append(el('b','',selection.id+'  ·  '+pos+'  ·  '+count(s.text.length)+tr(' 字符',' chars')),
+          el('pre','',s.text));
+      }
+      content.append(el('small','',tr(
+        '仅显示本轮首发选段和本机提取结果。位置从 0 开始，按 UTF-16 计。切换任务或再次发送后清除预览。',
+        'Initial excerpts and local results only. Offsets use UTF-16 and start at 0. This preview clears on navigation or the next turn.')));
+    };
+    return fold;
   }
   function renderDetail() {
     const {heading,body,close} = detail;
@@ -297,8 +331,6 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
         symbols:tr('优先定位相关符号与附近的源码，保留补读途径。','Prioritized relevant symbols and their surrounding source. Additional ranges remain available.'),
         backoff:tr('上次选段后仍需多次补读，本轮恢复常规预览。','Earlier excerpts required additional reads. Using the original preview now.'),
         margin:tr('计入标签、位置和工具说明后，缩短输入的收益太小，保留原始预览。','The excerpts would save too little after metadata. Using the original preview.'),
-        contiguous:tr('已带入整份源文件，便于核对上下文。首轮输入可能增加。','Shared the whole source to check the surrounding code. This can increase initial input.'),
-        symbols:tr('源文件较长，先提供相关定义和片段。','This source is long. Start with definitions and relevant excerpts.'),
         fits:tr('原始预览足够容纳全文。','The complete text fits in the regular preview.'),
         widen:tr('上次补读过材料，已扩大本轮选段范围。','The previous turn read more material. The excerpt budget was increased.'),
         ambiguous:tr('问题与原文匹配较弱，保留常规预览和按页读取。','Weak matches. Kept the regular preview with paging.'),
@@ -314,7 +346,7 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
         group.append(el('small','',tr('已用后台准备 ','Used local preparation ')+early+' / '+trace.prepared.length+
           tr(' 项在发送前就绪，等待 ',' ready before send, waited ')+wait.toFixed(1)+' ms'));
       }
-      for(const item of p.items||[]){
+      for(const [index,item] of (p.items||[]).entries()){
         const row=el('div','ap-evidence');
         const name=el('b','ellipsis',item.name);
         name.title=item.name;
@@ -327,6 +359,8 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
           const detail=tr('轮输入估算 · 原文 ',' turn input estimate · full ')+count(item.fullCost)+tr('，选段 ',' / passages ')+count(item.excerptCost)+' · '+cache;
           row.append(el('small','',item.turns+detail));
         }
+        if(item.match==='paragraphs')row.append(el('small','',tr('优先保留相关段落和小标题。','Matched whole paragraphs and nearby headings.')));
+        if(view.excerptPreview?.available?.[index])row.append(inspection(index));
         group.append(row);
       }
       group.append(el('small','',tr('按字符粗估的普通输入等价值，实际 Token 以用量面板为准。','Input equivalents use character estimates. See usage for reported tokens.')));
@@ -366,6 +400,7 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
   function sync(state,choice) {
     const changed = state.activeId !== view?.activeId || state.cwd !== scope;
     if(changed)clearReady();
+    if(changed||view?.excerptPreview?.key!==state.excerptPreview?.key)detail.body.replaceChildren();
     if (changed) { detail.panel.close(); disclosure.panel.close(); }
     view = state; provider=choice.provider;local = provider === 'local';
     if (scope!==state.cwd || (!state.cwd && changed)) {
@@ -375,7 +410,7 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
     renderSwitch();
     trace = state.anticipation;
     if (!trace) { rail.hidden = true; detail.panel.close(); stamp = null; return; }
-    const key = JSON.stringify([document.documentElement.lang,view.busy,trace]);
+    const key = JSON.stringify([document.documentElement.lang,view.busy,view.excerptPreview?.key,trace]);
     if (key === stamp) return;
     stamp = key; rail.hidden = false;
     renderRail();

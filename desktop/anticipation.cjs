@@ -282,6 +282,12 @@ class Planner {
     if(decision&&!decision.accept){fallback('margin');return;}
     policy.promptChars=prompt.length;
     policy.reason=policy.items[0]?.reason;
+    // Keep only the attachment excerpts in the accepted envelope. Serializing
+    // just these fields detaches sliced strings from the full source. Never
+    // copy files mentioned via @, images, opening previews or whole bodies.
+    this.excerpts=selected.map(({item,excerpts,full,facts})=>
+      item.id&&!item.reused&&(!full||facts.length)
+        ?JSON.stringify({id:item.id,facts,spans:full?[]:excerpts}):null);
     for(const {item,label,kind,full,prefix,ms,chars,excerpts,facts} of selected){
       if(!item.id)this.note('read_file',label,'included',item.text.length,item.readMs);
       if(item.reused){this.note('read_material',label,'retained',0);continue;}
