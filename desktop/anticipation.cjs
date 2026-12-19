@@ -209,7 +209,7 @@ class Planner {
         }else if(simple&&plan.mode==='ranked'&&item.text.length>4500){
           const ranked=await indexedPassages(this.seen,key,{name:item.name,text:item.text,query:userQuery,budget:plan.limit},t,this.inputs.preparation,this.signal);
           this.signal.throwIfAborted();
-          plan.match=ranked.reason;
+          plan.match=ranked.paragraphs?'paragraphs':ranked.reason;
           if(ranked.reason==='opening'&&item.id&&item.text.length>=32000){fallback('ambiguous');return;}
           // Reprice the actual selected spans after the routing and
           // feedback gates change their length. Excludes server-side tokens.

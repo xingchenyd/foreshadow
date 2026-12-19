@@ -60,6 +60,100 @@ function* startIndex(context,quantum=2048){
   return {offsets:Uint32Array.from(offsets),lengths:Uint32Array.from(lengths),next:Uint32Array.from(next),heads};
 }
 function buildIndex(context){return startIndex(context,Infinity).next().value;}
+// In structured prose, a short window can lose the premise or the last
+// sentence of an otherwise relevant paragraph. Rank intact paragraphs when
+// their boundaries are clear. Reuse the same term hits as the window path.
+function paragraphRanges(text,query,offsets,hits,budget){
+  if(!hits.length||budget<900||!text.includes('\n'))return;
+  const blocks=[];
+  let start=0;
+  const add=end=>{
+    let lo=start,hi=end;
+    while(lo<hi&&/\s/.test(text[lo]))lo++;
+    while(hi>lo&&/\s/.test(text[hi-1]))hi--;
+    if(hi<=lo)return;
+    const length=hi-lo;
+    blocks.push({lo,hi,length,tf:new Map(),pairs:new Set(),index:blocks.length,
+      heading:length<=92&&!/[.!?。！？]/.test(text[hi-1])});
+  };
+  for(const gap of text.matchAll(/\r?\n[ \t]*\r?\n/g)){
+    add(gap.index);
+    if(blocks.length>1800)return;
+    start=gap.index+gap[0].length;
+  }
+  add(text.length);
+  // Avoid wrapping code, short lists, tables and sparse line breaks.
+  if(blocks.length<8||blocks.length>1800||blocks.length*86>text.length)return;
+  const df=new Map();
+  let i=0,previous='',last=-100;
+  for(const [at,key] of hits){
+    const position=offsets[at];
+    while(i<blocks.length&&position>=blocks[i].hi)i++;
+    const p=blocks[i];
+    if(!p||position<p.lo)continue;
+    if(!p.tf.has(key))df.set(key,(df.get(key)||0)+1);
+    p.tf.set(key,(p.tf.get(key)||0)+1);
+    if(last>=p.lo&&position-last<=24)p.pairs.add(previous+' '+key);
+    last=position;previous=key;
+  }
+  if(!df.size)return;
+  const mean=Math.max(140,Math.min(900,text.length/blocks.length));
+  const weights=[];
+  for(const [key,w] of query){
+    const n=df.get(key);
+    if(n)weights.push([key,w*Math.log(1+(blocks.length-n+.5)/(n+.5))**1.2]);
+  }
+  for(const p of blocks){
+    let sum=0,word='';
+    for(const [key,w] of weights){
+      const f=p.tf.get(key);
+      if(f)sum+=w*(p.pairs.has(word+' '+key)?1.5:1)*f*2.2/(f+1.2*(.32+.68*p.length/mean));
+      word=key;
+    }
+    p.base=sum*(1+.12*Math.min(5,p.tf.size));
+  }
+  let heading=0;
+  for(const p of blocks){
+    const j=p.index;
+    const near=Math.max(blocks[j-1]?.base||0,blocks[j+1]?.base||0);
+    if(p.heading)heading=p.base;
+    // An informative heading lends weight to its body, with rapid decay.
+    const weight=p.base+(p.heading?0:.75*heading)+.21*near;
+    p.score=weight*(p.heading ? .22 : 1)/(1+p.length/mean)**.25;
+    heading*=.66;
+  }
+  const ordered=blocks.filter(p=>p.score>0).sort((a,b)=>b.score-a.score||a.lo-b.lo);
+  // When the strongest body itself is too long, retain a window around
+  // the match rather than filling the prompt with weaker short paragraphs.
+  if(!ordered.length||ordered[0].length>budget)return;
+  const chosen=new Set(),content=new Set();
+  let left=budget;
+  function take(p){
+    if(!p||chosen.has(p)||p.length>left||chosen.size>=15)return false;
+    const body=text.slice(p.lo,p.hi);
+    if(content.has(body))return false;
+    content.add(body);
+    chosen.add(p);
+    left-=p.length+2;
+    return true;
+  }
+  for(const p of ordered){
+    if(left<50||chosen.size>=15)break;
+    if(take(p)&&blocks[p.index-1]?.heading)take(blocks[p.index-1]);
+  }
+  if(![...chosen].some(p=>p.tf.size))return;
+  const ranges=[];
+  for(const p of blocks){
+    if(!chosen.has(p))continue;
+    const before=blocks[p.index-1];
+    if(chosen.has(before)&&left+2>=p.lo-before.hi){
+      left-=p.lo-before.hi-2;
+      ranges.at(-1)[1]=p.hi;
+    }else ranges.push([p.lo,p.hi]);
+  }
+  return ranges;
+}
+
 function ranked(context,input,options,limit,index) {
   const stride=66;
   const question = terms(input), choices = options.map(terms);
@@ -82,6 +176,10 @@ function ranked(context,input,options,limit,index) {
       if (keys.has(key)) hits.push([i,key]);
     });
   }
+  if(!choices.length){
+    const ranges=paragraphRanges(context,question,offsets,hits,limit);
+    if(ranges)return {ranges,paragraphs:true};
+  }
   const bins = [];
   for (let start=0, left=0; start<offsets.length; start+=stride) {
     const end = Math.min(start+2*stride,offsets.length);
@@ -96,7 +194,7 @@ function ranked(context,input,options,limit,index) {
     if (tf.size) bins.push({start,end,tf,pairs});
     if (end===offsets.length) break;
   }
-  if (!bins.length) return [];
+  if (!bins.length) return {ranges:[]};
   const N = Math.max(1,Math.ceil(offsets.length/stride)-1);
   const idf = new Map([...freq].map(([k,v])=>[k,Math.log(1+(N-v+0.5)/(v+0.5))**0.8]));
   // BM25 with bounded phrase boosts. Score options independently, not by position.
@@ -161,7 +259,7 @@ function ranked(context,input,options,limit,index) {
     best.o.forEach((v,i)=>{if(v>0)covered[i]++;});
     for(const b of bins)if(offsets[b.start]>=lo && (offsets[b.end]??context.length)<=hi)b.skip=true;
   }
-  return slices.sort((a,b)=>a[0]-b[0]);
+  return {ranges:slices.sort((a,b)=>a[0]-b[0])};
 }
 
 const WHOLE=/全文|全篇|逐[字行条页段项句]|无遗漏|原样|所有(?:行|条目|章节|段落)|完整(?:翻译|保留|审查|校对)|\b(?:verbatim|unabridged|entire (?:text|document|file)|every (?:line|row|page|paragraph|clause)|translate all|full text|line[- ]by[- ]line)\b/i;
@@ -186,9 +284,11 @@ function selectEvidence({text,query='',name='',budget=4800},index){
   const prompt=query.slice(-4096);
   const options=prompt.split(/\n\s*[A-H][.)、]\s*/);
   const question=options.shift().split(/(?:Question|问题)\s*[：:]/i).at(-1);
-  const regions=ranked(text,question,options.slice(0,8),limit,index);
-  if(!regions.length)return result([slice(text,0,limit)],'opening');
-  return result(regions.map(([l,r])=>slice(text,l,r)),'relevant');
+  const {ranges,paragraphs}=ranked(text,question,options.slice(0,8),limit,index);
+  if(!ranges.length)return result([slice(text,0,limit)],'opening');
+  const selected=result(ranges.map(([l,r])=>slice(text,l,r)),'relevant');
+  if(paragraphs)selected.paragraphs=true;
+  return selected;
 }
 
 // Input-equivalent estimates for planning only. Never present a character

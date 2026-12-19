@@ -85,3 +85,36 @@ test('the backend never presents a provider-independent estimate as charged cred
   task.provider='agy';assert.equal(w.getState().standardCredits,null);
   task.provider='codex';task.status='interrupted';assert.equal(w.getState().standardCredits,null);
 });
+
+test('use complete paragraphs around short headings and return identical material with a prepared index',()=>{
+  const {buildIndex}=require('../context-policy.cjs');
+  const paragraph='巡护队在傍晚确认了湿地边界。'.repeat(16)+'下次入场是八月十日。';
+  const document=['序言',...Array.from({length:22},(_,i)=>'第'+i+'份普通记录。'+'🙂普通林地盘点工作已经完成。'.repeat(12)),
+    '海湾巡护安排',paragraph,'后记','沿途新建的步道开放了。'.repeat(15)];
+  for(const sep of ['\n\n','\r\n \r\n']){
+    const text=document.join(sep);
+    const input={text,query:'海湾巡护安排的下次入场时间',budget:1580};
+    const selected=selectEvidence(input);
+    assert.equal(selected.paragraphs,true);
+    assert.equal(selected.reason,'relevant');
+    assert.ok(selected.text.includes(paragraph)&&selected.text.includes('海湾巡护安排'));
+    assert(selected.text.isWellFormed()&&selected.text.length<=input.budget);
+    assert.deepEqual(selected,selectEvidence(input,buildIndex(text)));
+    let end=0;
+    for(const hit of selected.spans){
+      assert.ok(hit.offset>=end);
+      end=hit.offset+hit.text.length;
+      assert.equal(text.slice(hit.offset,end),hit.text);
+    }
+    assert(!selectEvidence({...input,query:'Question: where?\nA. sea\nB. 海湾'}).paragraphs);
+    assert.equal(selectEvidence({...input,query:'逐段翻译海湾巡护安排'}).reason,'coverage');
+  }
+});
+test('a single long relevant paragraph keeps its match even when shorter neighbors fit',()=>{
+  const text=Array.from({length:16},(_,i)=>'part '+i+' '+
+    (i===9?'filler word '.repeat(310)+'puffin nesting window: August 22. '+'filler word '.repeat(310):'generic topic '.repeat(20))).join('\n\n');
+  const r=selectEvidence({text,query:'puffin nesting window',budget:1500});
+  assert(!r.paragraphs);
+  assert(r.text.includes('August 22.'));
+  assert(r.text.length<=1500);
+});
