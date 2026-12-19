@@ -43,3 +43,13 @@ The desktop app already sends a small summary for a single, explicitly named lon
 Tune on the same 166 Verified source issues as the attachment selector. Freeze before inspecting location scores on the 207 disjoint Lite tasks. Use unchanged-path Python files that fit a 256 KiB preview and exceed 16,000 characters. Evaluate the earlier summary, the attachment method with a reduced budget, and the compact project selector. All include their ordinary fallbacks. The scorer gives location credit to exact spans only and includes the summary's fact labels in consumed units. Keep the change if complete and any-target retrieval both improve against the previous summary without increasing the cap. This tests a supplied target path, not file discovery or patch quality.
 
 Save the three public Lite pages from `prepare.py` as `data0.json`, `data100.json`, `data200.json`. Run `node scripts/verified/references.cjs DATA_DIR SNAPSHOT_DIR` from a private output folder, using the script's full path. For the committed counts use `node scripts/verified/references.cjs --check`.
+
+### Lite location check
+
+Frozen at `b584557`. Of 207 tasks, 59 files already fit. The other 148 had 551 target lines. In [the saved counts](../../docs/source-references.json), the short selector increased complete coverage from 17 to 38 files. In 81 of 148 files the initial excerpt still contains no edited line. The normal reader remains available.
+
+| Same 2,200-unit limit | All targets | Any target | Lines covered | Units sent before wrapping |
+| --- | ---: | ---: | ---: | ---: |
+| Prior symbol summary | 17 | 36 | 74 | 325,600 |
+| Attachment selector | 32 | 57 | 150 | 322,614 |
+| Compact project selector | 38 | 67 | 178 | 317,623 |
