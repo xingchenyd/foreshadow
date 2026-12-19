@@ -5,7 +5,14 @@ const assert = require('node:assert/strict');
 const {createHash} = require('node:crypto');
 const fs = require('node:fs'), path = require('node:path');
 const {setTimeout: delay} = require('node:timers/promises');
-const cases = require('./selection.json');
+const remaining = process.argv.slice(2).includes('--remaining');
+const prefix = remaining ? 'remaining' : 'verified';
+const cases = remaining ? require('./remaining.json') : require('./selection.json');
+if(remaining) {
+  const ids=[...require('../swe-views.json').cases,...require('./selection.json'),...cases].map(r=>r.id);
+  assert.equal(new Set(ids).size,500);
+  assert.equal(ids.length,500);
+}
 const modes = ['previous', 'cache', 'adaptive', 'request'];
 const load = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const hash = data => createHash('sha256').update(data).digest('hex');
@@ -91,20 +98,20 @@ async function run(peerFactory, mode, row, folder, question, timed) {
 }
 
 async function main(){
-  const [first,directory,flag]=process.argv.slice(2);
+  const [first,directory,flag]=process.argv.slice(2).filter(x=>x!=='--remaining');
   if(first==='--check'){
-    const data=load(path.join(__dirname,'../../docs/verified-counts.json'));
-    const timing=load(path.join(__dirname,'../../docs/verified-times.json'));
+    const data=load(path.join(__dirname,'../../docs/'+prefix+'-counts.json'));
+    const timing=load(path.join(__dirname,'../../docs/'+prefix+'-times.json'));
     verify(data,false);
     verify(timing,true);
     assert.deepEqual(timing.rows.map(r=>r.digest),data.rows.map(r=>r.digest));
     return;
   }
-  assert(first && directory,'Usage: node replay.cjs <0.11 dist directory> <snapshots> [--timed]');
+  assert(first && directory,'Usage: node replay.cjs <0.11 dist directory> <snapshots> [--timed] [--remaining]');
   delete process.env.FORESHADOW_HABITS;
   const previous=require(path.resolve(first,'index.js')), current=require('../../dist/index.js');
   const base=fs.realpathSync(directory);
-  const questions=load(path.join(base,'questions.json'));
+  const questions=load(path.join(base,remaining?'remaining-questions.json':'questions.json'));
   const timed=flag==='--timed';
   const rows=cases.map(r=>({id:r.id,...Object.fromEntries(modes.map(m=>[m,[]]))}));
   const data={modes,interval:timed?5:null,passes:timed?8:1,rows};
@@ -131,7 +138,7 @@ async function main(){
     console.log('pass',p+1,'/',data.passes);
   }
   verify(data,timed);
-  const file=timed?'verified-times.json':'verified-counts.json';
+  const file=prefix+(timed?'-times.json':'-counts.json');
   fs.writeFileSync(file,JSON.stringify(data)+'\n',{flag:'wx'});
 }
 main().catch(e=>{console.error(e); process.exitCode=1;});

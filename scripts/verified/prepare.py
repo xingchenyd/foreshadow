@@ -13,7 +13,7 @@ from urllib.request import urlopen
 
 HERE = Path(__file__).parent.resolve()
 ORIGINAL = json.loads((HERE.parent / 'swe-views.json').read_bytes())
-SELECTED = json.loads((HERE / 'selection.json').read_bytes())
+FIRST = json.loads((HERE / 'selection.json').read_bytes())
 DATASET = 'https://datasets-server.huggingface.co/rows?dataset=princeton-nlp%2FSWE-bench_Verified&config=default&split=test'
 
 
@@ -25,7 +25,7 @@ def download(url):
     return data
 
 
-def select():
+def select(selected, remaining):
     data = {}
     for start in range(0, 500, 100):
         page = json.loads(download(f'{DATASET}&offset={start}&length=100'))
@@ -41,9 +41,10 @@ def select():
     keys = []
     for repo in sorted({r['repo'] for r in data.values()}):
         available = (k for k in data if k not in skip and data[k]['repo'] == repo)
-        keys.extend(sorted(available, key=order)[:12])
-    assert keys == [x['id'] for x in SELECTED] and not skip.intersection(keys)
-    for r in SELECTED:
+        ranked = sorted(available, key=order)
+        keys.extend(ranked[12:] if remaining else ranked[:12])
+    assert keys == [x['id'] for x in selected] and not skip.intersection(keys)
+    for r in selected:
         row = data[r['id']]
         assert row['repo'] == r['repo'] and row['base_commit'] == r['commit']
         assert sha256(row['problem_statement'].encode()).hexdigest() == r['questionSHA256']
@@ -87,20 +88,22 @@ def check(row, root):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('output', type=Path, nargs='?', help='New folder. Omit for source and trace checks only.')
+    ap.add_argument('--remaining', action='store_true', help='Verify the other 335 traces.')
     args = ap.parse_args()
-    seeds = select()
+    selected = json.loads((HERE / 'remaining.json').read_bytes()) if args.remaining else FIRST
+    seeds = select(selected, args.remaining)
     folder = args.output.resolve() if args.output else None
     if folder:
         folder.mkdir(exist_ok=False)
-        (folder / 'questions.json').write_text(json.dumps(seeds), encoding='utf8')
+        (folder / ('remaining-questions.json' if args.remaining else 'questions.json')).write_text(json.dumps(seeds), encoding='utf8')
         spec = importlib.util.spec_from_file_location('snapshots', HERE.parent / 'swe-snapshots.py')
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         with ThreadPoolExecutor(3) as pool:
-            list(pool.map(lambda r: module.fetch(r, folder), SELECTED))
+            list(pool.map(lambda r: module.fetch(r, folder), selected))
     with ThreadPoolExecutor(3) as pool:
-        list(pool.map(lambda r: check(r, folder), SELECTED))
-    print('Verified', len(SELECTED), 'instances')
+        list(pool.map(lambda r: check(r, folder), selected))
+    print('Verified', len(selected), 'instances')
 
 
 if __name__ == '__main__':
