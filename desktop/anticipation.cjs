@@ -41,9 +41,11 @@ function sourceTool(name){
   if(/\.(md|txt|pdf|rst|docx|pptx|mdx|log)$/i.test(name))return 'outline';
   return 'symbols';
 }
-// Two bounded postings arrays per active session. Weak ownership prevents
-// a closed conversation keeping them alive or a concurrent task replacing them.
+// Same byte ceiling as two maximum-size indexes. With a file-count-only
+// LRU, a third attachment could evict every index on every follow-up.
+const INDEX_BYTES=2*(3*400000+65536)*Uint32Array.BYTES_PER_ELEMENT;
 const indexCache=new WeakMap();
+const indexBytes=index=>Object.values(index).reduce((n,a)=>n+a.byteLength,0);
 async function indexedPassages(owner,key,source,trace,draft,signal){
   if(!key||source.text.length<32000)return selectEvidence(source);
   let cache=indexCache.get(owner);
@@ -55,10 +57,12 @@ async function indexedPassages(owner,key,source,trace,draft,signal){
     signal.throwIfAborted();
     index=warm?.value||await finishIndex(startIndex(source.text),()=>signal.aborted);
     signal.throwIfAborted();
+    // Protect other indexes for this exact turn. An oversized working
+    // set keeps its reusable subset instead of rebuilding all of it.
+    let bytes=indexBytes(index);
+    for(const previous of cache.values())bytes+=indexBytes(previous);
+    if(bytes<=INDEX_BYTES&&cache.size<6)cache.set(key,index);
   }else trace.indexReuse=(trace.indexReuse||0)+1;
-  cache.delete(key);
-  cache.set(key,index);
-  if(cache.size>2)cache.delete(cache.keys().next().value);
   return selectEvidence(source,index);
 }
 class Planner {
@@ -111,7 +115,7 @@ class Planner {
     if(!text||start>=text.length||this.trace.steps.length>=32)return;
     const old=pool.prepared.get(id);
     if(old&&old.start===start)return;
-    const at=performance.now(),page=text.slice(start,start+3000);
+    const at=performance.now(),page=text.slice(start,start+3000).replace(/[\uD800-\uDBFF]$/,'');
     const step=this.note('read_material',id+' @'+start,'ready',page.length,elapsed(at));
     pool.prepared.set(id,{start,end:start+page.length,page,hit:()=>{
       if(step.status==='ready'){step.status='hit';this.trace.hits++;}
@@ -168,6 +172,9 @@ class Planner {
     }));
     this.signal.throwIfAborted();
     const selected=[],rows=[];
+    const cache=indexCache.get(this.seen);
+    for(const item of snapshots)if(item?.id&&!item.truncated)item.key=signature(item);
+    if(cache)for(const k of cache.keys())if(!snapshots.some(item=>item?.key===k))cache.delete(k);
     let needsRead=false;
     for(const item of snapshots.filter(Boolean)){
       const at=performance.now();
@@ -175,7 +182,7 @@ class Planner {
       try{
         const repair=singleRepair&&!!item.id;
         const simple=!repair&&prose(item);
-        const key=item.id&&!item.truncated?signature(item):null;
+        const key=item.key;
         const previous=key&&this.seen.get(key);
         const previewBudget=Math.floor((this.task.provider==='api'?4000:12000)/sources.length);
         const plan=planSource({item,query:userQuery,budget:perSource,previewBudget,ratio,previous,

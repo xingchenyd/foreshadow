@@ -80,6 +80,9 @@ function prepareTurn(items,format,provider,secret,query,predict=false) {
     const text=texts.get(id);
     if(!text||!Number.isInteger(offset)||offset<0||offset>=text.length||!Number.isInteger(length)||length<1||length>3000) throw new Error('Invalid material id or range.');
     if(find!==undefined&&(typeof find!=='string'||!find.trim()||find.length>Math.min(160,length)||!find.isWellFormed()))throw new Error('Invalid literal search.');
+    let end=Math.min(text.length,offset+length);
+    if(/[\uD800-\uDBFF]/.test(text[end-1]))end--;
+    if(find===undefined&&(end<=offset||/[\uDC00-\uDFFF]/.test(text[offset])))throw new Error('Choose a range on character boundaries.');
     if (++reads>60) throw new Error('Attachment read budget exhausted.');
     pages.observed?.(id);
     if(find!==undefined){
@@ -94,16 +97,12 @@ function prepareTurn(items,format,provider,secret,query,predict=false) {
       return JSON.stringify({id,match,offset:start,next:end===text.length?null:end,total:text.length,text:text.slice(start,end)});
     }
     const ready=prepared.get(id);
-    if(ready&&offset>=ready.start&&offset<ready.end){
-      const end=Math.min(text.length,offset+length);
-      if(end<=ready.end){
-        ready.hit();
-        const value=JSON.stringify({id,offset,next:end===text.length?null:end,total:text.length,text:ready.page.slice(offset-ready.start,end-ready.start)});
-        if(end===ready.end)pages.advance?.(id,end);
-        return value;
-      }
+    if(ready&&offset>=ready.start&&end<=ready.end){
+      ready.hit();
+      const value=JSON.stringify({id,offset,next:end===text.length?null:end,total:text.length,text:ready.page.slice(offset-ready.start,end-ready.start)});
+      if(end===ready.end)pages.advance?.(id,end);
+      return value;
     }
-    const end=Math.min(offset+length,text.length);
     pages.advance?.(id,end);
     return JSON.stringify({id,offset,next:end===text.length?null:end,total:text.length,text:text.slice(offset,end)});
   }

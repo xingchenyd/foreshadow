@@ -51,3 +51,50 @@ test('the preview keeps UTF-16 offsets and credits duplicate substrings only onc
      {offset,text:text.slice(offset,offset+size).replace(/[\uD800-\uDBFF]$/,'')});
  }
 });
+
+test('a group of medium references stays reusable within the original posting budget',async()=>{
+ const owner=new Map();
+ const {hasIndex}=require('../anticipation.cjs');
+ const refs=Array.from({length:5},(_,i)=>({name:'agenda-'+i+'.txt',text:source+' appendix '+i}));
+ async function step(materials){
+   const query='When was Cobalt ridge signed off?';
+   const inputs={query,...prepareTurn(materials,'','codex',null,query,true)};
+   const planner=new Planner({task:{provider:'codex',model:'gpt-6.3-astra',status:'completed',messages:[]},
+     inputs,history:[],seen:owner,signal:new AbortController().signal});
+   const answer=await planner.prepare(query+inputs.instructions);
+   planner.finish();
+   assert.equal(planner.trace.policy.mode,'ranked');
+   return {prompt:answer.prompt,hits:planner.trace.indexReuse||0};
+ }
+ const first=await step(refs);
+ assert.equal(first.hits,0);
+ assert.ok(refs.every(item=>hasIndex(owner,item)));
+ const second=await step(refs);
+ assert.equal(second.hits,5);
+ assert.equal(second.prompt,first.prompt);
+ const changed={...refs[0],text:source+' new observations'};
+ assert.equal((await step([changed,...refs.slice(1).reverse()])).hits,4);
+ assert.equal(hasIndex(owner,refs[0]),false);
+ assert.ok(hasIndex(owner,changed));
+ assert.equal((await step([changed])).hits,1);
+ assert.equal(hasIndex(owner,refs[1]),false);
+});
+
+test('pages advance without splitting a supplementary character or claiming a missed prefetch',()=>{
+ const text=('0'.repeat(2999)+'🌳').repeat(6);
+ const {pool}=prepareTurn([{name:'report.txt',text}],'','codex',null,'read',true);
+ const read=(offset,length)=>JSON.parse(pool.readMaterial({id:'M1',offset,length}));
+ assert.throws(()=>read(3000,10),/boundaries/);
+ assert.throws(()=>read(2999,1),/boundaries/);
+ let hits=0;
+ pool.prepared.set('M1',{start:0,end:2999,page:text.slice(0,2999),hit:()=>hits++});
+ let offset=0,body='';
+ while(offset!==null){
+   const page=read(offset,3000);
+   assert.equal(page.offset,body.length);
+   assert.ok(page.text.isWellFormed()&&page.text.length<=3000);
+   body+=page.text;offset=page.next;
+ }
+ assert.equal(hits,1);
+ assert.equal(body,text);
+});
