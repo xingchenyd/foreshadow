@@ -33,3 +33,5 @@ python "$ROOT/scripts/verified/searches.py" held
 node "$ROOT/scripts/verified/searches.cjs" --held "$BEFORE" ranks.json
 node "$ROOT/scripts/verified/searches.cjs" --check
 ```
+
+In the [236 evaluation trajectories](../../docs/search-ranks.json), 1,410 searches met the criteria. A recognized view followed 978. Of these, 933 targets appeared in the results, including 450 not previously viewed. Correct fresh suggestions rose from 187 of 259 to 263 of 332. That is 41.6% → 58.4% of the 450 opportunities, with 72.2% → 79.2% precision. The unfiltered comparison gave 496 of 787 → 628 of 965. These are recorded-path decisions before admission, with no timing claim.
