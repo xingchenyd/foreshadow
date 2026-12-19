@@ -399,6 +399,10 @@ class Workspace {
     const format = request.format || '';
     const tables=provider!=='codex'||!resume||draft||this.codex.tablesAvailable!==false;
     const inputs = prepareTurn(request.materials,format,provider,this.api?.apiKey,text,request.anticipate===true,tables);
+    if(mode==='read-only'&&request.pinSlots){
+      const proof=require('./followups.cjs').pinProof(request.materials,request.pinSlots);
+      if(proof)inputs.pinProof={proof,count:request.pinSlots.length};
+    }
     const prefs=this.memory?.context(cwd,this.history.tasks,request.useNotes===true)||{};
     if(prefs.content && this.api?.apiKey && prefs.content.includes(this.api.apiKey)) throw new Error('本轮偏好中包含已配置的密钥。');
     let prompt=text+inputs.instructions;
@@ -448,6 +452,7 @@ class Workspace {
     if (!inputs.preparation)this.clearDraft();
     this.draftWork=null;
     const job = {key:randomUUID(),task,cancelled:false,streamed:false,signal:new AbortController()};
+    if(inputs.pinProof)job.pin={...inputs.pinProof,anticipate:!!inputs.pool,ratio:inputs.cacheRatio};
     this.pending = job;
     // Record the user request before a long provider wait. On restart a
     // running record becomes interrupted, never an automatically replayed turn.

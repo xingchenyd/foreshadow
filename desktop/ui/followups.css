@@ -76,3 +76,5 @@
   #followUps:not([hidden]) { animation: lift-queue .17s ease-out; }
   @keyframes lift-queue { from { opacity: 0; transform: translateY(4px); } }
 }
+.follow-row .follow-pin { color: var(--blue); margin-inline-end: 6px; }
+.follow-row .follow-pin .icon { width: 14px; height: 14px; vertical-align: -.15em; }

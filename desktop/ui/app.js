@@ -73,10 +73,11 @@
     getInput:()=>({...tasks.collect().data,browserTicket:browserDesk.ticket(),anticipate:anticipation.enabled()}),openTask:id=>navigate(()=>bridge.openTask(id))});
   const harness=createHarness({$,el,icon,bridge,warn,errorText,focusPrompt});
   const anticipation=createAnticipation({$,el,icon,bridge,warn,getFiles:()=>tasks.collect().data.materials});
-  const followUps=createFollowUps({$,el,icon,prompt,bridge,invoke,focusPrompt,warn,extras:()=>{
-    const {data}=tasks.collect();
-    return tasks.loading() || !!(data.materials.length || data.format || browserDesk.ticket() || harness.useNotes());
-  }});
+  const followUps=createFollowUps({$,el,icon,prompt,bridge,invoke,focusPrompt,warn,
+    kept:()=>tasks.kept(),predict:()=>anticipation.enabled(),extras:()=>{
+      const {data}=tasks.collect();
+      return tasks.loading() || !!(data.materials.length!==tasks.kept().length || data.format || browserDesk.ticket() || harness.useNotes());
+    }});
   const quick = createQuickAccess({ $, el, icon, bridge, prompt, panels, examples, chooseProject,
     openProject, errorText, openTask: id => navigate(() => bridge.openTask(id)) });
   const trail = createReadTrail({ $, el, icon, openFile: panels.preview, reference: path => quick.reference(path) });

@@ -253,3 +253,105 @@ test('official Codex steer uses the exact current thread and expected turn, with
   s.active.cancel=true;
   await assert.rejects(s.steer('prompt'),/无法接收/);
 });
+
+const paper={name:'field-notes.txt',text:'Coloured moons are visible in autumn.'};
+const withPin={...ask,materials:[paper],pinSlots:[0],pinned:true};
+const pinned=(h,text='cite the source')=>action(h,'add',{text,pinned:true});
+const provide=(h,materials=[paper],extra={})=>action(h,'providePins',
+  {id:data(h).items[0]?.id,token:data(h).pinRequest,materials,...extra});
+
+test('a queue can reference only the text subset pinned on this read-only turn',async t=>{
+  const {h,turns,historyFile,vault}=await fixture(t);
+  const other={name:'one-turn.txt',text:'this detail must not follow'};
+  h.run({...ask,materials:[other,paper],pinSlots:[1]});
+  assert.equal(data(h).pinCount,1);
+  pinned(h);pinned(h,'check the source again');
+  const queued=data(h);
+  assert.equal(queued.items.length,2);
+  const json=vault.decryptString(fs.readFileSync(path.join(path.dirname(historyFile),'followups.bin')));
+  assert(!json.includes(paper.name)&&!json.includes(paper.text));
+  assert.deepEqual(Object.keys(JSON.parse(json)[0].items[0]).sort(),['id','pinned','text']);
+  assert(!JSON.stringify(queued).includes(paper.text));
+  await tick();turns[0].finish();await tick();
+  const token=data(h).pinRequest;
+  assert(token);assert.equal(turns.length,1);
+  assert.throws(()=>provide(h,[paper],{token:'expired'}),/变化/);
+  assert.throws(()=>action(h,'remove',{id:queued.items[0].id}),/变化/);
+  provide(h,[paper],{browserTicket:'discarded',commandApproval:true,format:'docx',anticipate:true});
+  await tick();
+  assert.equal(turns.length,2);
+  assert(turns[1].text.includes(paper.text));
+  assert(!turns[1].text.includes(other.text));
+  assert(!turns[1].text.includes('DOCX'));
+  assert.equal(h.active.pending.pin.anticipate,false);
+  assert.equal(data(h).items.length,1);
+  turns[1].finish();await tick();
+  assert.notEqual(token,data(h).pinRequest);
+  assert.throws(()=>provide(h,[paper],{token}),/变化/);
+  provide(h);await tick();
+  assert.equal(turns.length,3);
+  assert(turns[2].text.includes(paper.text));
+  assert.equal(data(h).items.length,0);
+  assert.throws(()=>provide(h),/变化/);
+  turns[2].finish();await tick();
+});
+
+test('a missing or replaced pin never becomes a plain automatic send',async t=>{
+  const {h,turns}=await fixture(t);
+  h.run(withPin);await tick();
+  pinned(h);
+  turns[0].finish();await tick();
+  provide(h,[{...paper,text:'a different article'}]);
+  assert.equal(turns.length,1);
+  assert.equal(data(h).reason,'missing');
+  const [{id,missing,text}]=data(h).items;
+  assert(missing);
+  assert.throws(()=>resume(h),/变化/);
+  assert.throws(()=>action(h,'edit',{id,text}),/变化/);
+  action(h,'edit',{id,text,asText:true});
+  assert.equal(turns.length,1);
+  assert(!data(h).items[0].pinned);
+  resume(h);await tick();
+  assert.equal(turns[1].text,text);
+  turns[1].finish();await tick();
+});
+
+test('unpin, task switch, pause and restoration invalidate delivery requests',async t=>{
+  const {h,turns,boot}=await fixture(t);
+  h.run(withPin);await tick();pinned(h);
+  const task=h.active.activeId;
+  turns[0].finish();await tick();
+  const token=data(h).pinRequest;
+  action(h,'pause');
+  assert.throws(()=>provide(h,[paper],{token}),/变化/);
+  resume(h);
+  assert(data(h).pinRequest);
+  h.newTask();h.openTask(task);
+  assert(!data(h).pinRequest);
+  assert(data(h).items[0].missing);
+  assert.throws(()=>resume(h),/变化/);
+  await h.close();
+  const again=await boot();
+  again.openTask(task);again.resumeTask();
+  assert(data(again).items[0].missing);
+  assert.throws(()=>resume(again),/变化/);
+  assert.equal(turns.length,1);
+});
+
+test('only previously attached text qualifies, never a write grant, steer, image or invented slot',async t=>{
+  const {h,turns}=await fixture(t);
+  const {pinProof}=require('../followups.cjs');
+  const all=[paper,{...paper,name:'more.txt'}];
+  assert.notEqual(pinProof(all,[0,1]),pinProof(all,[1]));
+  for(const slots of [[],[1,0],[0,0],['1'],[-1],[2]])assert.equal(pinProof(all,slots),undefined);
+  assert.equal(pinProof([{...paper,image:'image'}],[0]),undefined);
+  h.run({...ask,materials:[paper]});await tick();
+  assert.throws(()=>pinned(h),/变化/);
+  turns[0].finish();await tick();
+  await h.newTask();
+  h.run({...withPin,mode:'workspace-write'});await tick();
+  assert.equal(data(h).pinCount,0);
+  assert.throws(()=>pinned(h),/变化/);
+  assert.throws(()=>action(h,'steer',{text:'new',pinned:true}),/变化/);
+  await h.stop();
+});

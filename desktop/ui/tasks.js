@@ -143,9 +143,14 @@ function createTaskTools({$,el,icon,bridge,panels,warn,errorText,prompt,draftKey
     if(!document.querySelector('dialog[open]'))void add([...e.dataTransfer.files]);
   });
   $('outputFormat').onchange=()=>{current.format=$('outputFormat').value;current.build=false;controls();focusPrompt();};
+  function kept(){
+    return current.files.filter(f=>used.has(f)&&pins.has(f)&&!f.image);
+  }
   function collect(){
     const draft=current;
     const data={materials:[...current.files],pinned:current.files.length===1&&pins.has(current.files[0]),format:current.format,commandApproval:$('commandApproval').checked};
+    const slots=data.materials.flatMap((m,i)=>pins.has(m)&&!m.image?[i]:[]);
+    if(slots.length)data.pinSlots=slots;
     return {data,clear(taskId){
       const repeat=data.materials.filter(f=>pins.has(f)&&draft.files.includes(f));
       draft.files=draft.files.filter(f=>!data.materials.includes(f));draft.format='';draft.build=false;
@@ -260,5 +265,5 @@ function createTaskTools({$,el,icon,bridge,panels,warn,errorText,prompt,draftKey
     drafts.set(id,target);
     if(id===key)draw();
   }
-  return {enter,add,sync,unsent,collect,decorate,restoreFormat,loading:()=>!!current?.loading};
+  return {enter,add,sync,unsent,collect,kept,decorate,restoreFormat,loading:()=>!!current?.loading};
 }

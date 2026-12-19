@@ -98,8 +98,49 @@ async function run() {
   release[2]();
   await until(s=>!s.busy && s.followUps.items.length===0);
   assert.equal(calls.length,3);
+  // Hold a source, then stage a different unapproved file while a follow-up
+  // waits. Only the first source may be carried into the next model request.
+  const attach=async(name,text)=>{
+    await $('#attachmentPicker').setInputFiles({name,mimeType:'text/plain',buffer:Buffer.from(text)});
+    await page.waitForFunction(name=>[...document.querySelectorAll('.material-view')].some(b=>b.textContent.includes(name)),name);
+  };
+  await attach('record.txt','合同编号 CN-9284。');
+  await click('.retain-material');
+  await prompt.fill('核对合同。');await click('#send');
+  await until(s=>s.busy&&s.followUps.pinCount===1&&calls.length===4);
+  await page.waitForFunction(()=>document.getElementById('followHint').textContent.includes('With pinned files'));
+  await prompt.fill('请提取编号。');await prompt.press('Enter');
+  await until(s=>s.followUps.items[0]?.pinned);
+  assert(await $('.follow-pin').isVisible());
+  await attach('later.txt','unshared-draft');
+  await prompt.fill('not sent');
+  assert(await $('#queueMessage').isDisabled());
+  release[3]();
+  await until(s=>s.busy&&s.followUps.items.length===0&&calls.length===5);
+  assert(calls[4].includes('请提取编号')&&calls[4].includes('CN-9284'));
+  assert(!calls[4].includes('unshared-draft'));
+  assert.equal(await prompt.inputValue(),'not sent');
+  await click('#attachments .material-chip:last-child .remove-material');
+  await prompt.fill('核对编号。');await click('#queueMessage');
+  await until(s=>s.followUps.items.length===1);
+  await click('.retain-material');
+  await $('.retain-material').waitFor({state:'detached'});
+  release[4]();
+  await until(s=>!s.busy&&s.followUps.items[0]?.missing);
+  assert.equal(calls.length,5);
+  assert(await $('#followToggle').isHidden());
+  await click('[data-follow="edit"]');
+  assert.equal(await $('#followSave').textContent(),'Save as text');
+  await click('#followSave');
+  await until(s=>s.followUps.items.length===1&&!s.followUps.items[0].pinned);
+  assert.equal(calls.length,5);
+  await click('#followToggle');
+  await until(()=>calls.length===6);
+  assert.equal(calls[5],'核对编号。');
+  release[5]();
+  await until(s=>!s.busy&&!s.followUps.items.length);
   assert.deepEqual(errors,[]);
-  console.log('Follow-ups passed on local loopback: queue, edit, reorder, remove, pause, stop, resume, EN/ZH.');
+  console.log('Follow-ups passed on local loopback: queue, edit, reorder, remove, pause, stop, resume, pinned source, unpin, EN/ZH.');
 }
 run().catch(err=>{console.error(err);process.exitCode=1;}).finally(async()=>{
   server.closeAllConnections();server.close();
