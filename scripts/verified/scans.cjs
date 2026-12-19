@@ -118,7 +118,12 @@ async function main(){
   const data=path.resolve(__dirname,'../../docs/search-scans.json');
   if(process.argv[2]==='--check'){
     const {rows,totals}=read(data);
-    assert.deepEqual(summary(rows),totals);console.log(totals);return;
+    assert.deepEqual(summary(rows),totals);console.log(totals);
+    const follow=read(path.resolve(__dirname,'../../docs/search-scans-fast.json'));
+    assert.deepEqual(summary(follow.rows),follow.totals);
+    const metadata=items=>items.map(({passes,...identity})=>identity);
+    assert.deepEqual(metadata(follow.rows),metadata(rows));
+    console.log(follow.totals);return;
   }
   assert(process.argv[2],'Need prepared snapshots');
   const rows=await measure(fs.realpathSync.native(process.argv[2]),fs.existsSync(data)?read(data).rows:null);

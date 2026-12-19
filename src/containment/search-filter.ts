@@ -17,13 +17,26 @@ interface Signature {
   mask: Uint32Array;
 }
 
-function slots(text: string, emit: (slot: number) => void): void {
+function step(window: number, code: number): number {
+  return (window << 8) | ((code ^ (code >>> 8)) & 255);
+}
+
+function slot(window: number): number {
+  return Math.imul(window, 0x9e3779b1) >>> (32 - BITS);
+}
+
+// Keep the large file loop free of per-character closures. Queries only
+// need a short list of buckets while source documents set bits directly.
+function maskFor(text: string): Uint32Array {
+  const mask = new Uint32Array(1 << (BITS - 5));
   let window = 0;
   for (let i = 0; i < text.length; i++) {
-    const code = text.charCodeAt(i);
-    window = (window << 8) | ((code ^ (code >>> 8)) & 255);
-    if (i >= 3) emit(Math.imul(window, 0x9e3779b1) >>> (32 - BITS));
+    window = step(window, text.charCodeAt(i));
+    if (i < 3) continue;
+    const bit = slot(window);
+    mask[bit >>> 5] |= 1 << (bit & 31);
   }
+  return mask;
 }
 
 function stable(stat: BigIntStats, before: bigint): boolean {
@@ -42,7 +55,12 @@ export class SearchFilter {
     if (!queries.length || queries.some(q => q.isRegex || !/^[ -~\u4e00-\u9fff]{4,128}$/.test(q.pattern))) return;
     const checks = queries.map(q => {
       const required: number[] = [];
-      slots(q.pattern.toLowerCase(), b => required.push(b));
+      const text = q.pattern.toLowerCase();
+      let window = 0;
+      for (let i = 0; i < text.length; i++) {
+        window = step(window, text.charCodeAt(i));
+        if (i >= 3) required.push(slot(window));
+      }
       return required;
     });
     // Capture the time once, before the scan, to reject recently edited
@@ -71,8 +89,7 @@ export class SearchFilter {
           const stat = await pending;
           if (!stat || !stable(stat, before) || this.entries.size >= CAP || text.length < 4) return;
           const {dev, ino, size, mtimeNs, ctimeNs} = stat;
-          const mask = new Uint32Array(1 << (BITS - 5));
-          slots(text.toLowerCase(), i => { mask[i >>> 5] |= 1 << (i & 31); });
+          const mask = maskFor(text.toLowerCase());
           this.entries.set(path, {dev, ino, size, mtimeNs, ctimeNs, mask});
         };
       },

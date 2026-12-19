@@ -64,8 +64,16 @@ The multilingual traces above also let us test whether an ephemeral filter for a
 
 ### Result on the repeated-search workload
 
-With [74d238d](https://github.com/xingchenyd/foreshadow/commit/74d238d) on Windows and Node 22.17, all 2,676 search outputs had matching digests within each query. The six rotations gave 228 paired project sequences on 43,589 source files. The filter reduced cumulative matcher time from 142.772 s to 71.743 s (49.75%). First searches alone increased from 27.292 s to 35.319 s (29.41%). Median paired time fell on 29 of 38 projects, including 29 of the 32 with multiple searches. Filtering stayed within the thresholds, so adaptive sessions keep it. Single-search workloads can be slower. Neither literal rejection nor a matching digest is a prediction hit. The direct setting `--prefetch off` avoids the filter.
+With [74d238d](https://github.com/xingchenyd/foreshadow/commit/74d238d) on Windows and Node 22.17, all 228 pairs had matching sequence digests across 2,676 search outputs. The six rotations gave 228 paired project sequences on 43,589 source files. The filter reduced cumulative matcher time from 142.772 s to 71.743 s (49.75%). First searches alone increased from 27.292 s to 35.319 s (29.41%). Median paired time fell on 29 of 38 projects, including 29 of the 32 with multiple searches. Filtering stayed within the thresholds, so adaptive sessions keep it. Single-search workloads can be slower. Neither literal rejection nor a matching digest is a prediction hit. The direct setting `--prefetch off` avoids the filter.
 
 [Sums and per-project measurements](../../docs/search-scans.json) can be checked with `node scripts/verified/scans.cjs --check`. Dollar or quota savings cannot be inferred from local matcher time.
 
 在 38 个 SWE-bench Multilingual 项目的源码快照上，固定搜索范围，顺序回放 223 条公开轨迹中的字面查询。每个项目交换顺序运行六对，比较精确结果摘要。首查合计变慢 29.41%，全序列合计缩短 49.75%。仅查询一次时可能得不偿失。过滤掉不包含查询词的未变文件，既不记成预读命中，也不折算成任务加速或模型费用。
+
+### Reducing first-search work
+
+The initial 29.41% overhead was high. Run the same protocol and the same 38 projects again after replacing a per-character callback with direct bit writes. A 64 KiB buffer per reader did not consistently improve the development timings and is omitted. Compare each build with its own unfiltered control, since runs across builds were separate.
+
+The [second measurement](../../docs/search-scans-fast.json) had the same sequence digests. First searches took 27.657 s with the filter disabled and 33.071 s with it enabled (+19.58%). The complete sequences went from 144.622 s to 69.946 s (51.64% less). Median time fell in 30 of 32 multiple-search projects and in 30 of 38 overall. These repeat measurements do not add new independent projects.
+
+保留首查开销后，我们又在同一批项目上做了一轮对照。减少逐字符调用后，第二轮首查额外耗时 19.58%，整组查询累计耗时减少 51.64%。两轮分开运行，不从跨轮的绝对时间差推断提速。
