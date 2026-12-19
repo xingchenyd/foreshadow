@@ -317,7 +317,7 @@ class Workspace {
       messages:[], createdAt:Date.now(), updatedAt:Date.now(), status:'running', usage:null };
     this.history.tasks.unshift(task);
     if (this.history.tasks.length>MAX_TASKS) {
-      const last=this.history.tasks.findLastIndex(t=>t.status!=='running');
+      const last=this.history.tasks.findLastIndex(t=>t.status!=='running'&&!this.keepTask?.(t.id));
       if (last>=0) this.history.tasks.splice(last,1);
     }
     this.activeId = task.id;
@@ -485,6 +485,9 @@ class Workspace {
       const message = shortError(e,this.api?.apiKey);
       if (!job.cancelled && task.messages.at(-1)?.text !== message) task.messages.push({role:'error',text:message});
     } finally {
+      // A steer acknowledgement can arrive just after turn/completed. Keep
+      // the job bound until its instruction has been recorded or rejected.
+      if (job.steering) await job.steering.catch(()=>{});
       inputs.browsePage?.dispose?.();
       if (task.status === 'interrupted') task.messages.push({role:'notice',text:'任务已停止。'});
       // A failed or interrupted turn may still have changed the working tree.

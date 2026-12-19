@@ -4,6 +4,16 @@
 // User messages, paths, model replies and file contents never go through it.
 const language = (() => {
   const dictionary = {
+    "入口文件配对":"Entry module pair",
+    "本轮补充":"Steered this turn",
+    "Enter 排队 · Shift + Enter 换行 · Esc 停止":"Enter queue · Shift + Enter newline · Esc stop",
+    "写下追问，按 Enter 加入队列…":"Type a follow-up and press Enter to queue…",
+    "当前会话或追问已变化，请重新检查。":"The conversation or queued message changed. Check before sending.",
+    "追问限 1 至 12,000 字符。":"Follow-ups require 1–12,000 characters.",
+    "追问队列已满。":"The follow-up queue is full.",
+    "请先处理其他会话中未发出的追问。":"Review unsent follow-ups in your other conversations first.",
+    "请移除任务中的密钥或凭据。":"Remove credentials before sending.",
+    "Codex 未确认本轮指示，原文已保留。请先核对当前回复。":"Codex did not confirm this instruction. Your text was kept. Check the reply before retrying.",
     "缓存读取相对单价":"Cache read price relative to input",
     "自动判断费率":"Automatic pricing",
     "仅用于当前模型的材料选段估算，不改变服务商的缓存或计费。":"For this model’s passage selection only. Does not change provider caching or billing.",

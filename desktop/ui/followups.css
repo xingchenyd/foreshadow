@@ -1,0 +1,78 @@
+/* A compact, per-conversation list above the composer. The two actions
+   always remain separate from Stop, including on narrow inspector layouts. */
+#followUps {
+  margin: 0 2px 7px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  box-shadow: inset 0 1px var(--glint);
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--muted);
+}
+#followSend, #followHeader, .follow-row, #followEditor > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#followHeader, #followSend { padding: 5px 8px 5px 13px; }
+#followHeader { border-bottom: 1px solid var(--line); }
+#followCount, #followUps button { flex: none; white-space: nowrap; }
+#followCount { color: var(--blue); font-weight: 600; }
+#followHint, #followStatus { flex: 1 1 auto; min-width: 0; }
+#followHeader button, #followSend button {
+  min-height: 27px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--blue);
+  border-radius: 9px;
+}
+#followSend #queueMessage { background: var(--tint); }
+#followUps :is(#followHeader,#followSend) button:hover:enabled { background: var(--haze); }
+#followUps #queueMessage:is(:focus-visible,:hover):enabled { background: var(--primary-fill); color: white; }
+#followUps button:disabled { opacity: .48; }
+#followList {
+  max-height: clamp(62px,12vh,126px);
+  padding: 2px 7px;
+  margin: 0;
+  overflow: auto;
+  background: var(--well);
+  scrollbar-gutter: stable;
+  list-style: none;
+  font-size: 13px;
+}
+.follow-row { min-height: 30px; padding-inline: 6px 0; gap: 4px; border-radius: 8px; }
+.follow-row:is(:hover,:focus-within) { background: var(--raise); }
+.follow-index { width: 19px; color: var(--muted); font: 11px var(--mono); }
+#followList .follow-row .ellipsis { flex: 1; text-align: left; display: block; color: var(--tone); min-width: 0; }
+#followList .follow-row button:hover:enabled { color: var(--blue); }
+#followList .follow-row .icon-button { width: 24px; height: 24px; }
+#followList .follow-row .icon-button .icon { width: 15px; height: 15px; }
+#followList [data-follow="up"] .icon { transform: rotate(180deg); }
+#followEditor { width: min(500px,90vw); padding: 22px; }
+#followEditor h3 { margin: 0 0 15px; }
+#followEditor textarea {
+  padding: 10px;
+  width: 100%;
+  font: 14px/1.65 var(--ui);
+  color: var(--ink);
+  background: var(--well);
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  resize: vertical;
+  max-height: 50vh;
+}
+#followNote { color: var(--muted); font-size: 13px; }
+#followIssue { color: var(--amber); }
+#followEditor > div { justify-content: flex-end; }
+.steered-label { display: block; margin-bottom: 4px; font-size: 11px; opacity: .85; }
+@media (max-height: 730px) {
+  #followHeader, #followSend { padding-block: 2px; }
+  #followList { max-height: 56px; }
+  .follow-row { min-height: 26px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #followUps:not([hidden]) { animation: lift-queue .17s ease-out; }
+  @keyframes lift-queue { from { opacity: 0; transform: translateY(4px); } }
+}

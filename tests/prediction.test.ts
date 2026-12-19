@@ -318,7 +318,7 @@ it('adaptive recognizes nested, central and component Python test suites in a bo
     'tests/checker/tests.py': 'def test_check(): pass',
     'other.py': '# intervening read',
   });
-  const passive = session(t, root, { prefetch: 'adaptive' });
+  const passive = session(t, root, { prefetch: 'adaptive', taskType: 'explore' });
   await passive.read('src/engine/reader.py');
   assert.equal((await passive.finish()).attempted, 0);
   const listed = session(t, root, { prefetch: 'adaptive' });
@@ -476,4 +476,89 @@ it('adaptive keeps task feedback separate and never admits more than 8 MiB', asy
   assert.equal(summary.predictionHits, 64);
   assert.equal(summary.admittedBytes, 8 * 1024 * 1024);
   assert.equal(summary.adaptive?.unusedBytes, 0);
+});
+
+it('adaptive auto probes only the entry module companion and limits its size', async t => {
+  const root = await fixture(t, {
+    'pkg/_cost.py': 'def cost(): pass',
+    'pkg/tests/test_cost.py': '#'.repeat(80 * 1024),
+    'pkg/next.py': 'def next(): pass',
+    'pkg/tests/test_next.py': 'pass',
+    'pkg/large.py': 'def large(): pass',
+    'pkg/tests/test_large.py': '#'.repeat(80 * 1024 + 1),
+  });
+  const p = session(t, root, { prefetch: 'adaptive' });
+  await p.read('pkg/_cost.py');
+  await p.read('pkg/next.py');
+  const hit = await p.read('pkg/tests/test_cost.py');
+  assert.ok(hit.structuredContent.prediction?.reasons.includes('entry-pair'));
+  assert.equal((await p.finish()).attempted, 1);
+  const costly = session(t, root, { prefetch: 'adaptive' });
+  await costly.read('pkg/large.py');
+  assert.equal((await costly.finish()).adaptive!.cost, 1);
+  assert.equal(costly.stats.at(-1)!.attempted, 0);
+});
+
+it('adaptive declines tied passive Python imports, but still follows a named call', async t => {
+  const root = await fixture(t, {
+    'one.py': '1', 'two.py': '2',
+    'entry.py': 'from .one import a\nfrom .two import b',
+    'run.py': 'from .one import a\nfrom .two import b\nb()',
+  });
+  const p = session(t, root, { prefetch: 'adaptive' });
+  await p.read('entry.py');
+  assert.equal(p.stats.length, 0);
+  await p.read('run.py');
+  assert.ok((await p.read('two.py')).structuredContent.prediction?.reasons.includes('call'));
+  assert.equal((await p.finish()).adaptive!.ambiguous, 1);
+});
+
+it('preserves TypeScript import priority even when an entry companion exists', async t => {
+  const root = await fixture(t, {
+    'src/service.ts': 'import {format} from "./format.js";\nimport {bill} from "./bill.js";',
+    'src/format.ts': 'const format = 1;',
+    'src/bill.ts': 'const bill = 2;',
+    'tests/service.test.ts': 'test()',
+  });
+  const p = session(t, root, { prefetch: 'adaptive' });
+  await p.read('src/service.ts');
+  assert.equal(p.rankings[0][0].path, 'src/format.ts');
+  assert.equal(p.rankings[0][1].score, 62);
+  assert.deepEqual((await p.read('src/format.ts')).structuredContent.prediction?.reasons, ['import']);
+});
+
+it('ordinary expanded windows preserve text, detect changes and never predict unseen lines', async t => {
+  const root = await fixture(t, {
+    'large.ts': 'x\r\n' + '// '.padEnd(68 * 1024, '.') + '\nimport "./hidden.ts";\r\nλ\n',
+    'hidden.ts': 'secret',
+  });
+  const p = session(t, root, { prefetch: 'adaptive' });
+  const one = await p.read('large.ts', { endLine: 1 });
+  assert.equal(JSON.parse(one.content[0].text).content, 'x\r\n');
+  const four = await p.read('large.ts', { startLine: 4, endLine: 4 });
+  assert.equal(JSON.parse(four.content[0].text).content, 'λ\n');
+  assert.equal(four.structuredContent.source, 'swan_completed_hit');
+  assert.equal(four.structuredContent.prediction, undefined);
+  assert(!p.rankings.flat().some(r => r.path === 'hidden.ts'));
+  await fs.writeFile(path.join(root, 'large.ts'), 'changed');
+  const changed = await p.read('large.ts');
+  assert.equal(JSON.parse(changed.content[0].text).content, 'changed');
+  const counts = await p.finish();
+  assert.equal(counts.completedHits, 1);
+  assert.equal(counts.attempted, 0);
+  assert.equal(counts.predictionHits, 0);
+});
+
+it('direct window retention is bounded by count, line and byte limits even without prefetch', async t => {
+  const files: Record<string, string> = { 'bytes.ts': 'z\n' + 'y'.repeat(512 * 1024), 'lines.ts': 'q\n'.repeat(16385) };
+  for (let i = 0; i < 9; i++) files['f' + i + '.ts'] = 'x\n'.repeat(16384);
+  const root = await fixture(t, files);
+  const p = session(t, root, { prefetch: 'off' });
+  for (const name of Object.keys(files)) await p.read(name, { endLine: 1 });
+  const row = { startLine: 3, endLine: 3 };
+  for (const file of ['bytes.ts','lines.ts','f0.ts']) {
+    assert.equal((await p.read(file, row)).structuredContent.source, 'direct_execution');
+  }
+  assert.equal((await p.read('f8.ts', row)).structuredContent.source, 'swan_completed_hit');
+  assert.equal((await p.finish()).attempted, 0);
 });

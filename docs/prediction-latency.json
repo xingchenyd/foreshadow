@@ -1,0 +1,3299 @@
+{
+  "baseline": "479112d008487f8981d22432ec4500bbcc943aa8",
+  "node": "v22.17.0",
+  "platform": "win32",
+  "arch": "x64",
+  "intervalMs": 5,
+  "orders": [
+    "BCA",
+    "CAB",
+    "ABC",
+    "ACB",
+    "BAC",
+    "CBA"
+  ],
+  "modes": {
+    "B": "baseline",
+    "C": "cacheOnly",
+    "A": "adaptive"
+  },
+  "cases": 20,
+  "readsPerPass": 211,
+  "totals": {
+    "baseline": {
+      "ms": [
+        260.321,
+        247.39,
+        234.243,
+        248.406,
+        252.603,
+        229.061
+      ],
+      "medianMs": 247.898
+    },
+    "cacheOnly": {
+      "ms": [
+        232.269,
+        233.444,
+        223.526,
+        228.626,
+        223.22,
+        211.586
+      ],
+      "medianMs": 226.076
+    },
+    "adaptive": {
+      "ms": [
+        238.9,
+        227.37,
+        224.34,
+        233.411,
+        228.098,
+        210.54
+      ],
+      "medianMs": 227.734
+    }
+  },
+  "trials": [
+    {
+      "id": "astropy__astropy-7336",
+      "pass": 0,
+      "mode": "baseline",
+      "us": 6167,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-7336",
+      "pass": 0,
+      "mode": "cacheOnly",
+      "us": 6920,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-7336",
+      "pass": 0,
+      "mode": "adaptive",
+      "us": 6428,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-13398",
+      "pass": 0,
+      "mode": "cacheOnly",
+      "us": 21296,
+      "direct": 10,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-13398",
+      "pass": 0,
+      "mode": "adaptive",
+      "us": 19101,
+      "direct": 9,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-13398",
+      "pass": 0,
+      "mode": "baseline",
+      "us": 16312,
+      "direct": 9,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-7530",
+      "pass": 0,
+      "mode": "adaptive",
+      "us": 5668,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-7530",
+      "pass": 0,
+      "mode": "baseline",
+      "us": 7131,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-7530",
+      "pass": 0,
+      "mode": "cacheOnly",
+      "us": 5988,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-16502",
+      "pass": 0,
+      "mode": "adaptive",
+      "us": 14196,
+      "direct": 7,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-16502",
+      "pass": 0,
+      "mode": "cacheOnly",
+      "us": 12334,
+      "direct": 7,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-16502",
+      "pass": 0,
+      "mode": "baseline",
+      "us": 14173,
+      "direct": 7,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-25775",
+      "pass": 0,
+      "mode": "baseline",
+      "us": 19466,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-25775",
+      "pass": 0,
+      "mode": "adaptive",
+      "us": 15522,
+      "direct": 3,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-25775",
+      "pass": 0,
+      "mode": "cacheOnly",
+      "us": 16841,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-23299",
+      "pass": 0,
+      "mode": "cacheOnly",
+      "us": 17925,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-23299",
+      "pass": 0,
+      "mode": "baseline",
+      "us": 24591,
+      "direct": 10,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-23299",
+      "pass": 0,
+      "mode": "adaptive",
+      "us": 18392,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-2931",
+      "pass": 0,
+      "mode": "baseline",
+      "us": 13063,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-2931",
+      "pass": 0,
+      "mode": "cacheOnly",
+      "us": 12824,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-2931",
+      "pass": 0,
+      "mode": "adaptive",
+      "us": 13687,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-1921",
+      "pass": 0,
+      "mode": "cacheOnly",
+      "us": 11615,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-1921",
+      "pass": 0,
+      "mode": "adaptive",
+      "us": 12967,
+      "direct": 3,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-1921",
+      "pass": 0,
+      "mode": "baseline",
+      "us": 10981,
+      "direct": 3,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-7229",
+      "pass": 0,
+      "mode": "adaptive",
+      "us": 25309,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-7229",
+      "pass": 0,
+      "mode": "baseline",
+      "us": 24797,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-7229",
+      "pass": 0,
+      "mode": "cacheOnly",
+      "us": 25286,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-4629",
+      "pass": 0,
+      "mode": "adaptive",
+      "us": 7187,
+      "direct": 1,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-4629",
+      "pass": 0,
+      "mode": "cacheOnly",
+      "us": 9038,
+      "direct": 1,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-4629",
+      "pass": 0,
+      "mode": "baseline",
+      "us": 8626,
+      "direct": 1,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "pass": 0,
+      "mode": "baseline",
+      "us": 2738,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "pass": 0,
+      "mode": "adaptive",
+      "us": 1981,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "pass": 0,
+      "mode": "cacheOnly",
+      "us": 2152,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-4604",
+      "pass": 0,
+      "mode": "cacheOnly",
+      "us": 13180,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-4604",
+      "pass": 0,
+      "mode": "baseline",
+      "us": 25632,
+      "direct": 11,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-4604",
+      "pass": 0,
+      "mode": "adaptive",
+      "us": 15782,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "pass": 0,
+      "mode": "baseline",
+      "us": 25141,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "pass": 0,
+      "mode": "cacheOnly",
+      "us": 20491,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "pass": 0,
+      "mode": "adaptive",
+      "us": 26110,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-7982",
+      "pass": 0,
+      "mode": "cacheOnly",
+      "us": 7979,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-7982",
+      "pass": 0,
+      "mode": "adaptive",
+      "us": 5952,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-7982",
+      "pass": 0,
+      "mode": "baseline",
+      "us": 6453,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13142",
+      "pass": 0,
+      "mode": "adaptive",
+      "us": 6333,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13142",
+      "pass": 0,
+      "mode": "baseline",
+      "us": 6308,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13142",
+      "pass": 0,
+      "mode": "cacheOnly",
+      "us": 6931,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-25232",
+      "pass": 0,
+      "mode": "adaptive",
+      "us": 11136,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-25232",
+      "pass": 0,
+      "mode": "cacheOnly",
+      "us": 10561,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-25232",
+      "pass": 0,
+      "mode": "baseline",
+      "us": 10912,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9367",
+      "pass": 0,
+      "mode": "baseline",
+      "us": 4869,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9367",
+      "pass": 0,
+      "mode": "adaptive",
+      "us": 4498,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9367",
+      "pass": 0,
+      "mode": "cacheOnly",
+      "us": 4367,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9698",
+      "pass": 0,
+      "mode": "cacheOnly",
+      "us": 5256,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9698",
+      "pass": 0,
+      "mode": "baseline",
+      "us": 4804,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9698",
+      "pass": 0,
+      "mode": "adaptive",
+      "us": 4365,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-17630",
+      "pass": 0,
+      "mode": "baseline",
+      "us": 10552,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-17630",
+      "pass": 0,
+      "mode": "cacheOnly",
+      "us": 10616,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-17630",
+      "pass": 0,
+      "mode": "adaptive",
+      "us": 12434,
+      "direct": 1,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-18763",
+      "pass": 0,
+      "mode": "cacheOnly",
+      "us": 10669,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-18763",
+      "pass": 0,
+      "mode": "adaptive",
+      "us": 11852,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-18763",
+      "pass": 0,
+      "mode": "baseline",
+      "us": 17605,
+      "direct": 10,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-7336",
+      "pass": 1,
+      "mode": "cacheOnly",
+      "us": 4570,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-7336",
+      "pass": 1,
+      "mode": "adaptive",
+      "us": 5176,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-7336",
+      "pass": 1,
+      "mode": "baseline",
+      "us": 3766,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-13398",
+      "pass": 1,
+      "mode": "adaptive",
+      "us": 15273,
+      "direct": 9,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-13398",
+      "pass": 1,
+      "mode": "baseline",
+      "us": 17104,
+      "direct": 9,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-13398",
+      "pass": 1,
+      "mode": "cacheOnly",
+      "us": 17842,
+      "direct": 10,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-7530",
+      "pass": 1,
+      "mode": "adaptive",
+      "us": 5205,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-7530",
+      "pass": 1,
+      "mode": "cacheOnly",
+      "us": 5466,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-7530",
+      "pass": 1,
+      "mode": "baseline",
+      "us": 5488,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-16502",
+      "pass": 1,
+      "mode": "baseline",
+      "us": 13765,
+      "direct": 7,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-16502",
+      "pass": 1,
+      "mode": "adaptive",
+      "us": 14614,
+      "direct": 7,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-16502",
+      "pass": 1,
+      "mode": "cacheOnly",
+      "us": 14763,
+      "direct": 7,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-25775",
+      "pass": 1,
+      "mode": "cacheOnly",
+      "us": 17820,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-25775",
+      "pass": 1,
+      "mode": "baseline",
+      "us": 19197,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-25775",
+      "pass": 1,
+      "mode": "adaptive",
+      "us": 17196,
+      "direct": 3,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-23299",
+      "pass": 1,
+      "mode": "baseline",
+      "us": 26398,
+      "direct": 10,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-23299",
+      "pass": 1,
+      "mode": "cacheOnly",
+      "us": 17233,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-23299",
+      "pass": 1,
+      "mode": "adaptive",
+      "us": 18388,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-2931",
+      "pass": 1,
+      "mode": "cacheOnly",
+      "us": 13034,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-2931",
+      "pass": 1,
+      "mode": "adaptive",
+      "us": 13804,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-2931",
+      "pass": 1,
+      "mode": "baseline",
+      "us": 15940,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-1921",
+      "pass": 1,
+      "mode": "adaptive",
+      "us": 11297,
+      "direct": 3,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-1921",
+      "pass": 1,
+      "mode": "baseline",
+      "us": 9872,
+      "direct": 3,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-1921",
+      "pass": 1,
+      "mode": "cacheOnly",
+      "us": 11663,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-7229",
+      "pass": 1,
+      "mode": "adaptive",
+      "us": 27414,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-7229",
+      "pass": 1,
+      "mode": "cacheOnly",
+      "us": 28364,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-7229",
+      "pass": 1,
+      "mode": "baseline",
+      "us": 23590,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-4629",
+      "pass": 1,
+      "mode": "baseline",
+      "us": 7455,
+      "direct": 1,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-4629",
+      "pass": 1,
+      "mode": "adaptive",
+      "us": 6578,
+      "direct": 1,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-4629",
+      "pass": 1,
+      "mode": "cacheOnly",
+      "us": 6554,
+      "direct": 1,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "pass": 1,
+      "mode": "cacheOnly",
+      "us": 3352,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "pass": 1,
+      "mode": "baseline",
+      "us": 2376,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "pass": 1,
+      "mode": "adaptive",
+      "us": 2317,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-4604",
+      "pass": 1,
+      "mode": "baseline",
+      "us": 20607,
+      "direct": 11,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-4604",
+      "pass": 1,
+      "mode": "cacheOnly",
+      "us": 14954,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-4604",
+      "pass": 1,
+      "mode": "adaptive",
+      "us": 13410,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "pass": 1,
+      "mode": "cacheOnly",
+      "us": 22071,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "pass": 1,
+      "mode": "adaptive",
+      "us": 24128,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "pass": 1,
+      "mode": "baseline",
+      "us": 25257,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-7982",
+      "pass": 1,
+      "mode": "adaptive",
+      "us": 6629,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-7982",
+      "pass": 1,
+      "mode": "baseline",
+      "us": 6620,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-7982",
+      "pass": 1,
+      "mode": "cacheOnly",
+      "us": 6989,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13142",
+      "pass": 1,
+      "mode": "adaptive",
+      "us": 6512,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13142",
+      "pass": 1,
+      "mode": "cacheOnly",
+      "us": 6645,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13142",
+      "pass": 1,
+      "mode": "baseline",
+      "us": 6316,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-25232",
+      "pass": 1,
+      "mode": "baseline",
+      "us": 9899,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-25232",
+      "pass": 1,
+      "mode": "adaptive",
+      "us": 10141,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-25232",
+      "pass": 1,
+      "mode": "cacheOnly",
+      "us": 11894,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9367",
+      "pass": 1,
+      "mode": "cacheOnly",
+      "us": 3478,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9367",
+      "pass": 1,
+      "mode": "baseline",
+      "us": 3733,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9367",
+      "pass": 1,
+      "mode": "adaptive",
+      "us": 3430,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9698",
+      "pass": 1,
+      "mode": "baseline",
+      "us": 4705,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9698",
+      "pass": 1,
+      "mode": "cacheOnly",
+      "us": 4840,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9698",
+      "pass": 1,
+      "mode": "adaptive",
+      "us": 3806,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-17630",
+      "pass": 1,
+      "mode": "cacheOnly",
+      "us": 10815,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-17630",
+      "pass": 1,
+      "mode": "adaptive",
+      "us": 10279,
+      "direct": 1,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-17630",
+      "pass": 1,
+      "mode": "baseline",
+      "us": 10582,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-18763",
+      "pass": 1,
+      "mode": "adaptive",
+      "us": 11773,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-18763",
+      "pass": 1,
+      "mode": "baseline",
+      "us": 14720,
+      "direct": 10,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-18763",
+      "pass": 1,
+      "mode": "cacheOnly",
+      "us": 11097,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-7336",
+      "pass": 2,
+      "mode": "adaptive",
+      "us": 4502,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-7336",
+      "pass": 2,
+      "mode": "baseline",
+      "us": 4233,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-7336",
+      "pass": 2,
+      "mode": "cacheOnly",
+      "us": 4455,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-13398",
+      "pass": 2,
+      "mode": "adaptive",
+      "us": 14716,
+      "direct": 9,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-13398",
+      "pass": 2,
+      "mode": "cacheOnly",
+      "us": 15622,
+      "direct": 10,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-13398",
+      "pass": 2,
+      "mode": "baseline",
+      "us": 14234,
+      "direct": 9,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-7530",
+      "pass": 2,
+      "mode": "baseline",
+      "us": 4229,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-7530",
+      "pass": 2,
+      "mode": "adaptive",
+      "us": 6477,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-7530",
+      "pass": 2,
+      "mode": "cacheOnly",
+      "us": 5855,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-16502",
+      "pass": 2,
+      "mode": "cacheOnly",
+      "us": 13071,
+      "direct": 7,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-16502",
+      "pass": 2,
+      "mode": "baseline",
+      "us": 14018,
+      "direct": 7,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-16502",
+      "pass": 2,
+      "mode": "adaptive",
+      "us": 13712,
+      "direct": 7,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-25775",
+      "pass": 2,
+      "mode": "baseline",
+      "us": 16529,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-25775",
+      "pass": 2,
+      "mode": "cacheOnly",
+      "us": 16649,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-25775",
+      "pass": 2,
+      "mode": "adaptive",
+      "us": 15782,
+      "direct": 3,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-23299",
+      "pass": 2,
+      "mode": "cacheOnly",
+      "us": 20766,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-23299",
+      "pass": 2,
+      "mode": "adaptive",
+      "us": 18559,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-23299",
+      "pass": 2,
+      "mode": "baseline",
+      "us": 25116,
+      "direct": 10,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-2931",
+      "pass": 2,
+      "mode": "adaptive",
+      "us": 14896,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-2931",
+      "pass": 2,
+      "mode": "baseline",
+      "us": 12291,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-2931",
+      "pass": 2,
+      "mode": "cacheOnly",
+      "us": 16613,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-1921",
+      "pass": 2,
+      "mode": "adaptive",
+      "us": 11418,
+      "direct": 3,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-1921",
+      "pass": 2,
+      "mode": "cacheOnly",
+      "us": 12012,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-1921",
+      "pass": 2,
+      "mode": "baseline",
+      "us": 11832,
+      "direct": 3,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-7229",
+      "pass": 2,
+      "mode": "baseline",
+      "us": 23608,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-7229",
+      "pass": 2,
+      "mode": "adaptive",
+      "us": 25757,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-7229",
+      "pass": 2,
+      "mode": "cacheOnly",
+      "us": 23177,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-4629",
+      "pass": 2,
+      "mode": "cacheOnly",
+      "us": 5970,
+      "direct": 1,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-4629",
+      "pass": 2,
+      "mode": "baseline",
+      "us": 6132,
+      "direct": 1,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-4629",
+      "pass": 2,
+      "mode": "adaptive",
+      "us": 5991,
+      "direct": 1,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "pass": 2,
+      "mode": "baseline",
+      "us": 2552,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "pass": 2,
+      "mode": "cacheOnly",
+      "us": 2342,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "pass": 2,
+      "mode": "adaptive",
+      "us": 2246,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-4604",
+      "pass": 2,
+      "mode": "cacheOnly",
+      "us": 12289,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-4604",
+      "pass": 2,
+      "mode": "adaptive",
+      "us": 13063,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-4604",
+      "pass": 2,
+      "mode": "baseline",
+      "us": 22470,
+      "direct": 11,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "pass": 2,
+      "mode": "adaptive",
+      "us": 22301,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "pass": 2,
+      "mode": "baseline",
+      "us": 21022,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "pass": 2,
+      "mode": "cacheOnly",
+      "us": 23163,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-7982",
+      "pass": 2,
+      "mode": "adaptive",
+      "us": 5561,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-7982",
+      "pass": 2,
+      "mode": "cacheOnly",
+      "us": 5851,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-7982",
+      "pass": 2,
+      "mode": "baseline",
+      "us": 5775,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13142",
+      "pass": 2,
+      "mode": "baseline",
+      "us": 6150,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13142",
+      "pass": 2,
+      "mode": "adaptive",
+      "us": 6493,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13142",
+      "pass": 2,
+      "mode": "cacheOnly",
+      "us": 6216,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-25232",
+      "pass": 2,
+      "mode": "cacheOnly",
+      "us": 9481,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-25232",
+      "pass": 2,
+      "mode": "baseline",
+      "us": 9444,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-25232",
+      "pass": 2,
+      "mode": "adaptive",
+      "us": 12185,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9367",
+      "pass": 2,
+      "mode": "baseline",
+      "us": 4864,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9367",
+      "pass": 2,
+      "mode": "cacheOnly",
+      "us": 3314,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9367",
+      "pass": 2,
+      "mode": "adaptive",
+      "us": 2970,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9698",
+      "pass": 2,
+      "mode": "cacheOnly",
+      "us": 3728,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9698",
+      "pass": 2,
+      "mode": "adaptive",
+      "us": 4424,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9698",
+      "pass": 2,
+      "mode": "baseline",
+      "us": 4360,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-17630",
+      "pass": 2,
+      "mode": "adaptive",
+      "us": 10502,
+      "direct": 1,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-17630",
+      "pass": 2,
+      "mode": "baseline",
+      "us": 11162,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-17630",
+      "pass": 2,
+      "mode": "cacheOnly",
+      "us": 10963,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-18763",
+      "pass": 2,
+      "mode": "adaptive",
+      "us": 12785,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-18763",
+      "pass": 2,
+      "mode": "cacheOnly",
+      "us": 11989,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-18763",
+      "pass": 2,
+      "mode": "baseline",
+      "us": 14222,
+      "direct": 10,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-7336",
+      "pass": 3,
+      "mode": "adaptive",
+      "us": 4215,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-7336",
+      "pass": 3,
+      "mode": "cacheOnly",
+      "us": 3437,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-7336",
+      "pass": 3,
+      "mode": "baseline",
+      "us": 4140,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-13398",
+      "pass": 3,
+      "mode": "baseline",
+      "us": 14133,
+      "direct": 9,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-13398",
+      "pass": 3,
+      "mode": "adaptive",
+      "us": 16021,
+      "direct": 9,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-13398",
+      "pass": 3,
+      "mode": "cacheOnly",
+      "us": 16797,
+      "direct": 10,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-7530",
+      "pass": 3,
+      "mode": "cacheOnly",
+      "us": 6156,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-7530",
+      "pass": 3,
+      "mode": "baseline",
+      "us": 5239,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-7530",
+      "pass": 3,
+      "mode": "adaptive",
+      "us": 6100,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-16502",
+      "pass": 3,
+      "mode": "baseline",
+      "us": 13054,
+      "direct": 7,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-16502",
+      "pass": 3,
+      "mode": "cacheOnly",
+      "us": 12106,
+      "direct": 7,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-16502",
+      "pass": 3,
+      "mode": "adaptive",
+      "us": 11829,
+      "direct": 7,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-25775",
+      "pass": 3,
+      "mode": "cacheOnly",
+      "us": 17090,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-25775",
+      "pass": 3,
+      "mode": "adaptive",
+      "us": 18118,
+      "direct": 3,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-25775",
+      "pass": 3,
+      "mode": "baseline",
+      "us": 17281,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-23299",
+      "pass": 3,
+      "mode": "adaptive",
+      "us": 18333,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-23299",
+      "pass": 3,
+      "mode": "baseline",
+      "us": 23185,
+      "direct": 10,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-23299",
+      "pass": 3,
+      "mode": "cacheOnly",
+      "us": 17947,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-2931",
+      "pass": 3,
+      "mode": "adaptive",
+      "us": 14875,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-2931",
+      "pass": 3,
+      "mode": "cacheOnly",
+      "us": 14378,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-2931",
+      "pass": 3,
+      "mode": "baseline",
+      "us": 14276,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-1921",
+      "pass": 3,
+      "mode": "baseline",
+      "us": 11200,
+      "direct": 3,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-1921",
+      "pass": 3,
+      "mode": "adaptive",
+      "us": 10934,
+      "direct": 3,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-1921",
+      "pass": 3,
+      "mode": "cacheOnly",
+      "us": 10311,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-7229",
+      "pass": 3,
+      "mode": "cacheOnly",
+      "us": 24333,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-7229",
+      "pass": 3,
+      "mode": "baseline",
+      "us": 27744,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-7229",
+      "pass": 3,
+      "mode": "adaptive",
+      "us": 24756,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-4629",
+      "pass": 3,
+      "mode": "baseline",
+      "us": 6297,
+      "direct": 1,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-4629",
+      "pass": 3,
+      "mode": "cacheOnly",
+      "us": 6327,
+      "direct": 1,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-4629",
+      "pass": 3,
+      "mode": "adaptive",
+      "us": 7057,
+      "direct": 1,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "pass": 3,
+      "mode": "cacheOnly",
+      "us": 3600,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "pass": 3,
+      "mode": "adaptive",
+      "us": 3291,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "pass": 3,
+      "mode": "baseline",
+      "us": 2646,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-4604",
+      "pass": 3,
+      "mode": "adaptive",
+      "us": 17954,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-4604",
+      "pass": 3,
+      "mode": "baseline",
+      "us": 22963,
+      "direct": 11,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-4604",
+      "pass": 3,
+      "mode": "cacheOnly",
+      "us": 14943,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "pass": 3,
+      "mode": "adaptive",
+      "us": 23410,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "pass": 3,
+      "mode": "cacheOnly",
+      "us": 26717,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "pass": 3,
+      "mode": "baseline",
+      "us": 27845,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-7982",
+      "pass": 3,
+      "mode": "baseline",
+      "us": 6953,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-7982",
+      "pass": 3,
+      "mode": "adaptive",
+      "us": 6173,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-7982",
+      "pass": 3,
+      "mode": "cacheOnly",
+      "us": 7580,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13142",
+      "pass": 3,
+      "mode": "cacheOnly",
+      "us": 6462,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13142",
+      "pass": 3,
+      "mode": "baseline",
+      "us": 6456,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13142",
+      "pass": 3,
+      "mode": "adaptive",
+      "us": 5858,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-25232",
+      "pass": 3,
+      "mode": "baseline",
+      "us": 10682,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-25232",
+      "pass": 3,
+      "mode": "cacheOnly",
+      "us": 9133,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-25232",
+      "pass": 3,
+      "mode": "adaptive",
+      "us": 11665,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9367",
+      "pass": 3,
+      "mode": "cacheOnly",
+      "us": 5172,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9367",
+      "pass": 3,
+      "mode": "adaptive",
+      "us": 5202,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9367",
+      "pass": 3,
+      "mode": "baseline",
+      "us": 4858,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9698",
+      "pass": 3,
+      "mode": "adaptive",
+      "us": 4066,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9698",
+      "pass": 3,
+      "mode": "baseline",
+      "us": 4787,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9698",
+      "pass": 3,
+      "mode": "cacheOnly",
+      "us": 3861,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-17630",
+      "pass": 3,
+      "mode": "adaptive",
+      "us": 11180,
+      "direct": 1,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-17630",
+      "pass": 3,
+      "mode": "cacheOnly",
+      "us": 10464,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-17630",
+      "pass": 3,
+      "mode": "baseline",
+      "us": 10682,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-18763",
+      "pass": 3,
+      "mode": "baseline",
+      "us": 13985,
+      "direct": 10,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-18763",
+      "pass": 3,
+      "mode": "adaptive",
+      "us": 12374,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-18763",
+      "pass": 3,
+      "mode": "cacheOnly",
+      "us": 11812,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-7336",
+      "pass": 4,
+      "mode": "baseline",
+      "us": 4221,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-7336",
+      "pass": 4,
+      "mode": "adaptive",
+      "us": 3698,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-7336",
+      "pass": 4,
+      "mode": "cacheOnly",
+      "us": 3482,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-13398",
+      "pass": 4,
+      "mode": "cacheOnly",
+      "us": 15866,
+      "direct": 10,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-13398",
+      "pass": 4,
+      "mode": "baseline",
+      "us": 20341,
+      "direct": 9,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-13398",
+      "pass": 4,
+      "mode": "adaptive",
+      "us": 16584,
+      "direct": 9,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-7530",
+      "pass": 4,
+      "mode": "baseline",
+      "us": 4679,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-7530",
+      "pass": 4,
+      "mode": "cacheOnly",
+      "us": 5445,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-7530",
+      "pass": 4,
+      "mode": "adaptive",
+      "us": 4799,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-16502",
+      "pass": 4,
+      "mode": "cacheOnly",
+      "us": 11729,
+      "direct": 7,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-16502",
+      "pass": 4,
+      "mode": "adaptive",
+      "us": 13212,
+      "direct": 7,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-16502",
+      "pass": 4,
+      "mode": "baseline",
+      "us": 13713,
+      "direct": 7,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-25775",
+      "pass": 4,
+      "mode": "adaptive",
+      "us": 19270,
+      "direct": 3,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-25775",
+      "pass": 4,
+      "mode": "baseline",
+      "us": 18875,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-25775",
+      "pass": 4,
+      "mode": "cacheOnly",
+      "us": 18939,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-23299",
+      "pass": 4,
+      "mode": "adaptive",
+      "us": 21490,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-23299",
+      "pass": 4,
+      "mode": "cacheOnly",
+      "us": 19857,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-23299",
+      "pass": 4,
+      "mode": "baseline",
+      "us": 23721,
+      "direct": 10,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-2931",
+      "pass": 4,
+      "mode": "baseline",
+      "us": 14343,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-2931",
+      "pass": 4,
+      "mode": "adaptive",
+      "us": 14959,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-2931",
+      "pass": 4,
+      "mode": "cacheOnly",
+      "us": 13576,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-1921",
+      "pass": 4,
+      "mode": "cacheOnly",
+      "us": 13644,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-1921",
+      "pass": 4,
+      "mode": "baseline",
+      "us": 13445,
+      "direct": 3,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-1921",
+      "pass": 4,
+      "mode": "adaptive",
+      "us": 13228,
+      "direct": 3,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-7229",
+      "pass": 4,
+      "mode": "baseline",
+      "us": 31286,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-7229",
+      "pass": 4,
+      "mode": "cacheOnly",
+      "us": 25657,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-7229",
+      "pass": 4,
+      "mode": "adaptive",
+      "us": 24463,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-4629",
+      "pass": 4,
+      "mode": "cacheOnly",
+      "us": 5660,
+      "direct": 1,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-4629",
+      "pass": 4,
+      "mode": "adaptive",
+      "us": 6068,
+      "direct": 1,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-4629",
+      "pass": 4,
+      "mode": "baseline",
+      "us": 7193,
+      "direct": 1,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "pass": 4,
+      "mode": "adaptive",
+      "us": 2052,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "pass": 4,
+      "mode": "baseline",
+      "us": 2354,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "pass": 4,
+      "mode": "cacheOnly",
+      "us": 2862,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-4604",
+      "pass": 4,
+      "mode": "adaptive",
+      "us": 14884,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-4604",
+      "pass": 4,
+      "mode": "cacheOnly",
+      "us": 13999,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-4604",
+      "pass": 4,
+      "mode": "baseline",
+      "us": 17934,
+      "direct": 11,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "pass": 4,
+      "mode": "baseline",
+      "us": 18712,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "pass": 4,
+      "mode": "adaptive",
+      "us": 20606,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "pass": 4,
+      "mode": "cacheOnly",
+      "us": 23155,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-7982",
+      "pass": 4,
+      "mode": "cacheOnly",
+      "us": 8065,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-7982",
+      "pass": 4,
+      "mode": "baseline",
+      "us": 9534,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-7982",
+      "pass": 4,
+      "mode": "adaptive",
+      "us": 9366,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13142",
+      "pass": 4,
+      "mode": "baseline",
+      "us": 8542,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13142",
+      "pass": 4,
+      "mode": "cacheOnly",
+      "us": 5788,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13142",
+      "pass": 4,
+      "mode": "adaptive",
+      "us": 5412,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-25232",
+      "pass": 4,
+      "mode": "cacheOnly",
+      "us": 7283,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-25232",
+      "pass": 4,
+      "mode": "adaptive",
+      "us": 9752,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-25232",
+      "pass": 4,
+      "mode": "baseline",
+      "us": 10629,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9367",
+      "pass": 4,
+      "mode": "adaptive",
+      "us": 4293,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9367",
+      "pass": 4,
+      "mode": "baseline",
+      "us": 4721,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9367",
+      "pass": 4,
+      "mode": "cacheOnly",
+      "us": 3187,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9698",
+      "pass": 4,
+      "mode": "adaptive",
+      "us": 4282,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9698",
+      "pass": 4,
+      "mode": "cacheOnly",
+      "us": 3645,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9698",
+      "pass": 4,
+      "mode": "baseline",
+      "us": 3595,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-17630",
+      "pass": 4,
+      "mode": "baseline",
+      "us": 9324,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-17630",
+      "pass": 4,
+      "mode": "adaptive",
+      "us": 8942,
+      "direct": 1,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-17630",
+      "pass": 4,
+      "mode": "cacheOnly",
+      "us": 9946,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-18763",
+      "pass": 4,
+      "mode": "cacheOnly",
+      "us": 11435,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-18763",
+      "pass": 4,
+      "mode": "baseline",
+      "us": 15441,
+      "direct": 10,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-18763",
+      "pass": 4,
+      "mode": "adaptive",
+      "us": 10738,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-7336",
+      "pass": 5,
+      "mode": "cacheOnly",
+      "us": 4058,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-7336",
+      "pass": 5,
+      "mode": "baseline",
+      "us": 4213,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-7336",
+      "pass": 5,
+      "mode": "adaptive",
+      "us": 4303,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-13398",
+      "pass": 5,
+      "mode": "baseline",
+      "us": 14988,
+      "direct": 9,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-13398",
+      "pass": 5,
+      "mode": "cacheOnly",
+      "us": 14865,
+      "direct": 10,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "astropy__astropy-13398",
+      "pass": 5,
+      "mode": "adaptive",
+      "us": 13341,
+      "direct": 9,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-7530",
+      "pass": 5,
+      "mode": "cacheOnly",
+      "us": 4899,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-7530",
+      "pass": 5,
+      "mode": "adaptive",
+      "us": 5451,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-7530",
+      "pass": 5,
+      "mode": "baseline",
+      "us": 6219,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-16502",
+      "pass": 5,
+      "mode": "adaptive",
+      "us": 14415,
+      "direct": 7,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-16502",
+      "pass": 5,
+      "mode": "baseline",
+      "us": 11467,
+      "direct": 7,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "django__django-16502",
+      "pass": 5,
+      "mode": "cacheOnly",
+      "us": 12046,
+      "direct": 7,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-25775",
+      "pass": 5,
+      "mode": "adaptive",
+      "us": 15188,
+      "direct": 3,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-25775",
+      "pass": 5,
+      "mode": "cacheOnly",
+      "us": 16930,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-25775",
+      "pass": 5,
+      "mode": "baseline",
+      "us": 19905,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-23299",
+      "pass": 5,
+      "mode": "baseline",
+      "us": 22162,
+      "direct": 10,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-23299",
+      "pass": 5,
+      "mode": "adaptive",
+      "us": 17589,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "matplotlib__matplotlib-23299",
+      "pass": 5,
+      "mode": "cacheOnly",
+      "us": 17304,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-2931",
+      "pass": 5,
+      "mode": "cacheOnly",
+      "us": 16073,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-2931",
+      "pass": 5,
+      "mode": "baseline",
+      "us": 13494,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-2931",
+      "pass": 5,
+      "mode": "adaptive",
+      "us": 13278,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-1921",
+      "pass": 5,
+      "mode": "baseline",
+      "us": 10871,
+      "direct": 3,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-1921",
+      "pass": 5,
+      "mode": "cacheOnly",
+      "us": 10653,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "psf__requests-1921",
+      "pass": 5,
+      "mode": "adaptive",
+      "us": 9152,
+      "direct": 3,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-7229",
+      "pass": 5,
+      "mode": "cacheOnly",
+      "us": 25479,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-7229",
+      "pass": 5,
+      "mode": "adaptive",
+      "us": 22923,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-7229",
+      "pass": 5,
+      "mode": "baseline",
+      "us": 21193,
+      "direct": 5,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-4629",
+      "pass": 5,
+      "mode": "adaptive",
+      "us": 5977,
+      "direct": 1,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-4629",
+      "pass": 5,
+      "mode": "baseline",
+      "us": 6594,
+      "direct": 1,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pydata__xarray-4629",
+      "pass": 5,
+      "mode": "cacheOnly",
+      "us": 6253,
+      "direct": 1,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "pass": 5,
+      "mode": "adaptive",
+      "us": 2377,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "pass": 5,
+      "mode": "cacheOnly",
+      "us": 1987,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "pass": 5,
+      "mode": "baseline",
+      "us": 1898,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-4604",
+      "pass": 5,
+      "mode": "baseline",
+      "us": 17292,
+      "direct": 11,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-4604",
+      "pass": 5,
+      "mode": "adaptive",
+      "us": 11941,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pylint-dev__pylint-4604",
+      "pass": 5,
+      "mode": "cacheOnly",
+      "us": 10901,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "pass": 5,
+      "mode": "cacheOnly",
+      "us": 19756,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "pass": 5,
+      "mode": "baseline",
+      "us": 23989,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "pass": 5,
+      "mode": "adaptive",
+      "us": 22208,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-7982",
+      "pass": 5,
+      "mode": "baseline",
+      "us": 5578,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-7982",
+      "pass": 5,
+      "mode": "cacheOnly",
+      "us": 6176,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "pytest-dev__pytest-7982",
+      "pass": 5,
+      "mode": "adaptive",
+      "us": 5714,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13142",
+      "pass": 5,
+      "mode": "cacheOnly",
+      "us": 6161,
+      "direct": 3,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13142",
+      "pass": 5,
+      "mode": "adaptive",
+      "us": 7047,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13142",
+      "pass": 5,
+      "mode": "baseline",
+      "us": 6836,
+      "direct": 2,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-25232",
+      "pass": 5,
+      "mode": "adaptive",
+      "us": 10385,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-25232",
+      "pass": 5,
+      "mode": "baseline",
+      "us": 8433,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "scikit-learn__scikit-learn-25232",
+      "pass": 5,
+      "mode": "cacheOnly",
+      "us": 8903,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9367",
+      "pass": 5,
+      "mode": "adaptive",
+      "us": 3678,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9367",
+      "pass": 5,
+      "mode": "cacheOnly",
+      "us": 3845,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9367",
+      "pass": 5,
+      "mode": "baseline",
+      "us": 3911,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9698",
+      "pass": 5,
+      "mode": "baseline",
+      "us": 4169,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9698",
+      "pass": 5,
+      "mode": "adaptive",
+      "us": 4359,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sphinx-doc__sphinx-9698",
+      "pass": 5,
+      "mode": "cacheOnly",
+      "us": 4002,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-17630",
+      "pass": 5,
+      "mode": "cacheOnly",
+      "us": 10766,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-17630",
+      "pass": 5,
+      "mode": "baseline",
+      "us": 11388,
+      "direct": 2,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-17630",
+      "pass": 5,
+      "mode": "adaptive",
+      "us": 10465,
+      "direct": 1,
+      "hits": 1,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-18763",
+      "pass": 5,
+      "mode": "baseline",
+      "us": 14461,
+      "direct": 10,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-18763",
+      "pass": 5,
+      "mode": "cacheOnly",
+      "us": 10529,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    },
+    {
+      "id": "sympy__sympy-18763",
+      "pass": 5,
+      "mode": "adaptive",
+      "us": 10749,
+      "direct": 4,
+      "hits": 0,
+      "inFlight": 0
+    }
+  ]
+}

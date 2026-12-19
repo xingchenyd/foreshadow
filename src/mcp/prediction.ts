@@ -7,7 +7,7 @@ export const taskTypes = ['auto', 'debug', 'test', 'explore', 'edit'] as const;
 export type TaskType = typeof taskTypes[number];
 type Task = Exclude<TaskType, 'auto'>;
 type Reason = 'import' | 'call' | 'test-pair' | 'graph-peer' | 'grep' | 'definition'
-  | 'git-cochange' | 'listed' | 'caller' | 'test-file' | 'habit';
+  | 'git-cochange' | 'entry-pair' | 'listed' | 'caller' | 'test-file' | 'habit';
 
 export interface PredictionInfo {
   taskType: Task;
@@ -188,9 +188,11 @@ export class SmartPredictor {
   private history?: Promise<CoChanges | undefined>;
   private inferred?: Task;
   private testing = 0;
+  private firstSource = true;
   public historyState?: 'ready' | 'unavailable';
 
-  constructor(private readonly root: string, private readonly task: TaskType, private readonly git: boolean) {}
+  constructor(private readonly root: string, private readonly task: TaskType, private readonly git: boolean,
+    private readonly adaptive = false) {}
 
   public list(result: ListDirResult): void {
     for (const entry of result.entries.slice(0, 256)) {
@@ -231,8 +233,16 @@ export class SmartPredictor {
     }
     const pairs = counterparts(file);
     pairs.forEach((peer, i) => ranking.add(peer, weights.pair - i, 'test-pair'));
-    // Do not take slots from imports for a guessed test name without some
-    // indication of test intent: task type, a recent test read or a listing.
+    // The entry module is a stronger indication of task scope than every
+    // dependency seen afterwards. Give only its exact companion tests a
+    // one-shot priority. Corroborated calls can still outrank these probes.
+    if (file.endsWith('.py') && this.firstSource && !test && this.adaptive && this.task === 'auto' &&
+        task === 'explore' && !path.basename(file).startsWith('__')) {
+      this.firstSource = false;
+      const exact = packageTests(file.replace(/\/_([a-zA-Z]\w*\.py)$/, '/$1'));
+      exact.forEach((peer, i) => ranking.add(peer, 84 - i, 'test-pair', 'entry-pair'));
+    }
+    // Further modules require test intent or a corroborating directory listing.
     this.testing = test ? 4 : Math.max(0, this.testing - 1);
     if (!test && (task === 'test' || (this.task === 'auto' && task === 'explore'))) {
       packageTests(file).forEach((peer, i) => {
@@ -342,15 +352,20 @@ export class AdaptiveAdmission {
     // provide weaker evidence than a named call or a matching test.
     const plain = reasons.includes('import') && !reasons.includes('call');
     const rivals = plain ? alternatives.filter(item => item.score >= score && item.reasons.includes('import')).length : 1;
+    // A tie among unrelated passive imports carries no ordering evidence.
+    // Permit a short list only when an independent edge corroborates it.
+    if (plain && alternatives[hint.rank - 1]?.path.endsWith('.py')
+        && rivals > (reasons.includes('graph-peer') ? 3 : 1)) return 'ambiguous';
     const confidence = score + (plain && rivals === 1 ? 4 : 0);
     if (confidence < floor || reasons.every(r => r === 'graph-peer' || r === 'listed')) return 'weak';
     // Charge for each doubling of plausible competitors. Linear growth would
     // suppress virtually all imports in ordinary entry modules.
     const margin = confidence - floor - 4 * Math.floor(Math.log2(Math.max(1, rivals)));
     if (margin < 0) return 'ambiguous';
-    // Exploration has less evidence about the user's goal. Limit unlisted
-    // targets to a quarter of the absolute per-file cap, even for calls.
-    if (task === 'explore' && bytes > 32 * 1024 && !reasons.includes('listed')) return 'cost';
+    // Unlisted exploration is capped at 32 KiB, except for the entry
+    // module's exact test pair. Allow one such probe up to 80 KiB.
+    const entryPair = reasons.includes('entry-pair');
+    if (task === 'explore' && bytes > (entryPair ? 80 : 32) * 1024 && !reasons.includes('listed')) return 'cost';
     if (task !== 'test' && reasons.length === 1 && reasons[0] === 'test-pair' && bytes > 24 * 1024) return 'cost';
     const sizeCost = bytes > 96 * 1024 ? 34 : bytes > 48 * 1024 ? 18 :
       bytes > 24 * 1024 ? 10 : bytes > 12 * 1024 ? 5 : 0;

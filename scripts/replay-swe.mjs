@@ -3,19 +3,23 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { createDirectMcp } from '../dist/index.js';
 
 const records = JSON.parse(fs.readFileSync(new URL('./swe-views.json', import.meta.url), 'utf8'));
-const roots = process.argv.slice(2).map(root => fs.realpathSync(root));
+const args = process.argv.slice(2);
+const previous = args[0] === '--previous-dist'
+  ? (await import(pathToFileURL(path.resolve(args.splice(0, 2)[1], 'index.js')))).createDirectMcp : undefined;
+const roots = args.map(root => fs.realpathSync(root));
 assert(roots.length, 'Usage: node scripts/replay-swe.mjs <snapshot directory> [...]');
 delete process.env.FORESHADOW_HABITS;
 
-async function replay(root, sample, prefetch, taskType = 'auto') {
+async function replay(root, sample, prefetch, taskType = 'auto', create = createDirectMcp) {
   const digest = createHash('sha256');
   const warmed = new Map();
   const distances = [];
   let shortlist, stats, index = 0;
-  const peer = createDirectMcp({
+  const peer = create({
     workspaceRoot: root, prefetch, gitHistory: false, taskType,
     onPrediction: rows => { shortlist = rows; },
     onStats: event => {
@@ -84,14 +88,19 @@ for (const row of records.cases) {
   const archive = JSON.parse(fs.readFileSync(path.join(folder, id + '.json'), 'utf8'));
   assert.equal(archive.sha256, row.archiveSHA256);
   assert.equal(archive.url, 'https://codeload.github.com/' + row.repo + '/tar.gz/' + row.commit);
-  const modes = { baseline: row.baseline };
+  const modes = { baseline: { ...row.baseline } };
+  if (previous) {
+    const old = await replay(root, row, 'adaptive', 'auto', previous);
+    assert.deepEqual(old, row.baseline, 'Baseline differs for ' + id);
+  }
   for (const strategy of ['off', 'smart', 'adaptive']) modes[strategy] = await replay(root, row, strategy);
   modes.test = await replay(root, row, 'adaptive', 'test');
   const same = reads.slice(1).filter((r, i) => reads[i][1] === r[1]).length;
   const changes = Math.max(0, reads.length - 1) - same;
-  const group = splits[split] ??= { cases: 0, reads: 0, same: 0, changes: 0, modes: {} };
+  const group = splits[split] ??= { cases: 0, reads: 0, uniqueFiles: 0, same: 0, changes: 0, modes: {} };
   group.cases++;
   group.reads += reads.length;
+  group.uniqueFiles += new Set(reads.map(r => r[1])).size;
   group.same += same;
   group.changes += changes;
   for (const [mode, result] of Object.entries(modes)) {

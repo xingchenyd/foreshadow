@@ -226,10 +226,28 @@ class CodexSession {
         if (this.active !== active) return;
         if (turn.status && turn.status !== 'inProgress') this._complete(turn);
         else if (active.cancel) void this.stop();
+        else this.emit({type:'steer-ready'});
       }).catch(error => {
         if (this.active === active) this._finish(error);
       });
     });
+  }
+
+  get canSteer() {
+    return Boolean(this.active?.id && !this.active.cancel && !this.closed && this.threadId && !this.noSteering);
+  }
+
+  async steer(text) {
+    if (!this.canSteer || typeof text!=='string' || !text.trim() || text.length>12000) {
+      throw new Error('Codex 当前无法接收补充指示。');
+    }
+    // The official app-server checks the turn precondition atomically.
+    // Never retry an ambiguous acknowledgement against a newer turn.
+    const expectedTurnId = this.active.id;
+    const reply = await this._rpc('turn/steer', {
+      threadId: this.threadId, expectedTurnId, input: [{type:'text', text, text_elements:[]}]
+    }, Math.min(this.requestTimeout, 10000));
+    if (reply?.turnId!==expectedTurnId) throw new Error('Codex 未确认本轮指示。');
   }
 
   async stop() {
@@ -261,7 +279,7 @@ class CodexSession {
         this.pending.delete(id);
         const message = 'Codex 请求超时 (' + method + ')。';
         reject(new Error(message));
-        if (method !== 'model/list' && method !== 'thread/unsubscribe') this._fatal(message);
+        if (method !== 'model/list' && method !== 'thread/unsubscribe' && method !== 'turn/steer') this._fatal(message);
       }, timeout);
       this.pending.set(id, { method, timer, resolve, reject });
       try { this._write({ id, method, params }); }
@@ -308,6 +326,7 @@ class CodexSession {
       if (!waiter) return;
       this.pending.delete(frame.id);
       clearTimeout(waiter.timer);
+      if (waiter.method==='turn/steer' && frame.error?.code===-32601) this.noSteering=true;
       if (frame.error) waiter.reject(new Error(publicError(waiter.method, frame.error)));
       else waiter.resolve(frame.result);
     }

@@ -3,7 +3,7 @@
 function createExtensions({ $, bridge, el, icon, invoke, panels, review, ranked, showSettingsError, settingsForTask, setStrategy }) {
   const tasks = () => ({ auto: t('自动判断'), explore: t('了解项目'), debug: t('排查问题'), edit: t('修改代码'), test: t('编写测试') });
   const reasons = () => ({
-    habit:t('工作习惯'), import: t('相对导入'), call: t('函数调用'), 'test-pair': t('关联测试'), 'graph-peer': t('相邻依赖'), grep: t('搜索结果'),
+    habit:t('工作习惯'), import: t('相对导入'), call: t('函数调用'), 'test-pair': t('关联测试'), 'entry-pair': t('入口文件配对'), 'graph-peer': t('相邻依赖'), grep: t('搜索结果'),
     definition: t('符号定义'), 'git-cochange': t('Git 共同改动'), listed: t('目录项'), caller: t('调用方'), 'test-file': t('测试文件')
   });
   const protocols = () => ({

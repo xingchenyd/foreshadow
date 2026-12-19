@@ -102,6 +102,7 @@ class DirectRuntime extends ForeshadowRuntime {
   constructor(private readonly settings: DirectMcpOptions) {
     super({ workspaceRoot: settings.workspaceRoot, prefetch: 'off', indexOnStart: false });
     this.lattice.disableCompletedScanCache();
+    this.lattice.enableExpandedReadWindows();
     if (settings.prefetch !== undefined && !['balanced', 'off', 'smart', 'adaptive'].includes(settings.prefetch)) {
       throw new Error('direct requires balanced, smart, adaptive or off prefetch');
     }
@@ -110,7 +111,7 @@ class DirectRuntime extends ForeshadowRuntime {
     }
     if (settings.prefetch === 'adaptive') this.adaptive = new AdaptiveAdmission();
     if (settings.prefetch === 'smart' || this.adaptive) {
-      this.smart = new SmartPredictor(this.pathGuard.rootReal, settings.taskType ?? 'auto', settings.gitHistory === true);
+      this.smart = new SmartPredictor(this.pathGuard.rootReal, settings.taskType ?? 'auto', settings.gitHistory === true, !!this.adaptive);
     }
   }
 
@@ -186,6 +187,12 @@ class DirectRuntime extends ForeshadowRuntime {
     for (const hint of paths) {
       const candidate = typeof hint === 'string' ? hint : hint.path;
       const prediction = typeof hint === 'string' ? undefined : publicPrediction(hint);
+      // No ranking can gain more than four points at admission. Avoid
+      // resolving paths whose score cannot reach the lowest threshold.
+      if (this.adaptive && prediction && prediction.score < 44) {
+        this.adaptive.stats.weak++;
+        break;
+      }
       if (this.stopping || !SOURCE.test(candidate) || candidate.split('/').some(part => SKIP_DIR.test(part))) continue;
       try {
         const { canonicalRel, absPath } = this.pathGuard.resolve(candidate);

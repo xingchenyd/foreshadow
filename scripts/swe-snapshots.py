@@ -51,9 +51,16 @@ def fetch(row, output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="New folder outside the checkout")
+    subset = parser.add_mutually_exclusive_group()
+    subset.add_argument("--case", help="Fetch a single Verified instance_id")
+    subset.add_argument("--held-out", action="store_true", help="Fetch only the 20 held-out snapshots")
     args = parser.parse_args()
     directory = args.directory.resolve()
-    directory.mkdir(parents=True, exist_ok=False)
     manifest = json.loads(Path(__file__).with_name("swe-views.json").read_text(encoding="utf8"))
+    rows = [r for r in manifest["cases"] if (not args.held_out or r["split"] == "heldOut")
+            and (args.case is None or r["id"] == args.case)]
+    if not rows:
+        parser.error("No such Verified instance in swe-views.json")
+    directory.mkdir(parents=True, exist_ok=False)
     with ThreadPoolExecutor(3) as pool:
-        list(pool.map(lambda case: fetch(case, directory), manifest["cases"]))
+        list(pool.map(lambda case: fetch(case, directory), rows))

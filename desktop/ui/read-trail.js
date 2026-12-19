@@ -59,7 +59,7 @@ function createReadTrail({ $, el, icon, openFile, reference }) {
 
   function reasonText(p) {
     const labels = {
-      habit:'工作习惯', import: '相对导入', call: '函数调用', 'test-pair': '关联测试', 'graph-peer': '相邻依赖',
+      habit:'工作习惯', import: '相对导入', call: '函数调用', 'test-pair': '关联测试', 'entry-pair': '入口文件配对', 'graph-peer': '相邻依赖',
       grep: '搜索结果', definition: '符号定义', 'git-cochange': 'Git 共同改动', listed: '目录项',
       caller: '调用方', 'test-file': '测试文件'
     };

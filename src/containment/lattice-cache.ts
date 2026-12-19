@@ -23,6 +23,7 @@ import {
   projectGrepSearch,
   projectListDir,
   projectReadFile,
+  smallReadWindow,
   subsumesGrep,
   subsumesListDir,
   subsumesRead,
@@ -30,6 +31,7 @@ import {
 } from './projections.js';
 
 interface CachedReadEntry {
+  expanded?: boolean;
   generation: number;
   op: NormalizedReadOp;
   material: WideReadMaterial;
@@ -88,6 +90,7 @@ export class SwanContainmentLattice {
 
   private workspaceGeneration = 1;
   private retainScans = true;
+  private expandWindows = false;
   private nextTaskId = 1;
 
   private readCache: CachedReadEntry[] = [];
@@ -118,6 +121,11 @@ export class SwanContainmentLattice {
     this.retainScans = false;
     this.listCache = [];
     this.grepCache = [];
+  }
+
+  /** Direct MCP only. Reuse existing line partitions without speculative I/O. */
+  public enableExpandedReadWindows(): void {
+    this.expandWindows = true;
   }
 
   public getGeneration(): number {
@@ -333,7 +341,8 @@ export class SwanContainmentLattice {
       if (this.hooks.onUnderlyingExecution) {
         await this.hooks.onUnderlyingExecution('read_file', normOp.canonicalPath);
       }
-      const mat = await executeReadMaterial(normOp, prefetchLimit, !isSpeculativePrefetch);
+      const retain = isSpeculativePrefetch ? false : this.expandWindows ? 'expanded' : true;
+      const mat = await executeReadMaterial(normOp, prefetchLimit, retain);
       taskRecord.executionDurationMs = performance.now() - execStart;
       return mat;
     })();
@@ -344,7 +353,23 @@ export class SwanContainmentLattice {
     try {
       const material = await execPromise;
       if (!taskRecord.invalidated) {
+        const expanded = this.expandWindows && !isSpeculativePrefetch &&
+          !smallReadWindow(material.size, material.totalLines) &&
+          (material.startLine < normOp.startLine || material.endLine > normOp.endLine);
+        // Bound incremental retention to eight expanded entries, at most
+        // 4 MiB of input data and 131,072 segments across all eight. Remove
+        // only these ordinary entries, leaving speculative credit untouched.
+        if (expanded) {
+          let retained = 0;
+          for (let i = this.readCache.length - 1; i >= 0; i--) {
+            if (this.readCache[i].expanded && ++retained === 8) {
+              this.readCache.splice(i, 1);
+              break;
+            }
+          }
+        }
         this.readCache.push({
+          expanded,
           generation: this.workspaceGeneration,
           // Only the completed entry can cover additional lines. Prediction and
           // the reply still see exactly the caller's requested window.

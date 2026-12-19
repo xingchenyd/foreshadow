@@ -28,16 +28,44 @@ function terms(s) {
   }
   return keys;
 }
-function ranked(context,input,options,limit) {
+// A single bounded, session-scoped posting index. Keep only token offsets,
+// lengths and numeric fingerprints. Always compare the actual word at lookup,
+// including on collisions. Never use fingerprints for content identity.
+function bucket(key) {
+  let h=2166136261;
+  for(let i=0;i<key.length;i++)h=Math.imul(h^key.charCodeAt(i),16777619);
+  return h>>>0;
+}
+function buildIndex(context){
+  const offsets=[],lengths=[],next=[],heads=new Uint32Array(65536);
+  for(const [pos,word] of tokens(context)){
+    const slot=bucket(stem(word))&65535;
+    next.push(heads[slot]);heads[slot]=offsets.length+1;
+    offsets.push(pos);lengths.push(word.length);
+  }
+  return {offsets:Uint32Array.from(offsets),lengths:Uint32Array.from(lengths),next:Uint32Array.from(next),heads};
+}
+function ranked(context,input,options,limit,index) {
   const stride=66;
   const question = terms(input), choices = options.map(terms);
   const keys = new Set([question,...choices].flatMap(g=>[...g.keys()]));
-  const offsets = [], hits = [], freq = new Map();
-  // Use overlapping spans to handle both single-line prose and short dialogue.
-  for (const [pos,word] of tokens(context)) {
-    const key=stem(word), i=offsets.length;
-    offsets.push(pos);
-    if (keys.has(key)) hits.push([i,key]);
+  const offsets = index?.offsets||[], hits = [], freq = new Map();
+  if(index){
+    // Visit each requested bucket once. Common terms can have many matches.
+    for(const slot of new Set([...keys].map(key=>bucket(key)&65535))){
+      for(let p=index.heads[slot];p;p=index.next[p-1]){
+        const i=p-1,pos=offsets[i];
+        const key=stem(context.slice(pos,pos+index.lengths[i]));
+        if(keys.has(key))hits.push([i,key]);
+      }
+    }
+    hits.sort((a,b)=>a[0]-b[0]);
+  }else{
+    for (const [pos,word] of tokens(context)) {
+      const key=stem(word), i=offsets.length;
+      offsets.push(pos);
+      if (keys.has(key)) hits.push([i,key]);
+    }
   }
   const bins = [];
   for (let start=0, left=0; start<offsets.length; start+=stride) {
@@ -130,7 +158,7 @@ function slice(text,a,b){
 }
 // Pure function shared with the DSH integration. Never truncate a full-coverage
 // request into an apparently complete answer. Callers must arrange a read path.
-function selectEvidence({text,query='',name='',budget=4800}){
+function selectEvidence({text,query='',name='',budget=4800},index){
   if(typeof text!=='string'||typeof query!=='string'||typeof name!=='string')throw TypeError('Expected text');
   const limit=Number.isFinite(budget)?Math.max(0,Math.min(48000,Math.floor(budget))):0;
   const result=(spans,reason,full=false)=>({spans,reason,full,text:spans.map(x=>x.text).join('\n\n')});
@@ -143,7 +171,7 @@ function selectEvidence({text,query='',name='',budget=4800}){
   const prompt=query.slice(-4096);
   const options=prompt.split(/\n\s*[A-H][.)、]\s*/);
   const question=options.shift().split(/(?:Question|问题)\s*[：:]/i).at(-1);
-  const regions=ranked(text,question,options.slice(0,8),limit);
+  const regions=ranked(text,question,options.slice(0,8),limit,index);
   if(!regions.length)return result([slice(text,0,limit)],'opening');
   return result(regions.map(([l,r])=>slice(text,l,r)),'relevant');
 }
@@ -178,4 +206,4 @@ function credits(usage){
   if(![input,cached,output].every(n=>Number.isSafeInteger(n)&&n>=0)||input<cached)return null;
   return ((input-cached)*200+cached*10+output*1000)/1e6;
 }
-module.exports={selectEvidence,policyFor,needsCoverage,credits};
+module.exports={buildIndex,selectEvidence,policyFor,needsCoverage,credits};

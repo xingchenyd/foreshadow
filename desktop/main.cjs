@@ -116,7 +116,8 @@ function wire() {
     deleteTask: id => workspace.deleteTask(id),
     resolveChange: input => workspace.resolveChange(input),
     run: input => { workspace.run(input); return workspace.getState().activeId; },
-    stop: () => workspace.stop(),
+    stop: input => workspace.stop(input),
+    followUp: input => workspace.followUp(input),
     demo: () => workspace.demo(),
     reconnect: () => workspace.reconnect(),
     connectGoogle: () => workspace.connectGoogle(),
@@ -170,12 +171,13 @@ function showMain(){
 
 function confirmQuit(){
   if(workspace.resolving)return false;
-  if(!workspace.reviewPending&&!workspace.pending&&!workspace.terminal?.state?.running)return true;
+  const lost = !workspace.followUps.persistent && workspace.followUps.queues.size>0;
+  if(!workspace.reviewPending&&!workspace.pending&&!workspace.terminal?.state?.running&&!lost)return true;
   if(mac)showMain();
   return dialog.showMessageBoxSync(windowRef,{
     type:'question',title:'关闭 Foreshadow Agent',
     message:'退出会停止所有运行中的任务',
-    detail:'已写入的文件与已保存的检查点会保留，未保存的审查快照会清空。',
+    detail:(lost?'未发送的追问仅保存在内存，退出将丢失。':'')+'已写入的文件与已保存的检查点会保留，未保存的审查快照会清空。',
     buttons:['返回','保留文件并退出'], defaultId:0, cancelId:0
   })===1;
 }

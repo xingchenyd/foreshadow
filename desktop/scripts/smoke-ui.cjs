@@ -171,7 +171,7 @@ async function smoke() {
   assert.match(JSON.stringify(calls[1].messages.at(-1)), /subtotal/);
   assert.match(JSON.stringify(calls[2].messages.at(-1)), /price = 42/);
   await prompt.fill('接着解释');
-  await press('Enter');
+  await press('Shift+Enter');
   await page.keyboard.insertText('单价');
   await draft('接着解释\n单价');
   assert((await state()).busy);

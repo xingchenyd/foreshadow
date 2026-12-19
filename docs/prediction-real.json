@@ -1,46 +1,14 @@
 {
-  "baseline": "c38ad94ea31c46e78bf220479255470c9d07bb1b",
+  "baseline": "479112d008487f8981d22432ec4500bbcc943aa8",
   "splits": {
     "first": {
       "cases": 12,
       "reads": 101,
+      "uniqueFiles": 29,
       "same": 62,
       "changes": 27,
       "modes": {
         "baseline": {
-          "foreground": 37,
-          "warmed": 7,
-          "hits": 1,
-          "nextReads": 0,
-          "secondReads": 0,
-          "laterReads": 1,
-          "bytes": 155729,
-          "unused": 134940,
-          "ordinaryHits": 63
-        },
-        "off": {
-          "foreground": 38,
-          "warmed": 0,
-          "hits": 0,
-          "nextReads": 0,
-          "secondReads": 0,
-          "laterReads": 0,
-          "bytes": 0,
-          "unused": 0,
-          "ordinaryHits": 63
-        },
-        "smart": {
-          "foreground": 36,
-          "warmed": 16,
-          "hits": 2,
-          "nextReads": 2,
-          "secondReads": 0,
-          "laterReads": 0,
-          "bytes": 198129,
-          "unused": 164379,
-          "ordinaryHits": 63
-        },
-        "adaptive": {
           "foreground": 36,
           "warmed": 8,
           "hits": 2,
@@ -51,38 +19,8 @@
           "unused": 53250,
           "ordinaryHits": 63
         },
-        "test": {
-          "foreground": 34,
-          "warmed": 6,
-          "hits": 4,
-          "nextReads": 2,
-          "secondReads": 1,
-          "laterReads": 1,
-          "bytes": 94367,
-          "unused": 29664,
-          "ordinaryHits": 63
-        }
-      }
-    },
-    "last": {
-      "cases": 11,
-      "reads": 105,
-      "same": 52,
-      "changes": 42,
-      "modes": {
-        "baseline": {
-          "foreground": 49,
-          "warmed": 2,
-          "hits": 2,
-          "nextReads": 1,
-          "secondReads": 1,
-          "laterReads": 0,
-          "bytes": 45053,
-          "unused": 0,
-          "ordinaryHits": 54
-        },
         "off": {
-          "foreground": 51,
+          "foreground": 29,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -90,20 +28,51 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 54
+          "ordinaryHits": 72
         },
         "smart": {
-          "foreground": 48,
-          "warmed": 13,
-          "hits": 3,
+          "foreground": 27,
+          "warmed": 16,
+          "hits": 2,
           "nextReads": 2,
-          "secondReads": 1,
+          "secondReads": 0,
           "laterReads": 0,
-          "bytes": 359122,
-          "unused": 280941,
-          "ordinaryHits": 54
+          "bytes": 198129,
+          "unused": 164379,
+          "ordinaryHits": 72
         },
         "adaptive": {
+          "foreground": 24,
+          "warmed": 7,
+          "hits": 5,
+          "nextReads": 3,
+          "secondReads": 1,
+          "laterReads": 1,
+          "bytes": 124237,
+          "unused": 46573,
+          "ordinaryHits": 72
+        },
+        "test": {
+          "foreground": 25,
+          "warmed": 6,
+          "hits": 4,
+          "nextReads": 2,
+          "secondReads": 1,
+          "laterReads": 1,
+          "bytes": 94367,
+          "unused": 29664,
+          "ordinaryHits": 72
+        }
+      }
+    },
+    "last": {
+      "cases": 11,
+      "reads": 105,
+      "uniqueFiles": 40,
+      "same": 52,
+      "changes": 42,
+      "modes": {
+        "baseline": {
           "foreground": 50,
           "warmed": 1,
           "hits": 1,
@@ -114,8 +83,41 @@
           "unused": 0,
           "ordinaryHits": 54
         },
+        "off": {
+          "foreground": 40,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 65
+        },
+        "smart": {
+          "foreground": 37,
+          "warmed": 13,
+          "hits": 3,
+          "nextReads": 2,
+          "secondReads": 1,
+          "laterReads": 0,
+          "bytes": 359122,
+          "unused": 280941,
+          "ordinaryHits": 65
+        },
+        "adaptive": {
+          "foreground": 37,
+          "warmed": 3,
+          "hits": 3,
+          "nextReads": 0,
+          "secondReads": 1,
+          "laterReads": 2,
+          "bytes": 68072,
+          "unused": 0,
+          "ordinaryHits": 65
+        },
         "test": {
-          "foreground": 48,
+          "foreground": 37,
           "warmed": 8,
           "hits": 3,
           "nextReads": 0,
@@ -123,13 +125,14 @@
           "laterReads": 2,
           "bytes": 175391,
           "unused": 93661,
-          "ordinaryHits": 54
+          "ordinaryHits": 65
         }
       }
     },
     "median": {
       "cases": 10,
       "reads": 140,
+      "uniqueFiles": 46,
       "same": 70,
       "changes": 60,
       "modes": {
@@ -140,12 +143,12 @@
           "nextReads": 0,
           "secondReads": 0,
           "laterReads": 1,
-          "bytes": 48623,
-          "unused": 28163,
+          "bytes": 53542,
+          "unused": 33082,
           "ordinaryHits": 71
         },
         "off": {
-          "foreground": 69,
+          "foreground": 46,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -153,10 +156,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 71
+          "ordinaryHits": 94
         },
         "smart": {
-          "foreground": 68,
+          "foreground": 45,
           "warmed": 11,
           "hits": 1,
           "nextReads": 0,
@@ -164,21 +167,21 @@
           "laterReads": 1,
           "bytes": 147376,
           "unused": 126916,
-          "ordinaryHits": 71
+          "ordinaryHits": 94
         },
         "adaptive": {
-          "foreground": 68,
-          "warmed": 6,
-          "hits": 1,
-          "nextReads": 0,
+          "foreground": 43,
+          "warmed": 9,
+          "hits": 3,
+          "nextReads": 1,
           "secondReads": 0,
-          "laterReads": 1,
-          "bytes": 53542,
-          "unused": 33082,
-          "ordinaryHits": 71
+          "laterReads": 2,
+          "bytes": 178822,
+          "unused": 57516,
+          "ordinaryHits": 94
         },
         "test": {
-          "foreground": 65,
+          "foreground": 44,
           "warmed": 8,
           "hits": 2,
           "nextReads": 1,
@@ -186,13 +189,14 @@
           "laterReads": 1,
           "bytes": 281679,
           "unused": 180833,
-          "ordinaryHits": 73
+          "ordinaryHits": 94
         }
       }
     },
     "quarter": {
       "cases": 10,
       "reads": 80,
+      "uniqueFiles": 29,
       "same": 36,
       "changes": 34,
       "modes": {
@@ -208,7 +212,7 @@
           "ordinaryHits": 37
         },
         "off": {
-          "foreground": 43,
+          "foreground": 29,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -216,10 +220,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 37
+          "ordinaryHits": 51
         },
         "smart": {
-          "foreground": 42,
+          "foreground": 28,
           "warmed": 10,
           "hits": 1,
           "nextReads": 1,
@@ -227,21 +231,21 @@
           "laterReads": 0,
           "bytes": 238412,
           "unused": 226931,
-          "ordinaryHits": 37
+          "ordinaryHits": 51
         },
         "adaptive": {
-          "foreground": 42,
-          "warmed": 5,
-          "hits": 1,
+          "foreground": 27,
+          "warmed": 6,
+          "hits": 2,
           "nextReads": 1,
           "secondReads": 0,
-          "laterReads": 0,
-          "bytes": 42289,
-          "unused": 30808,
-          "ordinaryHits": 37
+          "laterReads": 1,
+          "bytes": 130910,
+          "unused": 60915,
+          "ordinaryHits": 51
         },
         "test": {
-          "foreground": 41,
+          "foreground": 27,
           "warmed": 7,
           "hits": 2,
           "nextReads": 0,
@@ -249,7 +253,71 @@
           "laterReads": 2,
           "bytes": 183288,
           "unused": 85927,
-          "ordinaryHits": 37
+          "ordinaryHits": 51
+        }
+      }
+    },
+    "heldOut": {
+      "cases": 20,
+      "reads": 211,
+      "uniqueFiles": 71,
+      "same": 108,
+      "changes": 83,
+      "modes": {
+        "baseline": {
+          "foreground": 88,
+          "warmed": 18,
+          "hits": 4,
+          "nextReads": 1,
+          "secondReads": 1,
+          "laterReads": 2,
+          "bytes": 214484,
+          "unused": 153887,
+          "ordinaryHits": 119
+        },
+        "off": {
+          "foreground": 71,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 140
+        },
+        "smart": {
+          "foreground": 67,
+          "warmed": 40,
+          "hits": 4,
+          "nextReads": 1,
+          "secondReads": 1,
+          "laterReads": 2,
+          "bytes": 865247,
+          "unused": 804650,
+          "ordinaryHits": 140
+        },
+        "adaptive": {
+          "foreground": 65,
+          "warmed": 18,
+          "hits": 6,
+          "nextReads": 0,
+          "secondReads": 1,
+          "laterReads": 5,
+          "bytes": 256181,
+          "unused": 134312,
+          "ordinaryHits": 140
+        },
+        "test": {
+          "foreground": 67,
+          "warmed": 11,
+          "hits": 4,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 4,
+          "bytes": 280789,
+          "unused": 99702,
+          "ordinaryHits": 140
         }
       }
     }
@@ -296,14 +364,14 @@
           "ordinaryHits": 6
         },
         "adaptive": {
-          "foreground": 2,
+          "foreground": 1,
           "warmed": 1,
-          "hits": 0,
-          "nextReads": 0,
+          "hits": 1,
+          "nextReads": 1,
           "secondReads": 0,
           "laterReads": 0,
-          "bytes": 10835,
-          "unused": 10835,
+          "bytes": 4799,
+          "unused": 0,
           "ordinaryHits": 6
         },
         "test": {
@@ -360,13 +428,13 @@
           "ordinaryHits": 2
         },
         "adaptive": {
-          "foreground": 2,
-          "warmed": 0,
-          "hits": 0,
+          "foreground": 1,
+          "warmed": 1,
+          "hits": 1,
           "nextReads": 0,
-          "secondReads": 0,
+          "secondReads": 1,
           "laterReads": 0,
-          "bytes": 0,
+          "bytes": 22568,
           "unused": 0,
           "ordinaryHits": 2
         },
@@ -402,7 +470,7 @@
           "ordinaryHits": 1
         },
         "off": {
-          "foreground": 6,
+          "foreground": 2,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -410,10 +478,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 1
+          "ordinaryHits": 5
         },
         "smart": {
-          "foreground": 6,
+          "foreground": 2,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -421,10 +489,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 1
+          "ordinaryHits": 5
         },
         "adaptive": {
-          "foreground": 6,
+          "foreground": 2,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -432,10 +500,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 1
+          "ordinaryHits": 5
         },
         "test": {
-          "foreground": 6,
+          "foreground": 2,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -443,7 +511,7 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 1
+          "ordinaryHits": 5
         }
       }
     },
@@ -525,8 +593,8 @@
           "nextReads": 0,
           "secondReads": 0,
           "laterReads": 0,
-          "bytes": 35380,
-          "unused": 35380,
+          "bytes": 2969,
+          "unused": 2969,
           "ordinaryHits": 1
         },
         "off": {
@@ -552,14 +620,14 @@
           "ordinaryHits": 1
         },
         "adaptive": {
-          "foreground": 2,
+          "foreground": 1,
           "warmed": 1,
-          "hits": 0,
-          "nextReads": 0,
+          "hits": 1,
+          "nextReads": 1,
           "secondReads": 0,
           "laterReads": 0,
-          "bytes": 2969,
-          "unused": 2969,
+          "bytes": 28799,
+          "unused": 0,
           "ordinaryHits": 1
         },
         "test": {
@@ -583,13 +651,13 @@
       "changes": 3,
       "modes": {
         "baseline": {
-          "foreground": 3,
-          "warmed": 3,
-          "hits": 1,
-          "nextReads": 0,
+          "foreground": 2,
+          "warmed": 4,
+          "hits": 2,
+          "nextReads": 2,
           "secondReads": 0,
-          "laterReads": 1,
-          "bytes": 38931,
+          "laterReads": 0,
+          "bytes": 51892,
           "unused": 18142,
           "ordinaryHits": 9
         },
@@ -616,14 +684,14 @@
           "ordinaryHits": 9
         },
         "adaptive": {
-          "foreground": 2,
-          "warmed": 4,
-          "hits": 2,
-          "nextReads": 2,
+          "foreground": 3,
+          "warmed": 2,
+          "hits": 1,
+          "nextReads": 1,
           "secondReads": 0,
           "laterReads": 0,
-          "bytes": 51892,
-          "unused": 18142,
+          "bytes": 30305,
+          "unused": 17344,
           "ordinaryHits": 9
         },
         "test": {
@@ -653,12 +721,12 @@
           "nextReads": 0,
           "secondReads": 0,
           "laterReads": 0,
-          "bytes": 52733,
-          "unused": 52733,
+          "bytes": 3454,
+          "unused": 3454,
           "ordinaryHits": 2
         },
         "off": {
-          "foreground": 6,
+          "foreground": 1,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -666,10 +734,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 2
+          "ordinaryHits": 7
         },
         "smart": {
-          "foreground": 6,
+          "foreground": 1,
           "warmed": 2,
           "hits": 0,
           "nextReads": 0,
@@ -677,21 +745,10 @@
           "laterReads": 0,
           "bytes": 65974,
           "unused": 65974,
-          "ordinaryHits": 2
+          "ordinaryHits": 7
         },
         "adaptive": {
-          "foreground": 6,
-          "warmed": 1,
-          "hits": 0,
-          "nextReads": 0,
-          "secondReads": 0,
-          "laterReads": 0,
-          "bytes": 3454,
-          "unused": 3454,
-          "ordinaryHits": 2
-        },
-        "test": {
-          "foreground": 6,
+          "foreground": 1,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -699,7 +756,18 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 2
+          "ordinaryHits": 7
+        },
+        "test": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
         }
       }
     },
@@ -873,13 +941,13 @@
         },
         "adaptive": {
           "foreground": 1,
-          "warmed": 0,
+          "warmed": 1,
           "hits": 0,
           "nextReads": 0,
           "secondReads": 0,
           "laterReads": 0,
-          "bytes": 0,
-          "unused": 0,
+          "bytes": 29229,
+          "unused": 29229,
           "ordinaryHits": 8
         },
         "test": {
@@ -1000,14 +1068,14 @@
           "ordinaryHits": 7
         },
         "adaptive": {
-          "foreground": 2,
+          "foreground": 1,
           "warmed": 1,
-          "hits": 0,
+          "hits": 1,
           "nextReads": 0,
           "secondReads": 0,
-          "laterReads": 0,
-          "bytes": 17850,
-          "unused": 17850,
+          "laterReads": 1,
+          "bytes": 8537,
+          "unused": 0,
           "ordinaryHits": 7
         },
         "test": {
@@ -1042,7 +1110,7 @@
           "ordinaryHits": 2
         },
         "off": {
-          "foreground": 4,
+          "foreground": 2,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -1050,10 +1118,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 2
+          "ordinaryHits": 4
         },
         "smart": {
-          "foreground": 4,
+          "foreground": 2,
           "warmed": 1,
           "hits": 0,
           "nextReads": 0,
@@ -1061,21 +1129,10 @@
           "laterReads": 0,
           "bytes": 79481,
           "unused": 79481,
-          "ordinaryHits": 2
+          "ordinaryHits": 4
         },
         "adaptive": {
-          "foreground": 4,
-          "warmed": 0,
-          "hits": 0,
-          "nextReads": 0,
-          "secondReads": 0,
-          "laterReads": 0,
-          "bytes": 0,
-          "unused": 0,
-          "ordinaryHits": 2
-        },
-        "test": {
-          "foreground": 3,
+          "foreground": 1,
           "warmed": 1,
           "hits": 1,
           "nextReads": 0,
@@ -1083,7 +1140,18 @@
           "laterReads": 1,
           "bytes": 54189,
           "unused": 0,
-          "ordinaryHits": 2
+          "ordinaryHits": 4
+        },
+        "test": {
+          "foreground": 1,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 54189,
+          "unused": 0,
+          "ordinaryHits": 4
         }
       }
     },
@@ -1170,7 +1238,7 @@
           "ordinaryHits": 5
         },
         "off": {
-          "foreground": 9,
+          "foreground": 4,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -1178,10 +1246,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 5
+          "ordinaryHits": 10
         },
         "smart": {
-          "foreground": 9,
+          "foreground": 4,
           "warmed": 1,
           "hits": 0,
           "nextReads": 0,
@@ -1189,10 +1257,10 @@
           "laterReads": 0,
           "bytes": 63041,
           "unused": 63041,
-          "ordinaryHits": 5
+          "ordinaryHits": 10
         },
         "adaptive": {
-          "foreground": 9,
+          "foreground": 4,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -1200,10 +1268,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 5
+          "ordinaryHits": 10
         },
         "test": {
-          "foreground": 8,
+          "foreground": 3,
           "warmed": 2,
           "hits": 1,
           "nextReads": 0,
@@ -1211,7 +1279,7 @@
           "laterReads": 0,
           "bytes": 48338,
           "unused": 32626,
-          "ordinaryHits": 5
+          "ordinaryHits": 10
         }
       }
     },
@@ -1362,7 +1430,7 @@
           "ordinaryHits": 10
         },
         "off": {
-          "foreground": 10,
+          "foreground": 6,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -1370,10 +1438,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 10
+          "ordinaryHits": 14
         },
         "smart": {
-          "foreground": 10,
+          "foreground": 6,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -1381,10 +1449,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 10
+          "ordinaryHits": 14
         },
         "adaptive": {
-          "foreground": 10,
+          "foreground": 6,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -1392,10 +1460,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 10
+          "ordinaryHits": 14
         },
         "test": {
-          "foreground": 10,
+          "foreground": 6,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -1403,7 +1471,7 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 10
+          "ordinaryHits": 14
         }
       }
     },
@@ -1671,13 +1739,13 @@
       "changes": 2,
       "modes": {
         "baseline": {
-          "foreground": 2,
-          "warmed": 1,
-          "hits": 1,
-          "nextReads": 1,
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
           "secondReads": 0,
           "laterReads": 0,
-          "bytes": 42999,
+          "bytes": 0,
           "unused": 0,
           "ordinaryHits": 4
         },
@@ -1704,13 +1772,13 @@
           "ordinaryHits": 4
         },
         "adaptive": {
-          "foreground": 3,
-          "warmed": 0,
-          "hits": 0,
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 1,
           "nextReads": 0,
           "secondReads": 0,
-          "laterReads": 0,
-          "bytes": 0,
+          "laterReads": 1,
+          "bytes": 11829,
           "unused": 0,
           "ordinaryHits": 4
         },
@@ -1741,8 +1809,8 @@
           "nextReads": 0,
           "secondReads": 0,
           "laterReads": 0,
-          "bytes": 3807,
-          "unused": 3807,
+          "bytes": 8726,
+          "unused": 8726,
           "ordinaryHits": 1
         },
         "off": {
@@ -1768,13 +1836,13 @@
           "ordinaryHits": 1
         },
         "adaptive": {
-          "foreground": 4,
-          "warmed": 2,
-          "hits": 0,
-          "nextReads": 0,
+          "foreground": 3,
+          "warmed": 3,
+          "hits": 1,
+          "nextReads": 1,
           "secondReads": 0,
           "laterReads": 0,
-          "bytes": 8726,
+          "bytes": 36391,
           "unused": 8726,
           "ordinaryHits": 1
         },
@@ -1810,7 +1878,7 @@
           "ordinaryHits": 7
         },
         "off": {
-          "foreground": 22,
+          "foreground": 12,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -1818,10 +1886,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 7
+          "ordinaryHits": 17
         },
         "smart": {
-          "foreground": 22,
+          "foreground": 12,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -1829,10 +1897,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 7
+          "ordinaryHits": 17
         },
         "adaptive": {
-          "foreground": 22,
+          "foreground": 12,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -1840,10 +1908,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 7
+          "ordinaryHits": 17
         },
         "test": {
-          "foreground": 22,
+          "foreground": 12,
           "warmed": 1,
           "hits": 0,
           "nextReads": 0,
@@ -1851,7 +1919,7 @@
           "laterReads": 0,
           "bytes": 83634,
           "unused": 83634,
-          "ordinaryHits": 7
+          "ordinaryHits": 17
         }
       }
     },
@@ -1897,13 +1965,13 @@
         },
         "adaptive": {
           "foreground": 2,
-          "warmed": 0,
+          "warmed": 1,
           "hits": 0,
           "nextReads": 0,
           "secondReads": 0,
           "laterReads": 0,
-          "bytes": 0,
-          "unused": 0,
+          "bytes": 11839,
+          "unused": 11839,
           "ordinaryHits": 11
         },
         "test": {
@@ -1961,13 +2029,13 @@
         },
         "adaptive": {
           "foreground": 3,
-          "warmed": 3,
+          "warmed": 2,
           "hits": 0,
           "nextReads": 0,
           "secondReads": 0,
           "laterReads": 0,
-          "bytes": 24356,
-          "unused": 24356,
+          "bytes": 23536,
+          "unused": 23536,
           "ordinaryHits": 7
         },
         "test": {
@@ -2002,7 +2070,7 @@
           "ordinaryHits": 4
         },
         "off": {
-          "foreground": 10,
+          "foreground": 4,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -2010,10 +2078,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 4
+          "ordinaryHits": 10
         },
         "smart": {
-          "foreground": 10,
+          "foreground": 4,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -2021,10 +2089,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 4
+          "ordinaryHits": 10
         },
         "adaptive": {
-          "foreground": 10,
+          "foreground": 4,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -2032,10 +2100,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 4
+          "ordinaryHits": 10
         },
         "test": {
-          "foreground": 10,
+          "foreground": 4,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -2043,7 +2111,7 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 4
+          "ordinaryHits": 10
         }
       }
     },
@@ -2194,7 +2262,7 @@
           "ordinaryHits": 5
         },
         "off": {
-          "foreground": 8,
+          "foreground": 2,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -2202,10 +2270,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 5
+          "ordinaryHits": 11
         },
         "smart": {
-          "foreground": 8,
+          "foreground": 2,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -2213,21 +2281,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 5
+          "ordinaryHits": 11
         },
         "adaptive": {
-          "foreground": 8,
-          "warmed": 0,
-          "hits": 0,
-          "nextReads": 0,
-          "secondReads": 0,
-          "laterReads": 0,
-          "bytes": 0,
-          "unused": 0,
-          "ordinaryHits": 5
-        },
-        "test": {
-          "foreground": 5,
+          "foreground": 1,
           "warmed": 1,
           "hits": 1,
           "nextReads": 0,
@@ -2235,7 +2292,18 @@
           "laterReads": 1,
           "bytes": 73181,
           "unused": 0,
-          "ordinaryHits": 7
+          "ordinaryHits": 11
+        },
+        "test": {
+          "foreground": 1,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 73181,
+          "unused": 0,
+          "ordinaryHits": 11
         }
       }
     },
@@ -2258,7 +2326,7 @@
           "ordinaryHits": 7
         },
         "off": {
-          "foreground": 7,
+          "foreground": 6,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -2266,10 +2334,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 7
+          "ordinaryHits": 8
         },
         "smart": {
-          "foreground": 7,
+          "foreground": 6,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -2277,10 +2345,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 7
+          "ordinaryHits": 8
         },
         "adaptive": {
-          "foreground": 7,
+          "foreground": 6,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -2288,10 +2356,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 7
+          "ordinaryHits": 8
         },
         "test": {
-          "foreground": 7,
+          "foreground": 6,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -2299,7 +2367,7 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 7
+          "ordinaryHits": 8
         }
       }
     },
@@ -2345,13 +2413,13 @@
         },
         "adaptive": {
           "foreground": 2,
-          "warmed": 1,
+          "warmed": 2,
           "hits": 1,
           "nextReads": 0,
           "secondReads": 0,
           "laterReads": 1,
-          "bytes": 20460,
-          "unused": 0,
+          "bytes": 33875,
+          "unused": 13415,
           "ordinaryHits": 7
         },
         "test": {
@@ -2409,13 +2477,13 @@
         },
         "adaptive": {
           "foreground": 2,
-          "warmed": 2,
+          "warmed": 1,
           "hits": 1,
           "nextReads": 1,
           "secondReads": 0,
           "laterReads": 0,
-          "bytes": 27210,
-          "unused": 15729,
+          "bytes": 11481,
+          "unused": 0,
           "ordinaryHits": 3
         },
         "test": {
@@ -2537,13 +2605,13 @@
         },
         "adaptive": {
           "foreground": 1,
-          "warmed": 0,
+          "warmed": 1,
           "hits": 0,
           "nextReads": 0,
           "secondReads": 0,
           "laterReads": 0,
-          "bytes": 0,
-          "unused": 0,
+          "bytes": 38880,
+          "unused": 38880,
           "ordinaryHits": 6
         },
         "test": {
@@ -2601,13 +2669,13 @@
         },
         "adaptive": {
           "foreground": 1,
-          "warmed": 1,
+          "warmed": 0,
           "hits": 0,
           "nextReads": 0,
           "secondReads": 0,
           "laterReads": 0,
-          "bytes": 2567,
-          "unused": 2567,
+          "bytes": 0,
+          "unused": 0,
           "ordinaryHits": 2
         },
         "test": {
@@ -2642,7 +2710,7 @@
           "ordinaryHits": 0
         },
         "off": {
-          "foreground": 9,
+          "foreground": 3,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -2650,10 +2718,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 0
+          "ordinaryHits": 6
         },
         "smart": {
-          "foreground": 9,
+          "foreground": 3,
           "warmed": 2,
           "hits": 0,
           "nextReads": 0,
@@ -2661,10 +2729,10 @@
           "laterReads": 0,
           "bytes": 138009,
           "unused": 138009,
-          "ordinaryHits": 0
+          "ordinaryHits": 6
         },
         "adaptive": {
-          "foreground": 9,
+          "foreground": 3,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -2672,10 +2740,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 0
+          "ordinaryHits": 6
         },
         "test": {
-          "foreground": 9,
+          "foreground": 3,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -2683,7 +2751,7 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 0
+          "ordinaryHits": 6
         }
       }
     },
@@ -2856,13 +2924,13 @@
           "ordinaryHits": 10
         },
         "adaptive": {
-          "foreground": 2,
-          "warmed": 0,
-          "hits": 0,
+          "foreground": 1,
+          "warmed": 1,
+          "hits": 1,
           "nextReads": 0,
           "secondReads": 0,
-          "laterReads": 0,
-          "bytes": 0,
+          "laterReads": 1,
+          "bytes": 58514,
           "unused": 0,
           "ordinaryHits": 10
         },
@@ -2898,7 +2966,7 @@
           "ordinaryHits": 7
         },
         "off": {
-          "foreground": 7,
+          "foreground": 3,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -2906,10 +2974,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 7
+          "ordinaryHits": 11
         },
         "smart": {
-          "foreground": 7,
+          "foreground": 3,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -2917,10 +2985,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 7
+          "ordinaryHits": 11
         },
         "adaptive": {
-          "foreground": 7,
+          "foreground": 3,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -2928,10 +2996,10 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 7
+          "ordinaryHits": 11
         },
         "test": {
-          "foreground": 7,
+          "foreground": 3,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -2939,7 +3007,7 @@
           "laterReads": 0,
           "bytes": 0,
           "unused": 0,
-          "ordinaryHits": 7
+          "ordinaryHits": 11
         }
       }
     },
@@ -2962,7 +3030,135 @@
           "ordinaryHits": 3
         },
         "off": {
-          "foreground": 13,
+          "foreground": 9,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "smart": {
+          "foreground": 9,
+          "warmed": 3,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 30949,
+          "unused": 30949,
+          "ordinaryHits": 7
+        },
+        "adaptive": {
+          "foreground": 9,
+          "warmed": 3,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 22035,
+          "unused": 22035,
+          "ordinaryHits": 7
+        },
+        "test": {
+          "foreground": 7,
+          "warmed": 5,
+          "hits": 2,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 2,
+          "bytes": 112021,
+          "unused": 14660,
+          "ordinaryHits": 7
+        }
+      }
+    },
+    {
+      "id": "astropy__astropy-7336",
+      "split": "heldOut",
+      "reads": 4,
+      "same": 1,
+      "changes": 2,
+      "modes": {
+        "baseline": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        },
+        "off": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        },
+        "smart": {
+          "foreground": 3,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 77680,
+          "unused": 77680,
+          "ordinaryHits": 1
+        },
+        "adaptive": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        },
+        "test": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        }
+      }
+    },
+    {
+      "id": "astropy__astropy-13398",
+      "split": "heldOut",
+      "reads": 13,
+      "same": 1,
+      "changes": 11,
+      "modes": {
+        "baseline": {
+          "foreground": 9,
+          "warmed": 4,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 34540,
+          "unused": 20014,
+          "ordinaryHits": 3
+        },
+        "off": {
+          "foreground": 10,
           "warmed": 0,
           "hits": 0,
           "nextReads": 0,
@@ -2973,37 +3169,1189 @@
           "ordinaryHits": 3
         },
         "smart": {
-          "foreground": 13,
-          "warmed": 3,
+          "foreground": 9,
+          "warmed": 7,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 42345,
+          "unused": 27819,
+          "ordinaryHits": 3
+        },
+        "adaptive": {
+          "foreground": 9,
+          "warmed": 4,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 34540,
+          "unused": 20014,
+          "ordinaryHits": 3
+        },
+        "test": {
+          "foreground": 10,
+          "warmed": 1,
           "hits": 0,
           "nextReads": 0,
           "secondReads": 0,
           "laterReads": 0,
-          "bytes": 30949,
-          "unused": 30949,
+          "bytes": 3492,
+          "unused": 3492,
           "ordinaryHits": 3
+        }
+      }
+    },
+    {
+      "id": "django__django-7530",
+      "split": "heldOut",
+      "reads": 5,
+      "same": 1,
+      "changes": 3,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 1,
+          "laterReads": 0,
+          "bytes": 8251,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "off": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 1,
+          "laterReads": 0,
+          "bytes": 8251,
+          "unused": 0,
+          "ordinaryHits": 2
         },
         "adaptive": {
-          "foreground": 13,
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 1,
+          "laterReads": 0,
+          "bytes": 8251,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "test": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        }
+      }
+    },
+    {
+      "id": "django__django-16502",
+      "split": "heldOut",
+      "reads": 11,
+      "same": 2,
+      "changes": 8,
+      "modes": {
+        "baseline": {
+          "foreground": 7,
           "warmed": 2,
           "hits": 0,
           "nextReads": 0,
           "secondReads": 0,
           "laterReads": 0,
-          "bytes": 12512,
-          "unused": 12512,
+          "bytes": 10313,
+          "unused": 10313,
+          "ordinaryHits": 4
+        },
+        "off": {
+          "foreground": 7,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 4
+        },
+        "smart": {
+          "foreground": 7,
+          "warmed": 2,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 10313,
+          "unused": 10313,
+          "ordinaryHits": 4
+        },
+        "adaptive": {
+          "foreground": 7,
+          "warmed": 2,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 10313,
+          "unused": 10313,
+          "ordinaryHits": 4
+        },
+        "test": {
+          "foreground": 7,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 4431,
+          "unused": 4431,
+          "ordinaryHits": 4
+        }
+      }
+    },
+    {
+      "id": "matplotlib__matplotlib-25775",
+      "split": "heldOut",
+      "reads": 16,
+      "same": 8,
+      "changes": 7,
+      "modes": {
+        "baseline": {
+          "foreground": 5,
+          "warmed": 2,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 30524,
+          "unused": 30524,
+          "ordinaryHits": 11
+        },
+        "off": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 12
+        },
+        "smart": {
+          "foreground": 4,
+          "warmed": 3,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 93671,
+          "unused": 93671,
+          "ordinaryHits": 12
+        },
+        "adaptive": {
+          "foreground": 3,
+          "warmed": 3,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 60179,
+          "unused": 30524,
+          "ordinaryHits": 12
+        },
+        "test": {
+          "foreground": 3,
+          "warmed": 3,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 60179,
+          "unused": 30524,
+          "ordinaryHits": 12
+        }
+      }
+    },
+    {
+      "id": "matplotlib__matplotlib-23299",
+      "split": "heldOut",
+      "reads": 18,
+      "same": 11,
+      "changes": 6,
+      "modes": {
+        "baseline": {
+          "foreground": 10,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 8
+        },
+        "off": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 14
+        },
+        "smart": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 14
+        },
+        "adaptive": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 14
+        },
+        "test": {
+          "foreground": 4,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 10979,
+          "unused": 10979,
+          "ordinaryHits": 14
+        }
+      }
+    },
+    {
+      "id": "psf__requests-2931",
+      "split": "heldOut",
+      "reads": 14,
+      "same": 8,
+      "changes": 5,
+      "modes": {
+        "baseline": {
+          "foreground": 3,
+          "warmed": 3,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 12982,
+          "unused": 12982,
+          "ordinaryHits": 11
+        },
+        "off": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 11
+        },
+        "smart": {
+          "foreground": 3,
+          "warmed": 3,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 12982,
+          "unused": 12982,
+          "ordinaryHits": 11
+        },
+        "adaptive": {
+          "foreground": 3,
+          "warmed": 2,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 12215,
+          "unused": 12215,
+          "ordinaryHits": 11
+        },
+        "test": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 11
+        }
+      }
+    },
+    {
+      "id": "psf__requests-1921",
+      "split": "heldOut",
+      "reads": 11,
+      "same": 6,
+      "changes": 4,
+      "modes": {
+        "baseline": {
+          "foreground": 3,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 19653,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "off": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "smart": {
+          "foreground": 3,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 19653,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "adaptive": {
+          "foreground": 3,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 19653,
+          "unused": 0,
+          "ordinaryHits": 7
+        },
+        "test": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 7
+        }
+      }
+    },
+    {
+      "id": "pydata__xarray-7229",
+      "split": "heldOut",
+      "reads": 23,
+      "same": 15,
+      "changes": 7,
+      "modes": {
+        "baseline": {
+          "foreground": 5,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 30734,
+          "unused": 30734,
+          "ordinaryHits": 18
+        },
+        "off": {
+          "foreground": 5,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 18
+        },
+        "smart": {
+          "foreground": 5,
+          "warmed": 14,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 429206,
+          "unused": 429206,
+          "ordinaryHits": 18
+        },
+        "adaptive": {
+          "foreground": 5,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 30734,
+          "unused": 30734,
+          "ordinaryHits": 18
+        },
+        "test": {
+          "foreground": 5,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 18
+        }
+      }
+    },
+    {
+      "id": "pydata__xarray-4629",
+      "split": "heldOut",
+      "reads": 7,
+      "same": 6,
+      "changes": 0,
+      "modes": {
+        "baseline": {
+          "foreground": 1,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 23300,
+          "unused": 23300,
+          "ordinaryHits": 6
+        },
+        "off": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 6
+        },
+        "smart": {
+          "foreground": 1,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 23300,
+          "unused": 23300,
+          "ordinaryHits": 6
+        },
+        "adaptive": {
+          "foreground": 1,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 23300,
+          "unused": 23300,
+          "ordinaryHits": 6
+        },
+        "test": {
+          "foreground": 1,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 6
+        }
+      }
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "split": "heldOut",
+      "reads": 2,
+      "same": 0,
+      "changes": 1,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 0
+        },
+        "off": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 0
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 0
+        },
+        "adaptive": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 0
+        },
+        "test": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 0
+        }
+      }
+    },
+    {
+      "id": "pylint-dev__pylint-4604",
+      "split": "heldOut",
+      "reads": 12,
+      "same": 8,
+      "changes": 3,
+      "modes": {
+        "baseline": {
+          "foreground": 11,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 1
+        },
+        "off": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 9
+        },
+        "smart": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 9
+        },
+        "adaptive": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 9
+        },
+        "test": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 9
+        }
+      }
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "split": "heldOut",
+      "reads": 23,
+      "same": 12,
+      "changes": 10,
+      "modes": {
+        "baseline": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 19
+        },
+        "off": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 19
+        },
+        "smart": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 19
+        },
+        "adaptive": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 19
+        },
+        "test": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 19
+        }
+      }
+    },
+    {
+      "id": "pytest-dev__pytest-7982",
+      "split": "heldOut",
+      "reads": 6,
+      "same": 3,
+      "changes": 2,
+      "modes": {
+        "baseline": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 3
+        },
+        "off": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 3
+        },
+        "smart": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 3
+        },
+        "adaptive": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
           "ordinaryHits": 3
         },
         "test": {
-          "foreground": 11,
-          "warmed": 5,
-          "hits": 2,
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
           "nextReads": 0,
           "secondReads": 0,
-          "laterReads": 2,
-          "bytes": 112021,
-          "unused": 14660,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
           "ordinaryHits": 3
+        }
+      }
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13142",
+      "split": "heldOut",
+      "reads": 6,
+      "same": 3,
+      "changes": 2,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 2,
+          "hits": 1,
+          "nextReads": 1,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 36975,
+          "unused": 18808,
+          "ordinaryHits": 3
+        },
+        "off": {
+          "foreground": 3,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 3
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 4,
+          "hits": 1,
+          "nextReads": 1,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 97769,
+          "unused": 79602,
+          "ordinaryHits": 3
+        },
+        "adaptive": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 42139,
+          "unused": 0,
+          "ordinaryHits": 3
+        },
+        "test": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 42139,
+          "unused": 0,
+          "ordinaryHits": 3
+        }
+      }
+    },
+    {
+      "id": "scikit-learn__scikit-learn-25232",
+      "split": "heldOut",
+      "reads": 10,
+      "same": 7,
+      "changes": 2,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 7212,
+          "unused": 7212,
+          "ordinaryHits": 8
+        },
+        "off": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 8
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 3,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 50077,
+          "unused": 50077,
+          "ordinaryHits": 8
+        },
+        "adaptive": {
+          "foreground": 2,
+          "warmed": 1,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 7212,
+          "unused": 7212,
+          "ordinaryHits": 8
+        },
+        "test": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 8
+        }
+      }
+    },
+    {
+      "id": "sphinx-doc__sphinx-9367",
+      "split": "heldOut",
+      "reads": 4,
+      "same": 0,
+      "changes": 3,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "off": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "adaptive": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "test": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        }
+      }
+    },
+    {
+      "id": "sphinx-doc__sphinx-9698",
+      "split": "heldOut",
+      "reads": 4,
+      "same": 1,
+      "changes": 2,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "off": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "adaptive": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        },
+        "test": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 2
+        }
+      }
+    },
+    {
+      "id": "sympy__sympy-17630",
+      "split": "heldOut",
+      "reads": 12,
+      "same": 10,
+      "changes": 1,
+      "modes": {
+        "baseline": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 10
+        },
+        "off": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 10
+        },
+        "smart": {
+          "foreground": 2,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 10
+        },
+        "adaptive": {
+          "foreground": 1,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 7645,
+          "unused": 0,
+          "ordinaryHits": 10
+        },
+        "test": {
+          "foreground": 1,
+          "warmed": 1,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 7645,
+          "unused": 0,
+          "ordinaryHits": 10
+        }
+      }
+    },
+    {
+      "id": "sympy__sympy-18763",
+      "split": "heldOut",
+      "reads": 10,
+      "same": 5,
+      "changes": 4,
+      "modes": {
+        "baseline": {
+          "foreground": 10,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 0
+        },
+        "off": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 6
+        },
+        "smart": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 6
+        },
+        "adaptive": {
+          "foreground": 4,
+          "warmed": 0,
+          "hits": 0,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 0,
+          "bytes": 0,
+          "unused": 0,
+          "ordinaryHits": 6
+        },
+        "test": {
+          "foreground": 3,
+          "warmed": 3,
+          "hits": 1,
+          "nextReads": 0,
+          "secondReads": 0,
+          "laterReads": 1,
+          "bytes": 151924,
+          "unused": 50276,
+          "ordinaryHits": 6
         }
       }
     }

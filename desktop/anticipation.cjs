@@ -2,7 +2,7 @@
 const {previewFile}=require('./project.cjs');
 const {forecast}=require('./path-forecast.cjs');
 const {analyze}=require('./evidence.cjs');
-const {selectEvidence,policyFor,needsCoverage}=require('./context-policy.cjs');
+const {buildIndex,selectEvidence,policyFor,needsCoverage}=require('./context-policy.cjs');
 const {createHash}=require('node:crypto');
 function signature(item){
   return createHash('sha256').update(item.name).update('\0').update(item.text,'utf16le').digest('hex');
@@ -40,6 +40,16 @@ function sourceTool(name){
   if(/\.(csv|tsv|xlsx|ods)$/i.test(name))return 'table';
   if(/\.(md|txt|pdf|rst|docx|pptx|mdx|log)$/i.test(name))return 'outline';
   return 'symbols';
+}
+// One reusable index per process, restricted to a single task. A fresh
+// material digest is mandatory even when the user pins the same filename.
+let recent;
+function indexedPassages(owner,key,source,trace){
+  if(!key||source.text.length<32000)return selectEvidence(source);
+  const reuse=recent?.owner.deref()===owner&&recent.key===key;
+  if(!reuse)recent={owner:new WeakRef(owner),key,index:buildIndex(source.text)};
+  if(reuse)trace.indexReuse=(trace.indexReuse||0)+1;
+  return selectEvidence(source,recent.index);
 }
 class Planner {
   constructor({task,inputs,history,memory,signal,secret,seen=new Map()}){
@@ -159,7 +169,7 @@ class Planner {
           plan.mode='reuse';
           result={kind:'document',facts:[],checks:[],excerpts:[]};
         }else if(simple&&plan.mode==='ranked'&&item.text.length>4500){
-          const ranked=selectEvidence({name:item.name,text:item.text,query,budget:plan.limit});
+          const ranked=indexedPassages(this.seen,key,{name:item.name,text:item.text,query,budget:plan.limit},t);
           plan.match=ranked.reason;
           result={kind:'document',facts:[],checks:[],excerpts:ranked.spans};
         }else{
@@ -226,6 +236,7 @@ class Planner {
   finish(){
     const t=this.trace;
     this.seen.clear();
+    if(recent?.owner.deref()===this.seen&&(!this.hasBundle||this.task.status!=='completed'||!this.nextSeen.has(recent.key)))recent=undefined;
     if(this.hasBundle&&this.task.status==='completed')for(const [k,v] of this.nextSeen)this.seen.set(k,v);
     if(this.hasBundle&&this.extremes.length&&this.task.status==='completed'){
       const reply=this.task.messages.findLast(m=>m.role==='assistant'||m.role==='user');

@@ -3,10 +3,6 @@ import * as path from 'node:path';
 import { createDirectMcp, type TaskType } from './mcp/direct.js';
 import { taskTypes } from './mcp/prediction.js';
 import { VERSION } from './version.js';
-import {
-  formatBenchmarkReport,
-  runForeshadowBenchmark,
-} from './bench/benchmark.js';
 import { ForeshadowMcpServer } from './mcp/mcp-server.js';
 import { ForeshadowSseProxy } from './proxy/sse-proxy.js';
 import { ForeshadowRuntime } from './runtime.js';
@@ -37,7 +33,6 @@ Usage:
   foreshadow proxy [--port 8787] [--upstream https://api.deepseek.com] [--workspace .]
   foreshadow mcp   [--workspace .] [--verify-cmd "npm test"]
   foreshadow exec  "<command>" [--workspace .] [--commit] [--json]
-  foreshadow bench [--io-ms 0] [--json]   Scripted I/O delay in ms (default 18)
   foreshadow --help | --version
 
 direct uses stdio only. It always exposes three read-only tools with compact
@@ -69,17 +64,6 @@ async function main(): Promise<void> {
 
   if (subcommand === '--version' || subcommand === '-v') {
     console.log(VERSION);
-    return;
-  }
-
-  if (subcommand === 'bench') {
-    const asJson = args.includes('--json');
-    const report = await runForeshadowBenchmark(Number(parseFlag(args, '--io-ms', '18')));
-    if (asJson) {
-      console.log(JSON.stringify(report, null, 2));
-    } else {
-      console.log(formatBenchmarkReport(report));
-    }
     return;
   }
 

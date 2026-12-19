@@ -52,6 +52,10 @@
     getInput:()=>({...tasks.collect().data,browserTicket:browserDesk.ticket()}),openTask:id=>navigate(()=>bridge.openTask(id))});
   const harness=createHarness({$,el,icon,bridge,warn,errorText,focusPrompt});
   const anticipation=createAnticipation({$,el,icon,bridge,warn});
+  const followUps=createFollowUps({$,el,icon,prompt,bridge,invoke,focusPrompt,warn,extras:()=>{
+    const {data}=tasks.collect();
+    return tasks.loading() || !!(data.materials.length || data.format || browserDesk.ticket() || harness.useNotes());
+  }});
   const quick = createQuickAccess({ $, el, icon, bridge, prompt, panels, examples, chooseProject,
     openProject, errorText, openTask: id => navigate(() => bridge.openTask(id)) });
   const trail = createReadTrail({ $, el, icon, openFile: panels.preview, reference: path => quick.reference(path) });
@@ -111,9 +115,13 @@
       await action();
       after?.();
     } catch (err) {
-      if ($('review').open) review.error(errorText(err));
+      if ($('followEditor').open) {
+        $('followIssue').textContent=t(errorText(err));
+        $('followIssue').hidden=false;
+      }
+      else if ($('review').open) review.error(errorText(err));
       else if ($('settings').open) showSettingsError(errorText(err));
-      else warn(errorText(err));
+      else warn(t(errorText(err)));
     } finally {
       pending = false;
       controls();
@@ -226,7 +234,7 @@
       row.classList.toggle('running', item.status === 'running');
       const status = { running: t('进行中'), draft: t('已恢复'), interrupted: t('已停止'), error: t('出错') }[item.status] || date;
       const meta = [item.checkpoint ? t('检查点') : item.provider === 'local' ? '' : item.provider === 'agy' ? 'Antigravity' : item.provider === 'api' ? item.model : 'Codex',
-        status, drafts.has(item.id) ? (en?'Draft':'草稿') : ''].filter(Boolean).join(' · ');
+        status, item.queued ? item.queued+(en?' queued':' 条追问') : '', drafts.has(item.id) ? (en?'Draft':'草稿') : ''].filter(Boolean).join(' · ');
       open.append(el('span', 'ellipsis', title), el('span', 'task-meta ellipsis',meta));
       open.addEventListener('click', () => {
         if (active?.id !== item.id) navigate(() => bridge.openTask(item.id));
@@ -395,6 +403,7 @@
     if (role === 'assistant') response(node, content || '');
     else node.textContent = content;
     if (content && (role === 'assistant' || role === 'user')) chat.decorate(node,role,content);
+    if (role==='user' && entry.steered) node.prepend(el('span','steered-label',t('本轮补充')));
     tasks.decorate(node,entry,index);
     return node;
   }
@@ -542,12 +551,14 @@
     $('archived').hidden = !archived;
     $('archiveText').textContent = active?.checkpoint ? t('已载入检查点。') : local ? t('本地验证已结束。') : t('历史会话');
     $('keys').hidden = archived || local;
-    $('keys').textContent = state.busy ? t('Enter 换行 · Esc 停止') : t('Enter 发送 · Shift + Enter 换行');
+    $('keys').textContent = state.followUps?.canAdd ? t('Enter 排队 · Shift + Enter 换行 · Esc 停止')
+      : state.busy ? t('Enter 换行 · Esc 停止') : t('Enter 发送 · Shift + Enter 换行');
     model.disabled = fixed;
     mode.disabled = fixed || local || choice.provider==='agy';
     prefetch.disabled = fixed || local;
     prompt.disabled = pending || state.resolving || local || archived;
-    prompt.placeholder = state.busy ? t('可以先写追问，本轮结束后手动发送…') : local ? t('用两个临时文件验证预读效果，无需模型或项目。')
+    prompt.placeholder = state.followUps?.canAdd ? t('写下追问，按 Enter 加入队列…')
+      : state.busy ? t('可以先写追问，本轮结束后手动发送…') : local ? t('用两个临时文件验证预读效果，无需模型或项目。')
       : active ? t('继续当前任务…') : t('描述任务，拖入材料，或用 @ 引用工作区文件…');
     $('createFolder').disabled=navigating;
     tasks.sync(choice,disabled);
@@ -555,6 +566,7 @@
     jobs.sync(state);
     harness.sync(state,choice);
     anticipation.sync(state,choice);
+    followUps.sync(state,active,pending||stopping||state.resolving);
     quick.sync(state);
     trail.sync(state);
     $('scope').textContent = active?.checkpoint ? t('本地检查点 · 仅查看差异不会修改文件') : local ? t('本地验证 · 不调用模型')
@@ -667,7 +679,7 @@
     stopping = true;
     controls();
     try {
-      await bridge.stop();
+      await bridge.stop({taskId:state.activeId,turn:state.followUps?.turn||null});
     } catch (error) {
       warn(errorText(error));
       stopping = false;
@@ -819,10 +831,19 @@
   };
   new ResizeObserver(updateScroll).observe(stream);
   prompt.oninput = () => {
+    followUps.input();
     if (state && !locked()) $('send').disabled = tasks.loading() || !prompt.value.trim();
   };
   prompt.onkeydown = event => {
-    if (event.defaultPrevented || state?.busy) return;
+    if (event.defaultPrevented) return;
+    if (state?.busy) {
+      if (state.followUps?.canAdd && event.key==='Enter' && !event.shiftKey && !event.altKey &&
+          !event.isComposing && event.keyCode!==229) {
+        event.preventDefault();
+        if (!event.repeat) followUps.submitText(event.ctrlKey || event.metaKey);
+      }
+      return;
+    }
     if (event.key === 'ArrowUp' && !event.isComposing && event.keyCode!==229 && !event.ctrlKey &&
       !event.metaKey && !event.altKey && !event.shiftKey && !prompt.value) {
       const previous = state.messages.findLast(entry=>entry.role==='user');

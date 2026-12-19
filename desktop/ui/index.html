@@ -29,6 +29,8 @@
   <link rel="stylesheet" href="./anticipation.css">
   <link rel="stylesheet" href="./glass.css">
   <script src="./anticipation.js" defer></script>
+  <link rel="stylesheet" href="./followups.css">
+  <script src="./followups.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
@@ -160,6 +162,29 @@
         <div id="reviewSummary" role="status"></div>
         <button id="openReview" class="text-button" aria-haspopup="dialog">审查改动</button>
       </div>
+      <section id="followUps" hidden aria-labelledby="followCount">
+        <div id="followHeader" hidden>
+          <strong id="followCount"></strong>
+          <span class="ellipsis" id="followStatus" role="status"></span>
+          <button type="button" id="followToggle"></button>
+        </div>
+        <ol id="followList" hidden></ol>
+        <div id="followSend" hidden>
+          <span id="followHint" class="ellipsis"></span>
+          <button type="button" id="steerMessage" hidden></button>
+          <button type="button" id="queueMessage"></button>
+        </div>
+      </section>
+      <dialog id="followEditor" aria-labelledby="followLabel">
+        <h3 id="followLabel"></h3>
+        <textarea id="followText" aria-labelledby="followLabel" maxlength="12000" rows="5"></textarea>
+        <p id="followNote"></p>
+        <p role="alert" id="followIssue" hidden></p>
+        <div>
+          <button type="button" id="followCancel" class="text-button">取消</button>
+          <button type="button" id="followSave" class="primary"></button>
+        </div>
+      </dialog>
       <div id="archived" hidden>
         <span id="archiveText">此任务仅供查看。</span>
         <button id="resumeTask" class="text-button" hidden><svg class="icon" aria-hidden="true"><use href="#i-resume"/></svg>恢复为新任务</button>

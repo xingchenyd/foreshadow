@@ -1,10 +1,18 @@
-# Foreshadow Agent 0.10.0
+# Foreshadow Agent 0.11.0
 
 **English** · [简体中文](README.zh-CN.md) · [Install and connect](#install-and-connect) · [Predictive context](#predictive-context) · [Permissions and commands](#permissions-and-commands) · [Build](#build) · [Standalone MCP](../docs/DIRECT_MCP.md)
 
 Foreshadow is a general-purpose desktop agent harness. You supply the goal and context. Your chosen model interprets the request, plans, calls tools and produces the answer. Foreshadow manages workspaces, permissions, context and task progress. It can prepare relevant passages, table statistics and referenced files, updating its forecast as tools run. Vision, tool use and reasoning quality depend on the model and service you connect.
 
-[Watch 0.10.0 in action](../site/demos/agent-0.10.0.mp4) · [Astra and Neon at XHigh](../docs/XHIGH.md) · [0.8.0 predictive context trials](../docs/HARNESS.md)
+[0.10.0 walkthrough](../site/demos/agent-0.10.0.mp4) · [Public tasks](../docs/PAIRED.md) · [File access](../docs/PREDICTION_REAL.md)
+
+## Add instructions while a task runs
+
+- Press Enter during a run to queue a text follow-up. Shift+Enter inserts a newline. Edit, reorder, pause or remove up to eight follow-ups in the conversation.
+- Once Codex confirms the active turn, Ctrl+Enter (⌘+Enter on Mac) steers it immediately. An unconfirmed message stays in the composer.
+- Successful read-only turns can continue automatically. Confirm writes individually. Review paused queues after switching, cancellation, failure or restart. Saved queues require OS encryption.
+- Every follow-up starts a new model turn. Steering may also incur usage. The queue holds text only.
+
 
 ![Foreshadow workspace and prompt composer](../site/screenshots/harness.png)
 
@@ -14,11 +22,11 @@ The blue double-stroke mark identifies the app, sidebar and assistant responses.
 
 | Platform | Preview | Installation |
 | --- | --- | --- |
-| Windows x64 | [Download ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-win32-x64.zip) | Unsigned preview. Extract the entire folder and run `Foreshadow Agent.exe` alongside its DLLs, `resources` and `locales`. |
-| macOS · Apple silicon | [Download arm64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-darwin-arm64.zip) | Check **About This Mac**. Extract the archive and move the complete `Foreshadow Agent.app` bundle to Applications. |
-| macOS · Intel | [Download x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-darwin-x64.zip) | Follow the same installation steps with the Intel archive. |
+| Windows x64 | [Download ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-win32-x64.zip) | Unsigned preview. Extract the entire folder and run `Foreshadow Agent.exe` alongside its DLLs, `resources` and `locales`. |
+| macOS · Apple silicon | [Download arm64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-darwin-arm64.zip) | Check **About This Mac**. Extract the archive and move the complete `Foreshadow Agent.app` bundle to Applications. |
+| macOS · Intel | [Download x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-darwin-x64.zip) | Follow the same installation steps with the Intel archive. |
 
-Download the matching `.zip.sha256` from the [release page](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.10.0). In the download folder on Windows, run `Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.10.0-win32-x64.zip` in PowerShell and compare the digest. On macOS run `shasum -a 256 -c Foreshadow-Agent-0.10.0-darwin-arm64.zip.sha256`, replacing `arm64` with `x64` on Intel.
+Download the matching `.zip.sha256` from the [release page](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.11.0). In the download folder on Windows, run `Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.11.0-win32-x64.zip` in PowerShell and compare the digest. On macOS run `shasum -a 256 -c Foreshadow-Agent-0.11.0-darwin-arm64.zip.sha256`, replacing `arm64` with `x64` on Intel.
 
 **Mac stability testing.** Both Mac previews use ad hoc signatures. They lack an Apple Developer ID signature and Apple notarization. macOS may block launch. Keep system protections enabled. The [macOS guide](../docs/MACOS.md#english) covers installation, builds and feedback. We welcome reproducible issues with private details removed and pull requests with fixes.
 
@@ -43,7 +51,7 @@ Foreshadow starts the official local [Codex App Server](https://developers.opena
 ### Other providers and the local demo
 
 - **Claude API** Use your own [Anthropic Messages API](https://platform.claude.com/docs/en/api/typescript/messages/create) key. In **Other model APIs**, select Anthropic, enter `https://api.anthropic.com/v1/messages` and a model ID allowed for your key. This uses Anthropic API quota. Foreshadow leaves your Claude desktop sign-in untouched.
-- **WorkBuddy** Version 0.10.0 has no direct WorkBuddy account integration. The [official Open API](https://open.workbuddy.cn/en/docs/openapi) requires developer registration, a third-party application, registered callbacks, scopes and user authorization through OAuth 2.1. Signing into WorkBuddy or installing CodeBuddy Code alone does not grant these permissions.
+- **WorkBuddy** Version 0.11.0 has no direct WorkBuddy account integration. The [official Open API](https://open.workbuddy.cn/en/docs/openapi) requires developer registration, a third-party application, registered callbacks, scopes and user authorization through OAuth 2.1. Signing into WorkBuddy or installing CodeBuddy Code alone does not grant these permissions.
 - **Other model APIs** Start a new task and open **Models → Other model APIs**. Choose a protocol, enter the full endpoint, a model ID with tool support and a key, then click **Use this API**. Supported paths include OpenAI-compatible `/chat/completions`, Anthropic `/v1/messages` and Gemini `/models/MODEL_ID:generateContent`. The Gemini path must match the model ID. Remote endpoints require HTTPS and a key. Only `localhost` and `127.0.0.1` may use HTTP or omit the key.
 - **Local demo** No account is required. Use the top-right demo to try read-ahead on temporary files. Open **Read trail** to inspect prediction hits, direct reads and other cache reuse. The demo waits for prefetch to complete, so its timings cannot establish a speedup for real tasks.
 
@@ -91,7 +99,7 @@ After sending, open **Forecast** at the top of the conversation for the latest t
 
 **Budgets and continuation.** Each source gets up to about 1,700 UTF-16 code units within a shared preparation budget of up to 6,200. The evidence block including its wrapper is capped at 6,600 units. Prompt length and request limits can reduce that allowance. Recognized full-text or verbatim requests and insufficient budgets fall back to standard attachment handling. Check truncation notices, split files and ask the model to read further if needed. Prediction cannot recover pages or cells that were never extracted.
 
-**Compare like for like.** Start new conversations with the same model, reasoning effort, permissions, file prefetch strategy, prompt and materials. Toggle only **Predictive context**. Check answers before comparing time and usage. See [Astra and Neon at XHigh](../docs/XHIGH.md) and the [earlier on/off comparison](../docs/HARNESS.md).
+[Two-model protocol and limitations](../docs/PAIRED.md)
 
 ## Task queue and two agents
 
@@ -171,7 +179,7 @@ Before sending, use **Prefetch and task options** to choose Adaptive, Smart, Bal
 
 Open **Usage** to distinguish local tool reuse from model-reported tokens. A file hit can also come from a previous explicit read. Codex input tokens include cached input. For agy, use its reported total. Cache-read and thinking counters are reported separately and can overlap other counters. A response step does not establish a billable model request. Request bytes cannot be converted directly to tokens.
 
-In an [earlier eight-run comparison with Codex](../docs/LIVE.md), both groups passed all four tasks. Adaptive runs took longer in all four pairs. A prefetch hit alone cannot establish a faster task or lower quota use. See the 0.6.0 [report export](pictures/report-060.png) and [booking app preview](pictures/booking-060.png) for earlier examples.
+[Read-ahead hits, latency and cost](../docs/PREDICTION_REAL.md)
 
 ## Shortcuts
 

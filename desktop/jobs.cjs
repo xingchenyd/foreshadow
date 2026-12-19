@@ -259,7 +259,7 @@ class JobQueue{
       const tasks=this.history.tasks;
       tasks.unshift(task);
       if(tasks.length>40){
-        const index=tasks.findLastIndex(t=>t.status!=='running'&&!this.reviews.has(t.id)&&
+        const index=tasks.findLastIndex(t=>t.status!=='running'&&!this.reviews.has(t.id)&&!h.followUps?.queues.has(t.id)&&
           !h.slots.some(s=>s.activeId===t.id||s.reviewPending===t.id)&&!this.owner(t.id));
         if(index>=0)tasks.splice(index,1);
       }
@@ -293,7 +293,7 @@ class JobQueue{
       if(tasks.some(t=>t.id===id))continue;
       if(!lane.reviewPending||lane.review.checkpointId){this.reviews.delete(id);continue;}
       tasks.unshift(lane.current);
-      const old=tasks.findLastIndex(t=>t.status!=='running'&&!this.reviews.has(t.id)&&
+      const old=tasks.findLastIndex(t=>t.status!=='running'&&!this.reviews.has(t.id)&&!this.host.followUps?.queues.has(t.id)&&
         !this.host.slots.some(s=>s.activeId===t.id||s.reviewPending===t.id)&&!this.owner(t.id));
       if(tasks.length>40&&old>=0)tasks.splice(old,1);
     }

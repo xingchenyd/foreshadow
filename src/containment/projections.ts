@@ -148,8 +148,14 @@ async function boundedMaterial(absPath: string, limit: number): Promise<[Buffer,
 const MAX_REUSE_BYTES = 64 * 1024;
 const MAX_REUSE_LINES = 2048;
 
+// A direct session may retain up to eight larger windows after an ordinary
+// foreground read. This changes neither the bytes read nor the returned text.
+export function smallReadWindow(bytes: number, lines: number): boolean {
+  return bytes <= MAX_REUSE_BYTES && lines <= MAX_REUSE_LINES;
+}
+
 export async function executeReadMaterial(
-  op: NormalizedReadOp, prefetchLimit?: number, retainSmallFile = false
+  op: NormalizedReadOp, prefetchLimit?: number, retain: boolean | 'expanded' = false
 ): Promise<WideReadMaterial> {
   const [rawBuffer, stat] = prefetchLimit === undefined
     ? await Promise.all([fs.promises.readFile(op.absPath), fs.promises.stat(op.absPath)])
@@ -158,8 +164,10 @@ export async function executeReadMaterial(
   const rawContent = rawBuffer.toString('utf8');
   const { segments, lineEnding } = partitionPreservingLineEndings(rawContent);
   const totalLines = segments.length;
-  const keepAll = retainSmallFile && prefetchLimit === undefined && stat.isFile() &&
-    rawBuffer.length === stat.size && rawBuffer.length <= MAX_REUSE_BYTES && totalLines <= MAX_REUSE_LINES;
+  const keepAll = retain && prefetchLimit === undefined && stat.isFile() && rawBuffer.length === stat.size &&
+    (retain === 'expanded'
+      ? rawBuffer.length <= 512 * 1024 && totalLines <= 16384
+      : smallReadWindow(rawBuffer.length, totalLines));
 
   const sliceStartIdx = Math.max(0, op.startLine - 1);
   const sliceEndIdx = Number.isFinite(op.endLine)

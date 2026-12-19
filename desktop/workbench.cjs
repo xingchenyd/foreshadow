@@ -3,6 +3,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const {Workspace}=require('./workspace.cjs');
 const {JobQueue}=require('./jobs.cjs');
+const {FollowUps}=require('./followups.cjs');
 const {LocalStore}=require('./storage.cjs');
 const {Terminal,gitInfo,switchBranch,previewFile,listFiles,findFiles,projectRoot}=require('./project.cjs');
 
@@ -37,16 +38,19 @@ class Workbench {
     this.active=this.addSlot();
     this.operation=false;
     this.jobs=new JobQueue(this,sameProject);
+    this.followUps=new FollowUps(this);
   }
   addSlot() {
     const lane=new Workspace({...this.options,history:this.slots[0]?.history,storage:this.storage,update:()=>this.notify()});
     lane.api=this.slots[0]?.api||null;
+    lane.keepTask=id=>this.followUps?.queues.has(id);
     this.slots.push(lane);
     return lane;
   }
   notify() {
     if(!this.closed && this.active){
       this.jobs?.maintainReviews();
+      this.followUps?.observe();
       this.jobs?.wake();
       this.options.update();
     }
@@ -57,6 +61,7 @@ class Workbench {
   get reviewPending() { return this.slots.some(s=>s.reviewPending&&!s.review?.checkpointId)||this.jobs.reviewPending; }
   get reviewLane(){return this.jobs.reviews.get(this.active.activeId)||this.active;}
   get activeCount(){return this.slots.filter(s=>s.pending).length+this.jobs.count;}
+  followUp(input){return this.followUps.action(input);}
   jobAction(input){
     this.navigable();
     return this.jobs.action(input);
@@ -70,7 +75,11 @@ class Workbench {
       view.checkpointActive=managed.review.checkpointId||null;
     }
     if(this.jobs.owner(view.activeId)&&this.active.current?.status==='running')view.busy=true;
-    return {...view,servers:this.storage.servers,terminal:this.terminal.state,
+    for (const item of view.sessions) {
+      const q=this.followUps.queues.get(item.id);
+      if (q) item.queued=q.items.length;
+    }
+    return {...view,followUps:this.followUps.state(),servers:this.storage.servers,terminal:this.terminal.state,
       activeCount:this.activeCount,jobs:this.jobs.state(),
       checkpoints:this.storage.list.filter(c=>c.cwd===this.cwd)};
   }
@@ -153,7 +162,12 @@ class Workbench {
     this.active.run(input);
   }
   demo() { this.navigable();this.checkCapacity();this.active.demo(); }
-  resumeTask() { this.navigable();this.active.resumeTask(); }
+  resumeTask() {
+    this.navigable();
+    const from=this.active.activeId;
+    this.active.resumeTask();
+    this.followUps.recover(from,this.active.current);
+  }
   resolveChange(arg) {
     if(arg?.action==='undo') this.ensureFree();
     const lane=this.reviewLane;
@@ -162,7 +176,10 @@ class Workbench {
       if(lane!==this.active&&!lane.reviewPending)this.jobs.reviews.delete(lane.activeId);
     });
   }
-  stop() {
+  stop(input) {
+    if (input && (this.active.activeId!==input.taskId || (this.active.pending?.key||null)!==input.turn)) {
+      throw new Error('当前会话或追问已变化，请重新检查。');
+    }
     const run=this.jobs.owner(this.active.activeId);
     return run?this.jobs.action({action:'stop',id:run.item.id}):this.active.stop();
   }

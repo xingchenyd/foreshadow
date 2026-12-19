@@ -1,24 +1,32 @@
-# Foreshadow Agent 0.10.0
+# Foreshadow Agent 0.11.0
 
 **简体中文** · [English](README.md) · [安装与连接](#安装与连接) · [预测上下文](#预测上下文) · [权限与命令](#权限与命令) · [源码构建](#源码构建) · [独立 MCP](../docs/DIRECT_MCP.md)
 
 Foreshadow 是一个通用桌面 Agent 运行环境。你给出目标和可用材料，所选模型负责理解、规划、调用工具和生成内容。Foreshadow 管理工作区、权限、上下文与任务进度，支持提前准备附件相关段落、表格统计和引用文件，按实际调用更新后续路径。模型是否能看图、使用工具或完成复杂推理，取决于你接入的模型和服务。
 
-[0.10.0 实机演示](../site/demos/agent-0.10.0.mp4) · [Astra 与 Neon 极高档对照](../docs/XHIGH.md) · [0.8.0 预测上下文实验](../docs/HARNESS.md)
+[0.10.0 实机演示](../site/demos/agent-0.10.0.mp4) · [主流基准样本](../docs/PAIRED.md) · [文件读取](../docs/PREDICTION_REAL.md)
+
+## 在任务运行中补充要求
+
+- 运行中按 Enter 把纯文字加入当前对话，Shift+Enter 换行。每个会话最多 8 条。可点文字修改，用箭头调整顺序，或暂停、删除。
+- 官方 Codex 已进入当前轮后，Ctrl+Enter 可以立即补充要求。Mac 上使用 ⌘+Enter。看见确认后再判断是否需要追问。没有收到确认时保留草稿。
+- 只读任务成功后可以逐条续发。写入需逐条确认。停止、失败、切换或重启后检查与恢复队列。系统加密存储可用时本地保存，恢复时需重新确认，避免自动执行旧指令。
+- 追问使用新的模型回合，立即引导也可能产生额外用量。已保留的附件不会自动附到纯文本队列中。
+
 
 ![Foreshadow 通用工作台与输入区](../site/screenshots/harness.png)
 
 ## 安装与连接
 
-0.10.0 在桌面图标、侧栏和助手回复中使用统一的蓝色双折线。玻璃风格界面支持深浅主题、中英文和键盘导航。系统要求降低透明度时，工作台改用不透明渐变。左下角可切换语言和主题。
+0.11.0 在桌面图标、侧栏和助手回复中使用统一的蓝色双折线。玻璃风格界面支持深浅主题、中英文和键盘导航。系统要求降低透明度时，工作台改用不透明渐变。左下角可切换语言和主题。
 
 | 平台 | 预览包 | 安装 |
 | --- | --- | --- |
-| Windows x64 | [下载 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-win32-x64.zip) | 未签名。解压到新目录，保留 DLL、`resources` 与 `locales`，启动 `Foreshadow Agent.exe`。 |
-| macOS · Apple 芯片 | [下载 arm64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-darwin-arm64.zip) | 在「关于本机」确认芯片，完整解压后将 `Foreshadow Agent.app` 移到「应用程序」。 |
-| macOS · Intel | [下载 x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/Foreshadow-Agent-0.10.0-darwin-x64.zip) | 安装步骤相同。选择与 Mac 处理器匹配的版本。 |
+| Windows x64 | [下载 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-win32-x64.zip) | 未签名。解压到新目录，保留 DLL、`resources` 与 `locales`，启动 `Foreshadow Agent.exe`。 |
+| macOS · Apple 芯片 | [下载 arm64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-darwin-arm64.zip) | 在「关于本机」确认芯片，完整解压后将 `Foreshadow Agent.app` 移到「应用程序」。 |
+| macOS · Intel | [下载 x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-darwin-x64.zip) | 安装步骤相同。选择与 Mac 处理器匹配的版本。 |
 
-在[发布页](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.10.0)下载对应的 `.zip.sha256`。Windows 在下载目录用 PowerShell 运行 `Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.10.0-win32-x64.zip` 并比对。macOS 在下载目录运行 `shasum -a 256 -c Foreshadow-Agent-0.10.0-darwin-arm64.zip.sha256`，Intel 用户将 `arm64` 换为 `x64`。
+在[发布页](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.11.0)下载对应的 `.zip.sha256`。Windows 在下载目录用 PowerShell 运行 `Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.11.0-win32-x64.zip` 并比对。macOS 在下载目录运行 `shasum -a 256 -c Foreshadow-Agent-0.11.0-darwin-arm64.zip.sha256`，Intel 用户将 `arm64` 换为 `x64`。
 
 **Mac 稳定性测试。** 两个 Mac 预览包使用临时签名，没有 Apple Developer ID 签名，也未经 Apple 公证。系统可能阻止启动。请保留系统保护设置，参阅 [macOS 安装、构建与反馈指南](../docs/MACOS.md)。欢迎提交脱敏的复现步骤和修复 PR。
 
@@ -43,7 +51,7 @@ Foreshadow 启动本机官方 [Codex App Server](https://developers.openai.com/c
 ### 其他模型与本地演示
 
 - **Claude API**　可用自己的 [Anthropic Messages API](https://platform.claude.com/docs/en/api/typescript/messages/create) 密钥。在「其他模型 API」选 Anthropic，填写 `https://api.anthropic.com/v1/messages` 和获准使用的模型 ID。此方式使用 Anthropic API 额度，应用不读取 Claude 桌面登录状态。
-- **WorkBuddy**　0.10.0 尚未提供 WorkBuddy 账号直连。[官方 Open API](https://open.workbuddy.cn/docs/openapi) 要求先注册开发者与第三方应用，配置回调和授权范围，再由用户完成 OAuth 2.1 授权。单独登录 WorkBuddy 桌面端或安装 CodeBuddy Code 无法为 Foreshadow 完成此授权。
+- **WorkBuddy**　0.11.0 尚未提供 WorkBuddy 账号直连。[官方 Open API](https://open.workbuddy.cn/docs/openapi) 要求先注册开发者与第三方应用，配置回调和授权范围，再由用户完成 OAuth 2.1 授权。单独登录 WorkBuddy 桌面端或安装 CodeBuddy Code 无法为 Foreshadow 完成此授权。
 - **其他模型 API**　新建任务后进入「模型连接 → 其他模型 API」。选择协议，填写完整请求地址、支持工具调用的模型 ID 和密钥，点「使用此 API」。支持 OpenAI 兼容的 `/chat/completions`、Anthropic `/v1/messages` 和 Gemini `/models/MODEL_ID:generateContent`。Gemini 路径中的 ID 须与模型名一致。远程端点需要 HTTPS 和密钥，只有 `localhost` 和 `127.0.0.1` 可以使用 HTTP 或留空密钥。
 - **本地验证**　无需账号。右上角的演示用临时文件验证预读，再打开「读取轨迹」查看预测命中、直接读取与其他复用。演示会主动等待预读完成，无法据此推算整个任务的速度。
 
@@ -91,7 +99,7 @@ Foreshadow 启动本机官方 [Codex App Server](https://developers.openai.com/c
 
 **预算和后续读取。** 单个来源最多分配约 1,700 个 UTF-16 代码单元，多个来源共享最多 6,200 个单元的准备预算。加上封装说明的证据块上限为 6,600 个单元，实际还受问题长度和总请求预算约束。若识别出逐字、全文等需求，或空间不足，应用回到常规附件摘录流程。需要全文时应检查截断提示，分拆原件并要求模型按需续读。预测无法恢复未提取的页或单元格。
 
-**怎样做公平比较。** 对同一份材料，在新会话中保持模型、推理档位、权限、问题和文件预读策略一致，仅切换「预测上下文」。先核对答案，再比较时间和用量。详见 [Astra 与 Neon 极高档实测](../docs/XHIGH.md)和[上一版开关对照](../docs/HARNESS.md)。
+[双模型公开任务方法和限制](../docs/PAIRED.md)
 
 ## 任务队列与双 Agent
 
@@ -171,7 +179,7 @@ API 只接受单行可见命令，最多 800 个字符。手动「终端」单�
 
 点「用量」区分本地工具缓存与模型报告的 Token。文件复用也可能来自上次主动读取。Codex 的缓存输入已包含在输入 Token 中。agy 单独报告缓存读取与推理 Token，应以其报告的总量为准，避免重复相加。一次响应步骤不等于一次可计费的模型调用。请求字节数也不能直接换算成 Token。
 
-[旧版八轮 Codex 对照](../docs/LIVE.md)中，两组各 4 项任务均通过，自适应组四次耗时都更长。预读命中不能证明整轮任务更快或更省额度。另可查看 0.6.0 实测的[报告导出](pictures/report-060.png)和[预约应用预览](pictures/booking-060.png)。
+[文件预读的命中、耗时与代价](../docs/PREDICTION_REAL.md)
 
 ## 快捷操作
 
