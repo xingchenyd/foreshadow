@@ -1,6 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { taskCandidates, type TaskFileHint } from './task-hints.js';
+import { taskCandidates, eligible as taskSource, type TaskFileHint } from './task-hints.js';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { ForeshadowRuntime } from '../runtime.js';
 import type { GrepSearchRequest, GrepSearchResult, ReadFileResult } from '../types.js';
@@ -44,6 +44,12 @@ export interface DirectStats {
   admittedBytes: number;
   /** Absent literal sequences in unchanged files. Never a prediction hit. */
   skippedFileReads?: number;
+  /** Explicit single-file searches on unchanged, already requested source text. */
+  reusedSearchInputs?: number;
+  /** In-memory retention is separate from actual speculative file reads. */
+  retainedSearchSources?: number;
+  retainedSearchBytes?: number;
+  reusedFileViews?: number;
   completedHits: number;
   inFlightHits: number;
   directExecutions: number;
@@ -123,6 +129,7 @@ class DirectRuntime extends ForeshadowRuntime {
     if (settings.prefetch === 'adaptive') {
       this.adaptive = new AdaptiveAdmission();
       this.lattice.enableSearchFilter();
+      this.lattice.enableSearchReuse(file => taskSource(file) && !this.pending.has(file));
     }
     if (settings.prefetch === 'smart' || this.adaptive) {
       this.smart = new SmartPredictor(this.pathGuard.rootReal, settings.taskType ?? 'auto', settings.gitHistory === true, !!this.adaptive);
@@ -173,7 +180,9 @@ class DirectRuntime extends ForeshadowRuntime {
     const response = await super.grepSearch(req);
     this.previousWindow = undefined;
     this.misses.clear();
-    this.predict(() => this.smart ? this.smart.search(response.result) : searchTarget(response.result));
+    if (this.adaptive && this.lattice.keptFromSearch(response.result.path)) {
+      this.smart?.search(response.result);
+    } else this.predict(() => this.smart ? this.smart.search(response.result) : searchTarget(response.result));
     return response;
   }
 
@@ -282,6 +291,7 @@ class DirectRuntime extends ForeshadowRuntime {
       event,
       ...(this.adaptive ? { adaptive: { ...this.adaptive.stats }, skippedFileReads: this.lattice.skippedFileReads() } : {}),
       ...(this.smart ? { predictionHits: this.predictionHits } : {}),
+      ...this.lattice.searchReuse(),
       ...(prediction ? { prediction: structuredClone(prediction) } : {}),
       ...(this.smart?.historyState ? { gitHistory: this.smart.historyState } : {}),
       attempted: this.attemptedFiles.size,

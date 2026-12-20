@@ -162,6 +162,8 @@ export function smallReadWindow(bytes: number, lines: number): boolean {
 type IndexedRead = Omit<WideReadMaterial, 'segmentsSlice'> & {
   text: string;
   offsets: Uint32Array;
+  dev: number;
+  ino: number;
 };
 export type ReadMaterial = WideReadMaterial | IndexedRead;
 
@@ -205,7 +207,7 @@ export async function executeReadMaterial(
   if (retain === 'indexed' && stat.isFile() && rawBuffer.length === stat.size && rawBuffer.length <= 512 * 1024 &&
       (prefetchLimit === undefined || (op.startLine === 1 && op.endLine === Infinity))) {
     const index = indexLines(rawContent);
-    if (index) return { ...base, ...index, startLine: 1, endLine: Infinity };
+    if (index) return { ...base, ...index, dev: stat.dev, ino: stat.ino, startLine: 1, endLine: Infinity };
   }
   const { segments, lineEnding } = partitionPreservingLineEndings(rawContent);
   const totalLines = segments.length;
@@ -559,8 +561,21 @@ export function subsumesGrep(
 // A batch shares only the directory walk and decoded file bytes. It keeps
 // independent match lists, caps and exact totals. The optional session
 // filter retains only signatures and cannot return an earlier scan.
+// An explicit, single-file search may borrow one previously requested
+// source. An adaptive caller can instead offer to keep that same scan.
+type SelectedFile = Pick<IndexedRead, 'text' | 'offsets'> | { offer: (text: string, after: fs.Stats) => void };
+export function scanMaterial(op: NormalizedGrepOp, stat: fs.Stats, text: string): ReadMaterial | undefined {
+  if (text.includes('\uFFFD') || text.includes('\0') || Buffer.byteLength(text) !== stat.size) return;
+  const index = indexLines(text);
+  if (!index) return;
+  return { ...index, canonicalPath: op.canonicalDir, absPath: op.absDir, dev: stat.dev, ino: stat.ino,
+    mtimeMs: stat.mtimeMs, ctimeMs: stat.ctimeMs, size: stat.size,
+    sha256: crypto.createHash('sha256').update(text).digest('hex'), startLine: 1, endLine: Infinity };
+}
+
 export async function executeGrepPass(
-  ops: NormalizedGrepOp[], pathGuard: PathGuard, filter?: SearchFilter
+  ops: NormalizedGrepOp[], pathGuard: PathGuard, filter?: SearchFilter,
+  existing?: (op: NormalizedGrepOp, stat: fs.Stats) => SelectedFile | undefined
 ): Promise<GrepSearchResult[]> {
   const op = ops[0];
   if (!op || ops.some(q => q.absDir !== op.absDir || q.includeGlob !== op.includeGlob ||
@@ -569,9 +584,17 @@ export async function executeGrepPass(
   const check = filter?.prepare(ops);
   const globMatcher = compileGlobMatcher(op.includeGlob);
 
-  if ((await fs.promises.stat(op.absDir)).isFile()) {
+  const stat = await fs.promises.stat(op.absDir);
+  let selected: SelectedFile | undefined;
+  let scanned: {text: string; after: fs.Stats} | undefined;
+  if (stat.isFile()) {
     const rel = pathGuard.resolve(op.absDir).canonicalRel;
-    if (!globMatcher || globMatcher(rel)) candidateFiles.push({ canonicalRel: rel, absPath: op.absDir });
+    if (!globMatcher || globMatcher(rel)) {
+      candidateFiles.push({ canonicalRel: rel, absPath: op.absDir });
+      // Only an explicitly named file may use its previous decoded source.
+      // Directory scans always discover their own current matches.
+      selected = existing?.(op, stat);
+    }
   } else {
     await walkTree(op.absDir, Infinity, (_, relative, directory) => {
       if (directory) return;
@@ -600,15 +623,35 @@ export async function executeGrepPass(
   async function worker(slot: number): Promise<void> {
     while (next < candidateFiles.length) {
       const file = candidateFiles[next++];
-      if (check && await check.skip(file.absPath)) continue;
-      const text = await readSearchText(file.absPath, check);
+      if (!selected && check && await check.skip(file.absPath)) continue;
+      const text = selected && 'text' in selected ? selected.text :
+        await readSearchText(file.absPath, check, selected ? found => { scanned = found; } : undefined);
       if (!text) continue;
       let folded: string | undefined;
       const active = queries.filter(({q, literal}) => q.isRegex || text.includes(q.pattern) ||
         (!q.caseSensitive && (folded ??= text.toLowerCase()).includes(literal)));
       if (!active.length) continue;
+      // On an indexed source we can jump to the next matching line. Keep
+      // the usual per-line matcher for Unicode folds that may shift columns,
+      // empty patterns, mixed passes and line separators.
+      const one = active[0];
+      const offsets = selected && 'offsets' in selected && active.length === 1 &&
+        !one.q.isRegex && one.literal && !/[\r\n]/.test(one.literal) &&
+        (one.q.caseSensitive || !/[^\x00-\x7f]/.test(text)) ? selected.offsets : undefined;
+      const haystack = offsets && !one.q.caseSensitive ? folded ?? text.toLowerCase() : text;
       let lineNumber = 0;
       for (let start = 0; start < text.length;) {
+        if (offsets) {
+          const hit = haystack.indexOf(one.literal, start);
+          if (hit < 0) break;
+          let hi = offsets.length - 1;
+          while (hi - lineNumber > 1) {
+            const mid = (lineNumber + hi) >>> 1;
+            if (offsets[mid] <= hit) lineNumber = mid;
+            else hi = mid;
+          }
+          start = offsets[lineNumber];
+        }
         const lf = text.indexOf('\n', start);
         const end = lf < 0 ? text.length : lf > start && text[lf-1] === '\r' ? lf-1 : lf;
         const lineText = text.slice(start, end);
@@ -633,6 +676,9 @@ export async function executeGrepPass(
     }
   }
   await Promise.all(Array.from({length: slots}, (_, i) => worker(i)));
+  if (scanned && selected && 'offer' in selected && queries.some(q => q.totalMatches > 0)) {
+    selected.offer(scanned.text, scanned.after);
+  }
   return queries.map(({q, totalMatches, lanes, context}) => {
     const sorted = lanes.flat().sort((a, b) => a.file === b.file ? a.lineNumber - b.lineNumber : a.file < b.file ? -1 : 1);
     const matches = sorted.slice(0, q.maxResults);
@@ -645,11 +691,12 @@ export async function executeGrepPass(
   });
 }
 
-async function readSearchText(abs: string, check?: ReturnType<SearchFilter['prepare']>): Promise<string | undefined> {
+async function readSearchText(abs: string, check?: ReturnType<SearchFilter['prepare']>,
+  keep?: (item: {text: string; after: fs.Stats}) => void): Promise<string | undefined> {
   try {
     const fh = await fs.promises.open(abs, 'r');
     try {
-      const collect = check?.observe(abs, fh);
+      const collect = !keep && check?.observe(abs, fh);
       const probe = Buffer.allocUnsafe(1024);
       let used = 0;
       while (used < probe.length) {
@@ -661,6 +708,10 @@ async function readSearchText(abs: string, check?: ReturnType<SearchFilter['prep
       // Positional reads above leave the file cursor at byte zero.
       const text = used < probe.length ? probe.toString('utf8', 0, used) : await fh.readFile('utf8');
       if (collect) await collect(text).catch(() => undefined);
+      if (keep) {
+        const after = await fh.stat().catch(() => undefined);
+        if (after) keep({text, after});
+      }
       return text;
     } finally {
       await fh.close();

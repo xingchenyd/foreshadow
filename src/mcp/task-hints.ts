@@ -7,7 +7,7 @@ export interface TaskFileHint {
   source: 'path' | 'module';
 }
 const SENSITIVE = /^(?:\.|secrets?|credentials?|auth|tokens?|passwords?|private|config\.local)(?:[._-]|$)/i;
-function eligible(file: unknown): file is string {
+export function eligible(file: unknown): file is string {
   return typeof file === 'string' && file.length <= 200 && SOURCE.test(file)
     && /^(?:[\w-][\w.-]{0,63}\/){0,10}[\w-][\w.-]{0,79}$/.test(file)
     && !file.includes('..') && !file.split('/').some(x => SKIP_DIR.test(x) || SENSITIVE.test(x));

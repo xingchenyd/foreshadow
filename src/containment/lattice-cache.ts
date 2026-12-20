@@ -25,6 +25,7 @@ import {
   projectGrepSearch,
   projectListDir,
   projectReadFile,
+  scanMaterial,
   smallReadWindow,
   subsumesGrep,
   subsumesListDir,
@@ -34,6 +35,8 @@ import {
 
 interface CachedReadEntry {
   expanded?: boolean;
+  speculative?: boolean;
+  fromSearch?: boolean;
   generation: number;
   op: NormalizedReadOp;
   material: ReadMaterial;
@@ -94,6 +97,27 @@ export interface LatticeHooks {
  */
 export class SwanContainmentLattice {
   private searchFilter?: SearchFilter;
+  private searchesFromReads = 0;
+  private retainedSources = 0;
+  private retainedBytes = 0;
+  private viewsFromSearch = 0;
+  private retainSource?: (file: string) => boolean;
+
+  public enableSearchReuse(eligible: (file: string) => boolean): void {
+    this.retainSource = eligible;
+  }
+
+  public searchReuse() {
+    return {
+      ...(this.searchesFromReads ? { reusedSearchInputs: this.searchesFromReads } : {}),
+      ...(this.retainedSources ? { retainedSearchSources: this.retainedSources, retainedSearchBytes: this.retainedBytes,
+        reusedFileViews: this.viewsFromSearch } : {}),
+    };
+  }
+
+  public keptFromSearch(file: string): boolean {
+    return this.readCache.some(r => r.fromSearch && r.op.canonicalPath === file);
+  }
 
   public enableSearchFilter(): void {
     this.searchFilter ??= new SearchFilter();
@@ -260,6 +284,25 @@ export class SwanContainmentLattice {
     );
   }
 
+  private cacheRead(entry: CachedReadEntry): void {
+    // Bound incremental retention to eight expanded entries, at most
+    // 4 MiB of input data and 131,072 segments across all eight. Remove
+    // only these ordinary entries, leaving speculative credit untouched.
+    if (entry.expanded) {
+      let retained = 0;
+      for (let i = this.readCache.length - 1; i >= 0; i--) {
+        if (this.readCache[i].expanded && ++retained === 8) {
+          this.readCache.splice(i, 1);
+          break;
+        }
+      }
+    }
+    this.readCache.push(entry);
+    if (this.readCache.length > 256) {
+      this.readCache.shift();
+    }
+  }
+
   public async resolveReadFile(
     req: ReadFileRequest,
     isSpeculativePrefetch: boolean = false,
@@ -293,6 +336,11 @@ export class SwanContainmentLattice {
         continue;
       }
 
+      if (!isSpeculativePrefetch) {
+        if (entry.fromSearch) this.viewsFromSearch++;
+        entry.fromSearch = false;
+        entry.speculative = false;
+      }
       const projected = projectReadFile(entry.material, normOp);
       const waitMs = performance.now() - t0;
       const saved = Math.max(0, entry.executionDurationMs - waitMs);
@@ -376,20 +424,8 @@ export class SwanContainmentLattice {
         const expanded = this.expandWindows && !isSpeculativePrefetch &&
           !smallReadWindow(material.size, material.totalLines) &&
           (material.startLine < normOp.startLine || material.endLine > normOp.endLine);
-        // Bound incremental retention to eight expanded entries, at most
-        // 4 MiB of input data and 131,072 segments across all eight. Remove
-        // only these ordinary entries, leaving speculative credit untouched.
-        if (expanded) {
-          let retained = 0;
-          for (let i = this.readCache.length - 1; i >= 0; i--) {
-            if (this.readCache[i].expanded && ++retained === 8) {
-              this.readCache.splice(i, 1);
-              break;
-            }
-          }
-        }
-        this.readCache.push({
-          expanded,
+        this.cacheRead({
+          expanded, speculative: isSpeculativePrefetch,
           generation: this.workspaceGeneration,
           // Only the completed entry can cover additional lines. Prediction and
           // the reply still see exactly the caller's requested window.
@@ -397,9 +433,6 @@ export class SwanContainmentLattice {
           material,
           executionDurationMs: taskRecord.executionDurationMs,
         });
-        if (this.readCache.length > 256) {
-          this.readCache.shift();
-        }
       }
       if (!isSpeculativePrefetch) {
         this.directExecutions++;
@@ -468,6 +501,40 @@ export class SwanContainmentLattice {
     );
   }
 
+  // Receipt from an actual read of this file only. A different literal
+  // still runs through the normal matcher, limits and excerpt generation.
+  private readonly searchedText = (op: NormalizedGrepOp, stat: fs.Stats) => {
+    const before = Date.now() - 1000;
+    if (!this.expandWindows || stat.nlink !== 1 || stat.ino <= 0 || stat.size > 512 * 1024 ||
+        stat.mtimeMs <= 0 || stat.ctimeMs <= 0 || stat.mtimeMs >= before || stat.ctimeMs >= before) return;
+    const entry = this.readCache.findLast(r => r.op.absPath === op.absDir);
+    const m = entry?.material;
+    if (entry?.speculative) return;
+    if (m && 'offsets' in m && m.dev === stat.dev && m.ino === stat.ino && m.size === stat.size &&
+        m.mtimeMs === stat.mtimeMs && m.ctimeMs === stat.ctimeMs && !m.text.includes('\0')) {
+      this.searchesFromReads++;
+      return { text: m.text, offsets: m.offsets };
+    }
+    if (!this.retainSource?.(op.canonicalDir)) return;
+    const generation = this.workspaceGeneration;
+    return { offer: (text: string, after: fs.Stats) => {
+      // A matching explicit search has already read the file. Save at most
+      // one such unclaimed source and never compete with a running read.
+      if (generation !== this.workspaceGeneration || !after.isFile() || after.nlink !== 1 ||
+          stat.ino !== after.ino || stat.dev !== after.dev || stat.size !== after.size ||
+          stat.mtimeMs !== after.mtimeMs || stat.ctimeMs !== after.ctimeMs ||
+          this.readCache.some(r => r !== entry && r.op.absPath === op.absDir) ||
+          Array.from(this.inFlightReads.values()).some(r => r.op.absPath === op.absDir)) return;
+      const material = scanMaterial(op, stat, text);
+      if (!material) return;
+      this.readCache = this.readCache.filter(r => r !== entry && !r.fromSearch);
+      this.cacheRead({ material, generation, expanded: true, fromSearch: true, executionDurationMs: 0,
+        op: { kind: 'read_file', absPath: op.absDir, canonicalPath: op.canonicalDir, startLine: 1, endLine: Infinity } });
+      this.retainedSources++;
+      this.retainedBytes += stat.size;
+    } };
+  };
+
   private readonly waitingSearches = new Map<string, WaitingSearch[]>();
 
   /** Direct clients can ask for several independent literals in one model turn.
@@ -484,7 +551,7 @@ export class SwanContainmentLattice {
         this.waitingSearches.set(key, group);
         setImmediate(() => {
           if (this.waitingSearches.get(key) === group) this.waitingSearches.delete(key);
-          void executeGrepPass(group.map(r => r.op), this.pathGuard, this.searchFilter).then(
+          void executeGrepPass(group.map(r => r.op), this.pathGuard, this.searchFilter, this.searchedText).then(
             results => group.forEach((r, i) => r.resolve(results[i])),
             error => group.forEach(r => r.reject(error))
           );
@@ -780,7 +847,8 @@ export class SwanContainmentLattice {
   private async verifyReadMaterialFreshness(material: ReadMaterial): Promise<boolean> {
     try {
       const stat = await fs.promises.stat(material.absPath);
-      if (stat.size !== material.size) {
+      if (stat.size !== material.size || ('offsets' in material &&
+          (stat.dev !== material.dev || stat.ino !== material.ino))) {
         return false;
       }
       // Trust matching size, mtime and ctime outside the 50 ms window.

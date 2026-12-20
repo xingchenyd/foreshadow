@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { it, type TestContext } from 'node:test';
 import { SearchFilter } from '../src/containment/search-filter.js';
 import { executeGrepPass, type NormalizedGrepOp } from '../src/containment/projections.js';
-import { PathGuard, createDirectMcp } from '../src/index.js';
+import { PathGuard, createDirectMcp, SwanContainmentLattice } from '../src/index.js';
 
 async function setup(t: TestContext) {
   const root = await disk.mkdtemp(join(await disk.realpath(tmpdir()), 'fs-filter-'));
@@ -126,5 +126,122 @@ it('limits the filter to one adaptive session and keeps skips out of prediction 
       }
     } finally { await peer.close(); }
     assert.equal(skipped,prefetch==='adaptive'?1:0);
+  }
+});
+
+it('a view can supply a later literal match without widening the requested ranges or skipping a new search',async t=>{
+  const {root,guard}=await setup(t);
+  const file=join(root,'sample.ts');
+  const body='one\r\ntwo\n三\n😀\n';
+  await disk.writeFile(file,body);
+  const lattice=new SwanContainmentLattice(guard);
+  lattice.disableCompletedScanCache();
+  lattice.enableExpandedReadWindows();
+  const saved=await lattice.resolveReadFile({kind:'read_file',path:'sample.ts',startLine:1,endLine:1});
+  assert.equal(saved.result.content,'one\r\n');
+  const search=(pattern:string,opts:object={})=>lattice.resolveGrepSearch({
+    kind:'grep_search',pattern,path:'sample.ts',...opts
+  });
+  const [a,b]=await Promise.all([search('三',{contextLines:1}),search('two')]);
+  assert.equal(a.result.matches[0].lineNumber,3);
+  assert.equal(b.result.matches[0].lineNumber,2);
+  assert.equal(lattice.searchReuse().reusedSearchInputs,1);
+  assert.equal((await search('two',{includeGlob:'*.py'})).result.matches.length,0);
+  assert.equal((await search('三',{isRegex:true})).result.totalMatches,1);
+  assert.equal((await search('三',{path:''})).result.totalMatches,1);
+  assert.equal(lattice.searchReuse().reusedSearchInputs,1);
+  const stamp=(await disk.stat(file)).mtime;
+  await disk.rename(file,file+'.original');
+  await disk.writeFile(file,body.replace('三','六'));
+  await disk.utimes(file,stamp,stamp);
+  assert.equal((await search('三')).result.matches.length,0);
+  assert.equal((await search('六')).result.matches.length,1);
+  assert.equal(lattice.searchReuse().reusedSearchInputs,1);
+});
+
+it('only adaptive keeps one matching, explicitly searched source and credits it once, separately from a predicted disk read',async t=>{
+  const {root}=await setup(t);
+  const body='π 😀\r\nline 2\nline 3';
+  for(const file of ['alpha.ts','beta.ts'])await disk.writeFile(join(root,file),body);
+  for(const prefetch of ['adaptive','off'] as const){
+    const peer=createDirectMcp({workspaceRoot:root,prefetch,onStats:s=>{
+      if(s.event!=='summary')return;
+      assert.equal(s.predictionHits??0,0);
+      assert.equal(s.attempted,0);
+      assert.equal(s.retainedSearchSources??0,prefetch==='adaptive'?2:0);
+      assert.equal(s.retainedSearchBytes??0,prefetch==='adaptive'?Buffer.byteLength(body)*2:0);
+      assert.equal(s.reusedFileViews??0,prefetch==='adaptive'?1:0);
+    }});
+    const invoke=async(name:string,args:object)=>{
+      const reply=await peer.server.handleJsonRpc({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}});
+      assert(reply?.result&&!reply.error);
+      return (reply.result as {structuredContent:{source:string;result:{content:string};prediction?:unknown}}).structuredContent;
+    };
+    try{
+      for(const file of ['alpha.ts','beta.ts']){
+        await invoke('grep_search',{pattern:'line 2',path:file});
+        await peer.waitForPrefetch();
+      }
+      const first=await invoke('read_file',{path:'alpha.ts'});
+      const next=await invoke('read_file',{path:'beta.ts',startLine:1,endLine:2});
+      const final=await invoke('read_file',{path:'beta.ts'});
+      assert.equal(first.source,'direct_execution');
+      assert.equal(next.source,prefetch==='adaptive'?'swan_completed_hit':'direct_execution');
+      assert.equal(next.prediction,undefined);
+      assert.equal(final.prediction,undefined);
+      assert.equal(next.result.content,'π 😀\r\nline 2\n');
+      assert.equal(final.result.content,body);
+    }finally{await peer.close();}
+  }
+});
+
+it('a search receipt rejects invalid text, misses, racy updates and changed bytes before a view',async t=>{
+  const {root,guard,realTime}=await setup(t);
+  const lattice=new SwanContainmentLattice(guard);
+  lattice.disableCompletedScanCache();
+  lattice.enableExpandedReadWindows();
+  lattice.enableSearchReuse(()=>true);
+  const file=join(root,'code.py');
+  const find=(pattern='needle')=>lattice.resolveGrepSearch({kind:'grep_search',path:'code.py',pattern});
+  for(const bytes of [Buffer.from('nothing'),Buffer.from('\0needle'),Buffer.from('needle�'),Buffer.concat([Buffer.from('needle'),Buffer.from([255])]),
+    Buffer.from('needle\n'+'x'.repeat(524288)),Buffer.from('needle\n'+'\n'.repeat(16384))]){
+    await disk.writeFile(file,bytes);
+    await find();
+    assert(!lattice.keptFromSearch('code.py'));
+  }
+  await disk.writeFile(file,'needle here');
+  await find();
+  assert(lattice.keptFromSearch('code.py'));
+  const stamp=(await disk.stat(file)).mtime;
+  await disk.writeFile(file,'change here');
+  await disk.utimes(file,stamp,stamp);
+  const read=await lattice.resolveReadFile({kind:'read_file',path:'code.py'});
+  assert.equal(read.result.content,'change here');
+  assert.equal(read.source,'direct_execution');
+  assert.equal(lattice.searchReuse().reusedFileViews,0);
+  realTime();
+  await disk.writeFile(file,'needle here');
+  await find();
+  assert(!lattice.keptFromSearch('code.py'));
+});
+
+it('indexed search agrees with a fresh scan on sparse and dense matches, caps, unusual folds and context',async t=>{
+  const {root,guard,query}=await setup(t);
+  const file=join(root,'indexed.py');
+  const rows=['Hi','first Hi Hi','',...Array.from({length:3010},(_,i)=>i%53===0?'find hi':'line'),'HI'];
+  for(const extra of ['', ' İ I ı 😁', '\rhiΣΣ', '中文 Hi😁\n']){
+    const text=rows.map((s,i)=>i%4===1?s+'\r':s).join('\n')+extra;
+    await disk.writeFile(file,text);
+    const lattice=new SwanContainmentLattice(guard);
+    lattice.disableCompletedScanCache();
+    lattice.enableExpandedReadWindows();
+    await lattice.resolveReadFile({kind:'read_file',path:'indexed.py',startLine:2,endLine:4});
+    for(const [i,pattern] of ['Hi','hi','HI','Hi Hi','first','line','hi\n','ΣΣ','find','😄','😁','中文','\r','\n',''].entries()){
+      const opts={caseSensitive:i%3===0,contextLines:i%3,maxResults:i%2===0?5:3100};
+      const [fresh]=await executeGrepPass([query(pattern,{...opts,absDir:file,canonicalDir:'indexed.py'})],guard);
+      const r=await lattice.resolveGrepSearch({kind:'grep_search',path:'indexed.py',pattern,...opts});
+      assert.deepEqual(r.result,fresh);
+    }
+    assert.equal(lattice.searchReuse().reusedSearchInputs,15);
   }
 });
