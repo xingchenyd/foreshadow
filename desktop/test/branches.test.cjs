@@ -289,3 +289,66 @@ test('editing a later request keeps only prior visible exchanges even with topic
   assert.match(calls[2].text,/keep the first conclusion/);
   assert.doesNotMatch(calls[2].text,/ZQ-6716|do not carry|detail/);
 });
+
+test('the reviewed restore excerpt retains the brief, excludes grants and delivers exactly the edited text once',async t=>{
+  const {w,calls,started}=await fixture(t);
+  const old=await run(w,{...ask,mode:'workspace-write'});
+  old.messages[0].attachments=[{name:'source.txt',text:'file-private'}];
+  for(let n=1;n<=20;n++){
+    old.messages.push({role:'user',text:'Topic '+n},{role:'assistant',text:'item-'+n+' '+String(n%10).repeat(1400)});
+  }
+  old.messages.push({role:'tool',name:'read_file',detail:'path-private'});
+  const id=old.id;
+  const view=w.branch({action:'preview',id,restore:true});
+  const {stamp,reference}=view;
+  assert(view.clipped&&view.restore);
+  assert(reference.startsWith('user: primary objective'));
+  assert.match(reference,/item-20/);
+  assert.doesNotMatch(reference,/item-7 |path-private|file-private/);
+  assert.match(w.branch({action:'match',restore:true,stamp,id,topic:'item-7 '}),/item-7/);
+  assert.throws(()=>w.resumeTask({id,stamp,reference:api.apiKey}),/密钥/);
+  assert.throws(()=>w.resumeTask({id,stamp,reference:'a'.repeat(5001)}),/5,000/);
+  assert.throws(()=>w.resumeTask({id,stamp,reference:'  '}),/5,000/);
+  assert.equal(w.active.activeId,id);
+  const edit='parent brief\nselected part';
+  w.resumeTask({id,stamp,reference:edit,allowWrite:true,effort:'low'});
+  assert.equal(calls.length,1);
+  const draft=w.active.current;
+  assert.equal(draft.mode,'read-only');
+  assert.equal(draft.effort,ask.effort);
+  assert.deepEqual(draft.messages,[{role:'reference',text:edit}]);
+  await run(w,{text:'resume now'});
+  assert.equal(started.at(-1).settings.mode,'read-only');
+  assert.match(calls.at(-1).text,/\nparent brief\nselected part\n\nNew request:\nresume now$/);
+  assert.doesNotMatch(calls.at(-1).text,/primary objective|item-|file-private|path-private/);
+  await run(w,{text:'another'});
+  assert.doesNotMatch(calls.at(-1).text,/selected part/);
+});
+
+test('task changes invalidate a restore review and a failed save leaves the original selected',async t=>{
+  const {w,calls}=await fixture(t);
+  const original=await run(w);
+  const show=()=>w.branch({action:'preview',id:original.id,restore:true});
+  const preview=show();
+  original.messages.push({role:'assistant',text:'new version'});
+  assert.throws(()=>w.resumeTask(preview),/变化/);
+  const save=w.active.save;
+  w.active.save=()=>{throw new Error('save error')};
+  assert.throws(()=>w.resumeTask(show()),/save error/);
+  w.active.save=save;
+  assert.equal(w.active.current,original);
+  assert.equal(w.active.history.tasks.length,1);
+  assert.equal(calls.length,1);
+});
+
+test('opening a saved draft from an older release preserves the original conversation boundary',async t=>{
+  const {w,calls}=await fixture(t);
+  const parent=await run(w);
+  w.resumeTask();
+  w.active.current.messages=[{role:'user',text:'prior question'},{role:'assistant',text:'prior answer'},
+    {role:'notice',text:'local-only notice'}];
+  await run(w,{text:'continue'});
+  assert.match(calls.at(-1).text,/user: prior question\nassistant: prior answer/);
+  assert.doesNotMatch(calls.at(-1).text,/local-only notice|primary objective/);
+  assert.notEqual(w.active.current.id,parent.id);
+});

@@ -54,7 +54,7 @@ function createBranches({el,icon,bridge,warn,errorText,focusPrompt,openTask,edit
     undo.disabled=saving||searching||locked;
     undo.hidden=previous===undefined;
     topic.disabled=saving||searching;
-    create.disabled=!!(searching||saving||locked||!selected()||(!field.hidden&&!field.value.trim())||field.value.length>5000);
+    create.disabled=!!(searching||saving||locked||(!preview?.restore&&!selected())||(!field.hidden&&!field.value.trim())||field.value.length>5000);
     cancel.disabled=saving;
   }
   function select(){
@@ -86,7 +86,7 @@ function createBranches({el,icon,bridge,warn,errorText,focusPrompt,openTask,edit
     const {id,index,stamp}=request;
     searching=true;feedback();validate();
     try{
-      const value=await bridge.branch({action:'match',id,index,stamp,revise:request.revise,topic:topic.value});
+      const value=await bridge.branch({action:'match',id,index,stamp,revise:request.revise,restore:request.restore,topic:topic.value});
       if(request!==preview||!dialog.open)return;
       if(!value){
         feedback(tr('这一轮以前没有找到相关内容。','No matching text through this turn.'));return;
@@ -106,30 +106,38 @@ function createBranches({el,icon,bridge,warn,errorText,focusPrompt,openTask,edit
     preview=null;field.value='';topic.value='';previous=undefined;children.replaceChildren();models.replaceChildren();
   };
   create.onclick=async()=>{
-    if(!preview||create.disabled||saving||!selected())return;
+    if(!preview||create.disabled||saving||(!preview.restore&&!selected()))return;
     const {id,index,stamp,revise,original}=preview;
     saving=true;feedback();validate();
     try{
-      const draft=await bridge.branch({action:'create',id,index,stamp,revise,route:Number(models.value),
-        reference:field.value,effort:effort.value,allowWrite:write.checked&&!allow.hidden});
-      if(revise)editRequest(draft,original);
+      if(preview.restore){
+        await bridge.resumeTask({id,stamp,reference:field.value});
+      }else{
+        const draft=await bridge.branch({action:'create',id,index,stamp,revise,route:Number(models.value),
+          reference:field.value,effort:effort.value,allowWrite:write.checked&&!allow.hidden});
+        if(revise)editRequest(draft,original);
+      }
       dialog.close();
       requestAnimationFrame(focusPrompt);
     }catch(error){feedback(t(errorText(error)));}
     finally{saving=false;validate();}
   };
 
-  async function show(id,index,revise=false){
+  async function show(id,index,revise=false,restore=false){
     if(locked||loading||saving||id!==activeId||document.querySelector('dialog[open]'))return;
     loading=true;
     try{
-      const data=await bridge.branch({action:'preview',id,index,revise});
+      const data=await bridge.branch({action:'preview',id,index,revise,restore});
       if(locked||id!==activeId||document.querySelector('dialog[open]'))return;
       preview=data;
       header.textContent=tr('从第 '+data.turn+' 轮新建分支','Branch from turn '+data.turn);
       hint.textContent=tr('选好模型，核对要引用的文字。发送新问题时才会共享下方内容。附件、工具记录和单次授权留在原会话。','Review the excerpt before changing models. It is shared only when you send a new question. Attachments, tool logs and one-time permissions stay behind.');
       label.hidden=field.hidden=!!data.revise&&!data.reference;
-      if(data.revise){
+      row.hidden=restore;
+      if(restore){
+        header.textContent=tr('恢复为只读任务','Restore as a read-only task');
+        hint.textContent=tr('核对或编辑下方节选。发送追问时，原服务才会收到这段文字。请重新添加需要的附件。','Review or edit the excerpt. Your original provider receives it only when you send the next message. Reattach any files you need.')+' · '+data.model;
+      }else if(data.revise){
         header.textContent=tr('重新编辑第 '+data.turn+' 轮提问','Edit request from turn '+data.turn);
         hint.textContent=tr('在新分支的输入框中修改，确认后再发送。原会话保留，工作区文件不会回滚。',
           'Edit in a new branch before sending. The original chat and current workspace files stay intact.')+
@@ -146,8 +154,8 @@ function createBranches({el,icon,bridge,warn,errorText,focusPrompt,openTask,edit
       models.setAttribute('aria-label',tr('分支模型','Branch model'));
       effort.setAttribute('aria-label',tr('推理强度','Reasoning effort'));
       children.replaceChildren();
-      children.hidden=!data.children.length;
-      if(data.children.length){
+      children.hidden=!data.children?.length;
+      if(data.children?.length){
         children.append(el('span','',tr('已有分支','Existing branches')));
         for(const entry of data.children){
           const button=el('button','ellipsis',entry.title);
@@ -158,13 +166,16 @@ function createBranches({el,icon,bridge,warn,errorText,focusPrompt,openTask,edit
       }
       models.replaceChildren();
       if(data.start===-1)models.add(new Option(tr('选择可用模型…','Choose an available model…'),''));
-      data.options.forEach((model,i)=>models.add(new Option(model.title,String(i))));
+      data.options?.forEach((model,i)=>models.add(new Option(model.title,String(i))));
       models.value=data.start===-1?'':String(data.start);
       field.value=data.reference;
       select();
       cancel.textContent=tr('取消','Cancel');
-      create.textContent=data.revise?tr('打开草稿','Open draft'):tr('创建分支','Create branch');
-      dialog.showModal();models.focus();
+      create.textContent=restore?tr('恢复任务','Restore task'):data.revise?tr('打开草稿','Open draft'):tr('创建分支','Create branch');
+      dialog.showModal();
+      if(restore){
+        field.focus();field.setSelectionRange(0,0);field.scrollTop=0;
+      }else models.focus();
     }catch(e){warn(t(errorText(e)));}
     finally{loading=false;}
   }
@@ -183,14 +194,15 @@ function createBranches({el,icon,bridge,warn,errorText,focusPrompt,openTask,edit
   function reference(entry,task){
     const box=el('details','message fork-source');
     const summary=el('summary');
-    const tag=task.noExcerpt?tr('新分支 · 未引用历史对话','New branch · No earlier messages'):task.branchTurn?tr('引用原会话至第 '+task.branchTurn+' 轮','Context through turn '+task.branchTurn):tr('引用的对话','Conversation excerpt');
+    const tag=task.resumedFrom?tr('恢复的对话节选','Restored excerpt'):task.noExcerpt?tr('新分支 · 未引用历史对话','New branch · No earlier messages'):task.branchTurn?tr('引用原会话至第 '+task.branchTurn+' 轮','Context through turn '+task.branchTurn):tr('引用的对话','Conversation excerpt');
     summary.append(icon('fork'),el('span','',tag),icon('down'));
     box.append(summary);
     if(entry.text)box.append(el('pre','',entry.text));
-    if(task.branchOf){
+    const parent=task.branchOf||task.resumedFrom;
+    if(parent){
       const jump=el('button','text-button fork-parent',tr('打开原会话','Open parent conversation'));
-      jump.dataset.parent=task.branchOf;
-      jump.onclick=()=>openTask(task.branchOf);
+      jump.dataset.parent=parent;
+      jump.onclick=()=>openTask(parent);
       box.append(jump);
     }
     return box;
@@ -208,5 +220,5 @@ function createBranches({el,icon,bridge,warn,errorText,focusPrompt,openTask,edit
       button.disabled=!!state.resolving;
     }
   }
-  return {decorate,reference,sync,show};
+  return {decorate,reference,sync,show,restore:()=>show(activeId,undefined,false,true)};
 }

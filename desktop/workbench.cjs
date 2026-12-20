@@ -250,7 +250,7 @@ class Workbench {
   demo() { this.navigable();this.checkCapacity();this.active.demo(); }
   branch(input){
     this.navigable();
-    if(input?.action==='preview')return branches.preview(this.active,input);
+    if(input?.action==='preview')return input.restore?branches.restorePreview(this.active,input):branches.preview(this.active,input);
     if(input?.action==='match')return branches.match(this.active,input);
     if(input?.action==='create'){
       const source=this.active;
@@ -274,10 +274,10 @@ class Workbench {
     }
     throw new Error('请选择分支操作。');
   }
-  resumeTask() {
+  resumeTask(input) {
     this.navigable();
     const from=this.active.activeId;
-    this.active.resumeTask();
+    this.active.resumeTask(input);
     this.followUps.recover(from,this.active.current);
   }
   resolveChange(arg) {

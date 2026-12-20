@@ -152,7 +152,24 @@ async function run(){
   });
   await $('.fork-question').first().waitFor();
   assert(await $('.reuse-question').first().isHidden());
+  await $('#resumeTask').click();
+  await $('.fork-dialog[open]').waitFor();
+  assert.match(await $('#forkReference').inputValue(),/星河小组/);
+  assert(await $('.fork-options').isHidden()&&await $('.fork-permission').isHidden());
+  await $('.fork-search input').fill('HX-772');
+  await $('.fork-search input').press('Enter');
+  await $('.fork-search button').last().waitFor();
+  assert.match(await $('#forkReference').inputValue(),/HX-772/);
+  await $('#forkReference').fill('reviewed recovery');
+  await $('.fork-dialog .primary').click();
+  await $('#resumeNotice').waitFor();
+  assert.equal(calls.length,4);
+  await $('.fork-source summary').click();
+  assert.equal(await $('.fork-source pre').innerText(),'reviewed recovery');
+  await $('.fork-parent').click();
+  await $('.fork-question').first().waitFor();
   await $('.fork-question').nth(1).click();
+  assert(await $('.fork-options').isVisible());
   assert.match(await $('#forkReference').inputValue(),/查阅完毕/);
   assert.doesNotMatch(await $('#forkReference').inputValue(),/再核对|HX-772|十月二日/);
   await page.keyboard.press('Escape');
@@ -173,7 +190,7 @@ async function run(){
   assert.match(JSON.stringify(calls[4]),/新的文档/);
   assert.doesNotMatch(JSON.stringify(calls[4]),/星河小组|查阅完毕|HX-772|十月二日|approved context/);
   assert.deepEqual(errors,[]);
-  console.log('Context UI passed: 5 turns, early index, visible fork, pin and release, local edit without file grants.');
+  console.log('Context UI passed: 5 turns, early index, reviewed restart and fork, pin and release, local edit without file grants.');
 }
 run().catch(err=>{console.error(err);process.exitCode=1;}).finally(async()=>{
   if(app)await app.close().catch(()=>{});

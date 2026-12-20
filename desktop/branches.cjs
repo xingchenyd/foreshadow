@@ -93,12 +93,41 @@ function byTopic(entries,topic){
   return [...chosen.keys()].sort((a,b)=>a-b).map(i=>chosen.get(i)).join('\n\n');
 }
 
+// Reuse the branch editor for restarts. An older task can be restored
+// before its provider reconnects. Keep its route fixed and read-only.
+function restorePreview(work,{id}){
+  const t=work.current;
+  if(!t||!id||id!==t.id||!t.cwd||t.provider==='local'||['draft','running'].includes(t.status)){
+    throw new Error('该记录不能恢复为新任务。');
+  }
+  const reference=excerpt(t.messages);
+  if(!reference)throw new Error('没有可恢复的对话。');
+  const length=textSize(t.messages);
+  const stamp=digest([id,t.updatedAt,reference,t.provider,t.model,t.effort,rootBinding(t.cwd),apiBinding(work.api)]);
+  return {restore:true,id,stamp,reference,clipped:length>MAX_REFERENCE,model:t.model||t.provider};
+}
+
+function restoredText(work,input){
+  const view=restorePreview(work,input||{id:work.current?.id});
+  if(!input)return view.reference;
+  if(!input.stamp||input.stamp!==view.stamp)throw new Error('对话、工作区或可用模型已变化，请重新选择分支。');
+  const text=typeof input.reference==='string'?input.reference.trim():'';
+  if(!text||text.length>MAX_REFERENCE)throw new Error('请保留 1 至 5,000 字符的上下文。');
+  if(work.api?.apiKey&&text.includes(work.api.apiKey))throw new Error('引用中包含已配置的 API 密钥，请删除后再继续。');
+  return text;
+}
+
+function textSize(messages){
+  return messages.reduce((n,m)=>['user','assistant','reference'].includes(m.role)&&m.text?.trim()?n+m.role.length+3+m.text.length:n,-1);
+}
+
 function match(work,request){
-  const data=preview(work,request);
+  const data=request.restore?restorePreview(work,request):preview(work,request);
   if(request.stamp!==data.stamp)throw new Error('对话、工作区或可用模型已变化，请重新选择分支。');
   const topic=typeof request.topic==='string'?request.topic.trim():'';
   if(!topic||topic.length>256||!data.clipped)return '';
-  return byTopic(work.current.messages.slice(0,data.index+(data.revise?0:1)),topic);
+  const messages=work.current.messages;
+  return byTopic(data.restore?messages:messages.slice(0,data.index+(data.revise?0:1)),topic);
 }
 
 function routes(work){
@@ -138,7 +167,7 @@ function preview(work,{id,index,revise=false}={}){
   const children=source.messages[index].branchPoint?
     work.history.tasks.filter(task=>task.branchOf===id&&task.branchPoint===source.messages[index].branchPoint)
       .map(({id,title})=>({id,title})):[];
-  const length=visible.reduce((n,m)=>['user','assistant','reference'].includes(m.role)&&m.text?.trim()?n+m.role.length+3+m.text.length:n,-1);
+  const length=textSize(visible);
   return {id,index,turn,reference,stamp,options,start,effort:source.effort||'',children,clipped:length>MAX_REFERENCE,
     ...(edit?{revise:true,original}:{})};
 }
@@ -179,4 +208,4 @@ function fork(work,request={}){
   work.clearDraft();
   return draft.id;
 }
-module.exports={excerpt,byTopic,match,preview,fork,apiBinding,rootBinding};
+module.exports={excerpt,byTopic,match,preview,fork,apiBinding,rootBinding,restorePreview,restoredText};

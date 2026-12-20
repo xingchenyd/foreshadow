@@ -93,7 +93,7 @@ function wire() {
     configureApi: input => workspace.configureApi(input),
     clearApi: () => workspace.configureApi(null),
     branch: input=>workspace.branch(input),
-    resumeTask: () => workspace.resumeTask(),
+    resumeTask: input => workspace.resumeTask(input),
     listFiles: rel => workspace.listFiles(rel),
     findFiles: options => workspace.findFiles(options),
     previewFile: rel => workspace.previewFile(rel),

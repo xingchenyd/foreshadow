@@ -41,7 +41,7 @@
 .fork-source[open] .icon:last-child { transform:rotate(180deg); }
 .fork-source pre { font:inherit; white-space:pre-wrap; overflow:auto; max-height:220px; border-left:2px solid var(--line); padding-left:14px; }
 .fork-source .fork-parent { color:var(--blue); padding-left:0; }
-.fork-children[hidden], .fork-permission[hidden] { display:none; }
+.fork-options[hidden], .fork-children[hidden], .fork-permission[hidden] { display:none; }
 
 .fork-search {
   display:flex;

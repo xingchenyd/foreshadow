@@ -128,9 +128,6 @@ function createExtensions({ $, bridge, el, icon, invoke, panels, review, ranked,
 
   $('checkpointsButton').onclick = () => $('checkpoints').showModal();
   $('saveCheckpoint').onclick = () => invoke(() => bridge.saveCheckpoint());
-  $('resumeTask').onclick = () => panels.confirmAction(t('恢复为新的只读任务？'),
-    t('将复制最近 6 组以内的对话。恢复不会调用模型。你发送追问时，这些上下文将一起发送给原服务。'), state.sessions.find(s => s.id === state.activeId)?.title,
-    t('恢复任务'), () => invoke(() => bridge.resumeTask(), () => requestAnimationFrame(() => $('prompt').focus())));
 
   function strategyLabel(strategy) {
     return { adaptive: t('自适应预读'), smart: t('智能预读'), balanced: t('均衡预读'), off: t('预读') }[strategy] || t('预读');
