@@ -14,12 +14,24 @@ const desktop=path.resolve(__dirname,'..');
 const root=fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()),'foreshadow-delivery-'));
 const profile=path.join(root,'profile');
 const calls=[];
-let app;
+let app,finishFirst;
 const server=http.createServer(async(req,res)=>{
   const chunks=[];
   for await(const chunk of req)chunks.push(chunk);
   const request=JSON.parse(Buffer.concat(chunks));
   calls.push(request);
+  if(calls.length===1){
+    res.setHeader('Content-Type','text/event-stream; charset=utf-8');
+    const write=o=>res.write('data: '+JSON.stringify(o)+'\r\n\r\n');
+    const delta=(content,finish_reason=null)=>write({choices:[{index:0,delta:{content},finish_reason}]});
+    delta('查阅');
+    finishFirst=()=>{
+      delta('完毕。','stop');
+      write({choices:[],usage:{prompt_tokens:201,completion_tokens:16,prompt_tokens_details:{cached_tokens:120}}});
+      res.end('data: [DONE]\r\n\r\n');
+    };
+    return;
+  }
   const answer=msg=>res.end(JSON.stringify({usage:{prompt_tokens:201,completion_tokens:16,prompt_tokens_details:{cached_tokens:120}},choices:[{message:{role:'assistant',...msg}}]}));
   return answer({content:calls.length===3?'先前段落。'.repeat(1500)+'待核对的交付批次是 HX-772。'+'后续段落。'.repeat(1400):'查阅完毕。'});
 });
@@ -42,6 +54,7 @@ async function run(){
   await $('#connections').click();
   await $('#endpoint').fill('http://127.0.0.1:'+server.address().port+'/v1/chat/completions');
   await $('#apiModel').fill('offline');
+  await $('#apiStream').check();
   await $('#saveApi').click();
   await $('#outputFormat').selectOption('docx');
   await $('#prompt').fill('从本次会议纪要中找到星河小组约定的实际交付日期');
@@ -63,7 +76,14 @@ async function run(){
   await $('#anticipate[data-ready="1"]').waitFor();
   assert.equal(calls.length,0);
   await $('#send').click();
-  await $('.message.assistant').first().waitFor();
+  await $('.message.assistant.answer-pending').waitFor();
+  assert.equal(await $('.answer-pending').textContent(),'查阅');
+  assert(!fs.readFileSync(path.join(profile,'history.json'),'utf8').includes('查阅'));
+  assert.equal(calls[0].stream_options.include_usage,true);
+  assert.equal(calls[0].stream,true);
+  finishFirst();
+  await $('.message.assistant:not(.answer-pending)').first().waitFor();
+  assert.equal(await $('.message.assistant').count(),1);
   await page.waitForFunction(()=>document.querySelector('#anticipationTrail')?.textContent.includes('本轮已结束'));
   assert.equal(calls.length,1);
   const staged=await page.evaluate(async()=> (await window.foreshadow.getState()).anticipation.prepared);
@@ -194,6 +214,7 @@ async function run(){
 }
 run().catch(err=>{console.error(err);process.exitCode=1;}).finally(async()=>{
   if(app)await app.close().catch(()=>{});
+  server.closeAllConnections();
   server.close();
   if(path.dirname(root)===os.tmpdir() && path.basename(root).startsWith('foreshadow-delivery-')){
     fs.rmSync(root,{recursive:true,force:true,maxRetries:4});

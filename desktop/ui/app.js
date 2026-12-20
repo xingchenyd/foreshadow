@@ -359,6 +359,11 @@
     const role = ['user', 'assistant', 'error'].includes(entry.role) ? entry.role : 'notice';
     const node = el('div', 'message ' + role);
     const content = active?.provider === 'local' ? entry.text.split('\n').map(t).join('\n') : entry.text;
+    if(role==='assistant'&&entry.partial){
+      node.classList.add('answer-pending');
+      node.textContent=content;
+      return node;
+    }
     if (role === 'assistant') answers.set(node,content||'',state.cwd);
     else node.textContent = content;
     if (content && (role === 'assistant' || role === 'user')) chat.decorate(node,role,role==='assistant'?()=>answers.text(node):content);
@@ -390,15 +395,16 @@
       const entry = entries[i];
       const old = previousMessages[i];
       if (old && old.role === entry.role && (entry.role !== 'tool'
-        ? entry.text === old.text && entry.count===old.count && entry.steered===old.steered &&
+        ? entry.text === old.text && entry.partial===old.partial && entry.count===old.count && entry.steered===old.steered &&
           entry.format===old.format && JSON.stringify(entry.attachments)===JSON.stringify(old.attachments)
         : entry.id === old.id && entry.status === old.status && entry.source === old.source
           && entry.waitMs === old.waitMs && entry.detail === old.detail && entry.name === old.name &&
           JSON.stringify(entry.prediction) === JSON.stringify(old.prediction))) continue;
       const prev = messageNodes[i];
-      if(prev&&entry.role==='assistant'&&old?.role==='assistant'&&old.text&&
+      if(prev&&entry.role==='assistant'&&old?.role==='assistant'&&old.text&&entry.partial===old.partial&&
          entry.text.startsWith(old.text)&&active?.provider!=='local'){
-        answers.set(prev,entry.text,state.cwd);
+        if(entry.partial)prev.firstChild.appendData(entry.text.slice(old.text.length));
+        else answers.set(prev,entry.text,state.cwd);
         continue;
       }
       const node = renderMessage(entry,i);
@@ -824,7 +830,8 @@
     // The main process validates the entire endpoint and credentials.
     const protocol = $('protocol').value;
     const contextBudget = Number($('contextBudget').value);
-    invoke(() => bridge.configureApi({ endpoint, model: apiModel, apiKey, protocol, contextBudget }), () => {
+    const stream=protocol!=='gemini'&&$('apiStream').checked;
+    invoke(() => bridge.configureApi({ endpoint, model: apiModel, apiKey, protocol, contextBudget,stream }), () => {
       settings = { ...settings, provider: 'api', model: apiModel, mode: 'read-only' };
       renderModels(settings);
       connection();

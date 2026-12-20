@@ -9,7 +9,7 @@ function createExtensions({ $, bridge, el, icon, invoke, panels, review, ranked,
   const protocols = () => ({
     openai: [t('OpenAI 兼容'), t('以 /chat/completions 结尾'), 'https://…/v1/chat/completions'],
     anthropic: ['Anthropic', t('以 /v1/messages 结尾'), 'https://…/v1/messages'],
-    gemini: ['Gemini', t('路径中的模型 ID 需与下方一致'), t('https://…/v1beta/models/模型ID:generateContent')]
+    gemini: ['Gemini', t('模型 ID 需一致，流式地址用 :streamGenerateContent?alt=sse'), t('https://…/v1beta/models/模型ID:generateContent')]
   });
   let state;
   let disabled;
@@ -31,6 +31,7 @@ function createExtensions({ $, bridge, el, icon, invoke, panels, review, ranked,
     const [, hint, example] = protocols()[$('protocol').value];
     $('endpointHint').textContent = t('完整地址（') + hint + t('）');
     $('endpoint').placeholder = example;
+    $('streamChoice').hidden=$('protocol').value==='gemini';
   }
 
   function settingsOpen() {
@@ -38,6 +39,7 @@ function createExtensions({ $, bridge, el, icon, invoke, panels, review, ranked,
     $('serverForm').reset();
     $('protocol').value = state.api.protocol || 'openai';
     $('contextBudget').value = String(state.api.contextBudget || 32000);
+    $('apiStream').checked=!!state.api.stream&&state.api.protocol!=='gemini';
     protocolHint();
   }
 

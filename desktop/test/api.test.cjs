@@ -33,7 +33,8 @@ async function setup(t, respond, prefetch = 'balanced', options = {}) {
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  const suffix = { anthropic: '/v1/messages', gemini: '/v1beta/models/' + model + ':generateContent' };
+  const suffix = { anthropic: '/v1/messages', gemini: '/v1beta/models/' + model +
+    (options.stream ? ':streamGenerateContent?alt=sse' : ':generateContent') };
   const endpoint = 'http://127.0.0.1:' + server.address().port + (suffix[options.protocol] || '/v1/chat/completions');
   const session = new ApiSession({
     endpoint, apiKey, nodePath: process.execPath, cliPath, ...options,
@@ -481,4 +482,139 @@ test('checks nested table arguments after JSON decoding before a local read',asy
   });
   await assert.rejects(session.send('Count matching rows',{queryTable:()=>assert.fail('must not read')}),/敏感信息/);
   assert.equal(calls.length,1);
+});
+
+function eventStream(res){
+  res.setHeader('Content-Type','text/event-stream; charset=utf-8');
+  res.write(': keep-alive\r\n\r\n');
+  return row=>res.write('data: '+(row==='[DONE]'?row:JSON.stringify(row))+'\r\n\r\n');
+}
+const delta=(delta,finish_reason=null)=>({choices:[{delta,finish_reason,index:0}]});
+
+test('streaming previews arrive before completion, protect key fragments and keep one final answer',async t=>{
+  let next;
+  const {events,session,calls}=await setup(t,(res,i)=>{
+    if(i===2)return reply(res,{content:'legacy JSON server'});
+    const row=eventStream(res);
+    row(delta({reasoning_content:'internal',content:'<think>hidden</think>预览 '+apiKey.slice(0,9)}));
+    next=()=>{
+      row(delta({content:apiKey.slice(9)+' 完整'},'stop'));
+      row({choices:[],usage:{prompt_tokens:157,completion_tokens:9,prompt_tokens_details:{cached_tokens:127}}});
+      row('[DONE]');res.end();
+    };
+  },'off',{stream:true});
+  const pending=session.send('question');
+  await untilEvent(events,'preview');
+  assert.deepEqual(events.filter(e=>e.type==='preview'),[{type:'preview',text:'预览 '}]);
+  assert(!events.some(e=>e.type==='delta'));
+  next();
+  const answer=await pending;
+  assert.equal(answer.text,'预览 [redacted] 完整');
+  assert.deepEqual(events.filter(e=>e.type==='delta'),[{type:'delta',text:answer.text}]);
+  assert(calls[0].payload.stream&&calls[0].payload.stream_options.include_usage);
+  assert.deepEqual(events.find(e=>e.type==='usage'),{type:'usage',input:157,output:9,cached:127});
+  assert.equal((await session.send('two')).text,'legacy JSON server');
+  assert.deepEqual(calls[1].payload.messages.filter(m=>m.role==='assistant'),[{role:'assistant',content:answer.text}]);
+  assert.doesNotMatch(JSON.stringify([events,calls]),/internal|hidden|test-key-/);
+});
+
+async function untilEvent(events,type){
+  const start=Date.now();
+  while(!events.some(e=>e.type===type)){
+    assert(Date.now()-start<8000,'no '+type+' event');
+    await new Promise(resolve=>setTimeout(resolve,10));
+  }
+}
+
+test('streamed parallel calls use completed arguments and the same read-only budget in original order',async t=>{
+  const {events,calls,session}=await setup(t,(res,i)=>{
+    const row=eventStream(res);
+    if(i===1){
+      row(delta({tool_calls:[
+        {index:0,id:'a',type:'function',function:{name:'read_file',arguments:'{"path":"main'}},
+        {index:1,id:'b',type:'function',function:{name:'list_dir',arguments:'{'}}
+      ]}));
+      row(delta({tool_calls:[{index:1,function:{arguments:'}'}},{index:0,function:{arguments:'.ts"}'}}]},'tool_calls'));
+    }else row(delta({content:'done'},'stop'));
+    row('[DONE]');res.end();
+  },'off',{stream:true});
+  assert.equal((await session.send('Read')).text,'done');
+  assert.equal(calls.length,2);
+  assert.deepEqual(calls[1].payload.messages.filter(m=>m.role==='tool').map(m=>m.tool_call_id),['a','b']);
+  assert.equal(events.filter(e=>e.type==='tool'&&e.status==='done').length,2);
+  assert.equal(events.find(e=>e.type==='context').requests,2);
+});
+
+test('incomplete stream cannot execute even a complete tool frame, retry or populate history',async t=>{
+  const {events,calls,session}=await setup(t,(res,i)=>{
+    const row=eventStream(res);
+    if(i===1)row(delta({tool_calls:[{index:0,...call('tool-1','list_dir',{})}]},'tool_calls'));
+    else row(delta({content:'result'},'stop'));
+    if(i===2)row({error:{message:'internal server detail'}});
+    if(i!==1)row('[DONE]');
+    res.end();
+  },'off',{stream:true});
+  await assert.rejects(session.send('lost'),/未返回有效/);
+  await assert.rejects(session.send('stream error'),/未返回有效/);
+  assert(!events.some(e=>e.type==='tool'||e.type==='delta'));
+  assert.equal((await session.send('new question')).text,'result');
+  assert.equal(calls.length,3);
+  assert.equal(calls[2].payload.messages.length,2);
+  assert.doesNotMatch(JSON.stringify(events),/internal server detail/);
+});
+
+test('cancelling a streamed response discards the preview and unlocks the session',async t=>{
+  const {events,calls,session}=await setup(t,(res,i)=>{
+    if(i===2)return reply(res,{content:'new answer'});
+    eventStream(res)(delta({content:'pending reply'}));
+  },'off',{stream:true});
+  const response=session.send('question');
+  await untilEvent(events,'preview');
+  session.stop();
+  assert.equal((await response).status,'interrupted');
+  assert(!events.some(e=>e.type==='delta'));
+  assert.equal((await session.send('next')).text,'new answer');
+  assert.equal(calls.length,2);
+  assert.equal(calls[1].payload.messages.length,2);
+});
+
+test('Anthropic streamed tool blocks hide thinking and use the final cumulative usage once',async t=>{
+  const {events,calls,session}=await setup(t,(res,i)=>{
+    const row=eventStream(res);
+    row({type:'message_start',message:{content:[],usage:{input_tokens:12,cache_read_input_tokens:23,cache_creation_input_tokens:2,output_tokens:1}}});
+    row({type:'ping'});
+    row({type:'content_block_start',index:0,content_block:{type:'thinking',thinking:''}});
+    row({type:'content_block_delta',index:0,delta:{type:'thinking_delta',thinking:'private internal'}});
+    row({type:'content_block_stop',index:0});
+    row({type:'content_block_start',index:1,content_block:i===1?{type:'tool_use',id:'a',name:'read_file',input:{}}:{type:'text',text:''}});
+    if(i===1){
+      for(const s of ['{"path":','"rate.ts"}'])row({type:'content_block_delta',index:1,delta:{type:'input_json_delta',partial_json:s}});
+    }else row({type:'content_block_delta',index:1,delta:{type:'text_delta',text:'final answer'}});
+    row({type:'content_block_stop',index:1});
+    row({type:'message_delta',delta:{stop_reason:i===1?'tool_use':'end_turn'},usage:{output_tokens:8}});
+    row({type:'message_stop'});
+    res.end();
+  },'off',{stream:true,protocol:'anthropic'});
+  assert.equal((await session.send('read')).text,'final answer');
+  assert(calls.every(q=>q.anthropic&&q.payload.stream));
+  assert.equal(calls[1].payload.messages[1].content[0].input.path,'rate.ts');
+  assert.deepEqual(events.filter(e=>e.type==='usage'),Array(2).fill({type:'usage',input:37,output:8,cached:23}));
+  assert.doesNotMatch(JSON.stringify([events,calls]),/private internal/);
+});
+
+test('Gemini uses only the explicitly supplied streaming address and keeps whole signed calls',async t=>{
+  const {events,calls,session}=await setup(t,(res,i)=>{
+    const row=eventStream(res);
+    row({candidates:[{content:{parts:[{thought:true,text:'internal'}]}}]});
+    row({candidates:[{finishReason:'STOP',content:{parts:[i===1?
+      {functionCall:{name:'list_dir',args:{}},thoughtSignature:'preserve'}:{text:'complete'}]}}],
+      usageMetadata:{promptTokenCount:16,candidatesTokenCount:9,thoughtsTokenCount:42,cachedContentTokenCount:4}});
+    res.end();
+  },'off',{stream:true,protocol:'gemini'});
+  assert.equal((await session.send('read')).text,'complete');
+  assert(calls.every(q=>q.gemini&&!Object.hasOwn(q.payload,'stream')&&q.path.endsWith(':streamGenerateContent?alt=sse')));
+  assert.equal(calls[1].payload.contents[1].parts[0].thoughtSignature,'preserve');
+  assert.deepEqual(events.filter(e=>e.type==='usage'),Array(2).fill({type:'usage',input:16,output:51,cached:4}));
+  assert.doesNotMatch(JSON.stringify([events,calls]),/internal/);
+  assert.throws(()=>validateApi({endpoint:'https://example.test/models/sample-model:streamGenerateContent',model,apiKey,protocol:'gemini'}),/alt=sse/);
 });

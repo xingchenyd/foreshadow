@@ -9,6 +9,7 @@ const {excerpt,rootBinding,apiBinding}=require('./branches.cjs');
 const { prepareTurn } = require('./deliverables.cjs');
 const { DEFAULT_PREFETCH, ranked, validPrefetch } = require('./prefetch.cjs');
 
+const display=require('./stream.cjs');
 const {saveHistory,saveProgress,recoverProgress,retain}=require('./history.cjs');
 const {addTask,RECENT,MAX_PINS}=require('./task-list.cjs');
 const MAX_TEXT = 200000;
@@ -89,7 +90,8 @@ class Workspace {
       connection: this.connection,
       google:this.google,
       api: {ready:Boolean(this.api), endpoint:this.api?.endpoint || '', model:this.api?.model || '',
-        protocol:this.api?.protocol || 'openai',contextBudget:this.api?.contextBudget || 32000},
+        protocol:this.api?.protocol || 'openai',contextBudget:this.api?.contextBudget || 32000,
+        ...(this.api?.stream&&{stream:true})},
       context:t?.context || null,
       anticipation:t?.anticipation||null,
       requests:t?.requests??null,
@@ -97,7 +99,7 @@ class Workspace {
       checkpointActive:t && this.review?.taskId === t.id ? this.review.checkpointId || null : null,
       sessions: this.history.tasks.map(({messages,usage,meter,anticipation,apiBinding,rootBinding,...info}) => info),
       activeId: t?.id || null,
-      messages:t?.messages || [],
+      messages:display.visible(t),
       usage:t?.usage || null,
       standardCredits:standard(t),
       meter:t?.meter||null,
@@ -310,6 +312,13 @@ class Workspace {
     if (!job || provider !== job.task.provider || (job.cancelled && e.type!=='context')) return;
     const task = job.task;
     const hide = text => this.api?.apiKey ? String(text).replaceAll(this.api.apiKey,'[已隐藏]') : String(text);
+    if(provider==='api'){
+      if(e.type==='preview'){
+        display.preview(task,hide(e.text).slice(0,MAX_TEXT));
+        return this.notify(task);
+      }
+      display.preview(task);
+    }
     if (e.type === 'delta') {
       const text = hide(e.text);
       let last = task.messages.at(-1);
@@ -555,6 +564,7 @@ class Workspace {
       const message = shortError(e,this.api?.apiKey);
       if (!job.cancelled && task.messages.at(-1)?.text !== message) task.messages.push({role:'error',text:message});
     } finally {
+      display.preview(task);
       // A steer acknowledgement can arrive just after turn/completed. Keep
       // the job bound until its instruction has been recorded or rejected.
       if (job.steering) await job.steering.catch(()=>{});

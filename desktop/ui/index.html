@@ -372,6 +372,7 @@
         <label><span id="endpointHint">完整地址（以 /chat/completions 结尾）</span><input type="url" id="endpoint" required placeholder="https://…/v1/chat/completions" spellcheck="false" autocomplete="off"></label>
         <label>模型名称<input id="apiModel" maxlength="256" required placeholder="服务提供的模型 ID" spellcheck="false" autocomplete="off"></label>
         <label>API 密钥<input id="apiKey" type="password" maxlength="4096" autocomplete="new-password" placeholder="本地服务可留空"></label>
+        <label id="streamChoice" class="check-row"><input type="checkbox" id="apiStream">流式预览正文（需支持 SSE，并将推理与回答分开）</label>
         <div class="actions"><button type="button" class="secondary" data-close>关闭</button><button id="saveApi" class="primary">使用此 API</button></div>
       </form>
     </section>

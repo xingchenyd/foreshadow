@@ -10,7 +10,7 @@ const appFiles = [
   'context-policy.cjs', 'held-document.cjs', 'utility.cjs', 'usage.cjs', 'source-windows.cjs',
   'preparation.cjs', 'history.cjs', 'task-list.cjs', 'branches.cjs', 'anticipation.cjs', 'path-forecast.cjs',
   'evidence.cjs', 'table-grid.cjs', 'table-focus.cjs', 'table-tool.cjs', 'recall.cjs', 'jobs.cjs', 'followups.cjs', 'browser.cjs',
-  'focus.cjs', 'api.cjs', 'api-files.cjs', 'deliverables.cjs', 'web-preview.cjs',
+  'focus.cjs', 'api.cjs', 'api-stream.cjs', 'api-files.cjs', 'deliverables.cjs', 'web-preview.cjs',
   'providers.cjs', 'context.cjs', 'codex.cjs', 'agy.cjs', 'demo.cjs',
   'main.cjs', 'stream.cjs', 'preload.cjs', 'prefetch.cjs', 'review.cjs',
   'workspace.cjs', 'project.cjs', 'storage.cjs', 'workbench.cjs', 'collection.cjs',
@@ -65,6 +65,10 @@ async function build() {
     const lexer='node_modules/marked/lib/marked.umd.js';
     fs.mkdirSync(path.dirname(path.join(source,lexer)),{recursive:true});
     fs.copyFileSync(path.join(__dirname,lexer),path.join(source,lexer));
+    const parser='node_modules/eventsource-parser';
+    for(const file of ['dist','package.json','LICENSE']){
+      fs.cpSync(path.join(__dirname,parser,file),path.join(source,parser,file),{recursive:true});
+    }
     fs.cpSync(runtime,dist,{recursive:true,filter:file => fs.statSync(file).isDirectory() || file.endsWith('.js')});
     // PDF and Office parsing runs in a worker outside the Electron archive.
     const agents=path.join(stage,'agents');

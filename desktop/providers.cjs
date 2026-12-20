@@ -4,10 +4,10 @@ const DEFAULT_BUDGET = 32000;
 const PROTOCOLS = {
   openai: { suffix: /\/chat\/completions\/?$/, label: 'Chat Completions', path: '/chat/completions' },
   anthropic: { suffix: /\/v1\/messages\/?$/, label: 'Anthropic Messages', path: '/v1/messages' },
-  gemini: { suffix: /\/models\/([^/:]+):generateContent\/?$/, label: 'Gemini generateContent', path: '/models/<model>:generateContent' },
+  gemini: { suffix: /\/models\/([^/:]+):(generateContent|streamGenerateContent)\/?$/, label: 'Gemini generateContent', path: '/models/<model>:generateContent' },
 };
 
-function validateApi({ endpoint, model, apiKey = '', protocol = 'openai', contextBudget = DEFAULT_BUDGET } = {}) {
+function validateApi({ endpoint, model, apiKey = '', protocol = 'openai', stream = false, contextBudget = DEFAULT_BUDGET } = {}) {
   if (typeof protocol !== 'string' || !Object.hasOwn(PROTOCOLS, protocol)) throw new Error('未知的 API 协议。');
   if (![16000, 32000, 64000].includes(contextBudget)) throw new Error('请选择有效的上下文预算。');
   const target = typeof endpoint === 'string' ? endpoint.trim() : '';
@@ -31,12 +31,16 @@ function validateApi({ endpoint, model, apiKey = '', protocol = 'openai', contex
   if (typeof apiKey !== 'string' || (!local && !apiKey.trim()) || !/^[!-~]{0,4096}$/.test(apiKey.trim())) {
     throw new Error('请填写有效的 API Key。仅本地服务允许留空。');
   }
-  return { endpoint: url.href, model: model.trim(), apiKey: apiKey.trim(),
+  if(protocol==='gemini'){
+    stream=match[2]==='streamGenerateContent';
+    if(stream&&url.searchParams.get('alt')!=='sse')throw new Error('Gemini 流式地址需要 ?alt=sse。');
+  }
+  return { endpoint: url.href, model: model.trim(), apiKey: apiKey.trim(),...(stream===true&&{stream:true}),
     ...(protocol !== 'openai' && { protocol }), ...(contextBudget !== DEFAULT_BUDGET && { contextBudget }) };
 }
 
-function headers({ protocol, apiKey }) {
-  const out = { 'Content-Type': 'application/json', Accept: 'application/json' };
+function headers({ protocol, apiKey, stream }) {
+  const out = { 'Content-Type': 'application/json', Accept: stream?'text/event-stream, application/json':'application/json' };
   if (protocol === 'anthropic') {
     out['anthropic-version'] = '2023-06-01';
     if (apiKey) out['x-api-key'] = apiKey;
@@ -48,12 +52,12 @@ function headers({ protocol, apiKey }) {
 
 // Canonical turns contain one assistant call group followed by all responses in call order.
 // Never forward internal event fields, raw provider responses or reasoning blocks.
-function format({ protocol, model }, messages, tools) {
+function format({ protocol, model, stream=false }, messages, tools) {
   const gemini = protocol === 'gemini';
   if (!gemini && protocol !== 'anthropic') {
     return { model, messages: messages.map(m => m.role === 'tool'
       ? { role: 'tool', tool_call_id: m.tool_call_id, content: m.content } : m),
-    stream: false, ...(tools?.length && { tools }) };
+    stream,...(stream&&{stream_options:{include_usage:true}}), ...(tools?.length && { tools }) };
   }
 
   const system = messages[0].content;
@@ -92,7 +96,7 @@ function format({ protocol, model }, messages, tools) {
         Object.hasOwn(f.parameters,'additionalProperties')
           ? {name:f.name,description:f.description,parametersJsonSchema:f.parameters} : f) }] }) };
   }
-  return { model, max_tokens: 4096, system, messages: turns,
+  return { model, max_tokens: 4096, system, messages: turns,...(stream&&{stream:true}),
     ...(tools?.length && { tools: tools.map(({ function: f }) =>
       ({ name: f.name, description: f.description, input_schema: f.parameters })) }) };
 }

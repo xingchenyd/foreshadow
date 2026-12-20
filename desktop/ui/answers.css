@@ -46,3 +46,16 @@
   background:color-mix(in srgb,var(--blue) 18%,transparent);
   border-radius:3px;
 }
+
+#streamChoice[hidden] { display:none; }
+.message.assistant.answer-pending { white-space:pre-wrap; overflow-wrap:anywhere; }
+.message.assistant.answer-pending::after {
+  content:"";
+  display:inline-block;
+  vertical-align:.04em;
+  width:.42em;
+  height:.84em;
+  margin-left:.2em;
+  border-radius:2px;
+  background:var(--blue);
+}
