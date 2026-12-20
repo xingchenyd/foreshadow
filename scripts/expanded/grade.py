@@ -21,7 +21,10 @@ CASES = {'W' + entry['id'].rsplit('-', 1)[1]: entry for entry in CONFIG['repair'
 # parameter. Restore the *exact* node IDs from the unmodified test image.
 # Do not use substring matching or count a test twice.
 _SETUP = 'testing/test_unittest.py::test_setup_inheritance_skipping[test_setup_skip'
+_FITS = 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::'
 FULL_IDS = {
+    _FITS + 'test_tofile[home_is_data,': _FITS + 'test_tofile[home_is_data, pathlib]',
+    _FITS + 'test_totxtfile[home_is_data,': _FITS + 'test_totxtfile[home_is_data, pathlib]',
     _SETUP + '.py-1': _SETUP + '.py-1 skipped]',
     _SETUP + '_class.py-1': _SETUP + '_class.py-1 skipped]',
     _SETUP + '_module.py-1': _SETUP + '_module.py-1 error]',
