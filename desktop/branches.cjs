@@ -15,15 +15,26 @@ const safeTail=(s,n)=>s.slice(-n).replace(/^[\uDC00-\uDFFF]/,'');
 function excerpt(entries,max=MAX_REFERENCE){
   // Visible conversation only. Include the goal as well as the latest
   // exchanges. Never splice in tool events, private notes or attachments.
-  const turns=entries.filter(x=>['user','assistant','reference'].includes(x.role)&&typeof x.text==='string'&&x.text.trim())
-    .map(m=>m.role+': '+m.text);
+  const turns=[];
+  for(const m of entries){
+    if(m.role==='omitted'&&m.dialogue&&turns.length)turns.push('[…]');
+    if(['user','assistant','reference'].includes(m.role)&&typeof m.text==='string'&&m.text.trim()){
+      turns.push(m.role+': '+m.text);
+    }
+  }
   if(!turns.length)return '';
-  const combined=turns.join('\n');
-  if(combined.length<=max)return combined;
+  const length=turns.reduce((n,s)=>n+1+s.length,-1);
+  if(length<=max)return turns.join('\n');
   const mark='\n[…]\n';
   const first=safeHead(turns[0],Math.min(700,Math.floor(max*.2)));
-  const tail=safeTail(combined,max-first.length-mark.length);
-  return first+mark+tail;
+  const size=max-first.length-mark.length;
+  const end=[];
+  // Do not concatenate as many as 240 long replies to return 5,000 units.
+  for(let i=turns.length-1,n=0;i>=0&&n<size;i--){
+    end.push(safeTail(turns[i],size));
+    n+=turns[i].length+(i<turns.length-1?1:0);
+  }
+  return first+mark+safeTail(end.reverse().join('\n'),size);
 }
 // The user can narrow an overlong branch before sharing anything. Search
 // just the visible prefix, including incomplete exchanges as individual
@@ -33,6 +44,7 @@ function byTopic(entries,topic){
   const rows=[];
   let turn=0;
   for(const entry of entries){
+    if(entry.role==='omitted'&&Number.isSafeInteger(entry.turns))turn+=entry.turns;
     if(entry.role==='user'&&!entry.steered)turn++;
     if(!['user','assistant','reference'].includes(entry.role)||typeof entry.text!=='string'||!entry.text.trim())continue;
     rows.push({turn,role:entry.role,text:entry.text});
@@ -120,7 +132,8 @@ function preview(work,{id,index,revise=false}={}){
   const original=edit?{text:point.text,format:point.format||'',attachments:point.attachments?.length||0}:undefined;
   const reference=excerpt(visible);
   const start=options.findIndex(m=>m.provider===source.provider && m.model===source.model);
-  const turn=visible.filter(m=>m.role==='user'&&!m.steered).length+(edit?1:0);
+  const turn=visible.reduce((n,m)=>n+(m.role==='user'&&!m.steered?1:
+    m.role==='omitted'&&Number.isSafeInteger(m.turns)?m.turns:0),edit?1:0);
   const stamp=digest([id,index,reference,original,options,apiBinding(work.api),rootBinding(source.cwd),source.updatedAt]);
   const children=source.messages[index].branchPoint?
     work.history.tasks.filter(task=>task.branchOf===id&&task.branchPoint===source.messages[index].branchPoint)

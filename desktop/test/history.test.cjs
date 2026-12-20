@@ -84,3 +84,70 @@ test('new events after a full save replace the unfinished suffix without duplica
   assert.deepEqual(w.history.tasks[0].messages,a.messages);
   assert.equal(w.history.tasks[1].status,'completed');
 });
+
+const {retain}=require('../history.cjs');
+const {excerpt,byTopic}=require('../branches.cjs');
+
+test('the 240-entry limit frees older read traces first without changing the conversation or last turn',()=>{
+  const rows=[{role:'reference',text:'original brief'}];
+  for(let n=1;n<=24;n++){
+    rows.push({role:'user',text:'question '+n});
+    rows.push({role:'tool',status:'error',name:'read_file',id:n+'e'});
+    rows.push({role:'tool',status:'done',name:'write_file',id:n+'w'});
+    for(let i=0;i<7;i++)rows.push({role:'tool',status:'done',name:'read_file',id:n+'r'+i});
+    rows.push({role:'assistant',text:'reply '+n});
+  }
+  const kept=retain(rows);
+  assert.equal(kept.length,240);
+  assert.equal(kept[0],rows[0]);
+  assert.equal(kept[1],rows[1]);
+  assert.deepEqual(kept[2],{role:'omitted',count:26,turns:0,dialogue:false});
+  assert.deepEqual(kept.slice(-11),rows.slice(-11));
+  assert.equal(excerpt(kept),excerpt(rows));
+  assert.equal(retain(kept),kept);
+  assert(rows.filter(m=>!kept.includes(m)).every(m=>m.name==='read_file'&&m.status==='done'));
+});
+
+test('rotations keep the initial goal and latest requests with original turn numbers and one gap',()=>{
+  let kept=[];
+  const rows=[];
+  for(let n=1;n<=460;n++){
+    const turn=[{role:'user',text:'question '+n},{role:'user',steered:true,text:'more '+n},
+      {role:'assistant',text:'reply '+n}];
+    rows.push(...turn);
+    kept=retain(kept.concat(turn));
+    assert(kept.length<=240);
+  }
+  const [gap]=kept.filter(m=>m.role==='omitted');
+  assert.equal(kept[0],rows[0]);
+  assert.equal(kept[1],gap);
+  assert.equal(kept[2].role,'user');
+  assert(!kept[2].steered);
+  assert.equal(gap.count+kept.length-1,rows.length);
+  assert(gap.dialogue);
+  assert.equal(gap.turns+kept.filter(m=>m.role==='user'&&!m.steered).length,460);
+  assert.deepEqual(kept.slice(-3),rows.slice(-3));
+  assert.match(excerpt(kept),/^user: question 1\n\[…\]/);
+  assert.match(byTopic(kept,'reply 460'),/#460 assistant: reply 460/);
+  assert(!byTopic(kept,'reply 460').includes('#461'));
+});
+
+test('a very long latest turn preserves both the original and current requests even during recovery',t=>{
+  const {historyFile:file,a,data,create}=fixture(t);
+  const earlier=a.messages[0];
+  a.messages.push({role:'assistant',text:'previous'},{role:'user',text:'current'});
+  for(let i=0;i<380;i++)a.messages.push({role:'notice',text:String(i)});
+  a.messages.push({role:'assistant',text:'interrupted'});
+  saveProgress(file,data);
+  const recovered=create().history.tasks.find(q=>q.id===a.id).messages;
+  assert.equal(recovered.length,240);
+  assert.deepEqual(recovered[0],earlier);
+  assert.equal(recovered[1].role,'omitted');
+  assert.equal(recovered[1].turns,0);
+  assert.equal(recovered[2].text,'current');
+  assert.equal(recovered.at(-1).text,'interrupted');
+  const only=retain([earlier,...a.messages.slice(3)]);
+  assert.deepEqual(only[0],earlier);
+  assert.equal(only.at(-1).text,'interrupted');
+  assert.equal(only.length,240);
+});

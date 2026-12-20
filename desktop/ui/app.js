@@ -311,6 +311,11 @@
 
   function renderMessage(entry,index) {
     if(entry.role==='reference')return branches.reference(entry,active);
+    if(entry.role==='omitted'){
+      const en=document.documentElement.lang==='en';
+      return el('div','message notice',en?'Local history limit · '+entry.count+' older entries omitted':
+        '本地记录已达上限 · 已省略较早的 '+entry.count+' 条记录');
+    }
     if(entry.role==='plan' && Array.isArray(entry.steps)){
       const card=el('details','message work-plan');
       const done=entry.steps.filter(item=>item.status==='completed').length;
@@ -384,7 +389,8 @@
       const entry = entries[i];
       const old = previousMessages[i];
       if (old && old.role === entry.role && (entry.role !== 'tool'
-        ? entry.text === old.text
+        ? entry.text === old.text && entry.count===old.count && entry.steered===old.steered &&
+          entry.format===old.format && JSON.stringify(entry.attachments)===JSON.stringify(old.attachments)
         : entry.id === old.id && entry.status === old.status && entry.source === old.source
           && entry.waitMs === old.waitMs && entry.detail === old.detail && entry.name === old.name &&
           JSON.stringify(entry.prediction) === JSON.stringify(old.prediction))) continue;

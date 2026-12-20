@@ -9,9 +9,8 @@ const {excerpt,rootBinding,apiBinding}=require('./branches.cjs');
 const { prepareTurn } = require('./deliverables.cjs');
 const { DEFAULT_PREFETCH, ranked, validPrefetch } = require('./prefetch.cjs');
 
-const {saveHistory,saveProgress,recoverProgress}=require('./history.cjs');
+const {saveHistory,saveProgress,recoverProgress,retain}=require('./history.cjs');
 const {addTask,RECENT,MAX_PINS}=require('./task-list.cjs');
-const MAX_MESSAGES = 240;
 const MAX_TEXT = 200000;
 const disconnected = () => ({ ready:false, auth:'', models:[], version:'', error:'' });
 
@@ -27,6 +26,7 @@ function loadHistory(file) {
       task.status='interrupted';
       if(task.meter)finishUsage({task});
     }
+    task.messages=retain(task.messages);
     if (task.status === 'draft') task.mode = 'read-only';
     for (const m of task.messages) if (m.status === 'running') m.status = 'error';
   }
@@ -573,7 +573,7 @@ class Workspace {
         }
       }
       for (const m of task.messages) if (m.status === 'running') m.status = 'error';
-      if (task.messages.length > MAX_MESSAGES) task.messages = task.messages.slice(-MAX_MESSAGES);
+      task.messages=retain(task.messages);
       task.elapsedMs = Math.max(0,Date.now()-task.updatedAt);
       finishUsage(job);
       job.planner?.finish();

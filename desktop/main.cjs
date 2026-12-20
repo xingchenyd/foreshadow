@@ -48,7 +48,7 @@ function wire() {
       await workspace.exclusive(async()=>{
         const file=await makeFile(documents(),format,msg.text,task.title);
         task.messages.push({role:'artifact',text:file.name,size:file.size});
-        task.messages=task.messages.slice(-240);
+        task.messages=require('./history.cjs').retain(task.messages);
         lane.save();
       });
     },
