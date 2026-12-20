@@ -279,7 +279,7 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
     const metrics = [
       [count(trace.chars),tr('带入字符','Included chars')],
       [count(trace.policy?.additionalReads),tr('材料补读','Additional reads')],
-      [count(trace.hits),tr('预读页命中','Page hits')],
+      [provider==='agy'?'—':count(trace.hits),tr('预读页命中','Page hits')],
       Number.isFinite(trace.requests)?[count(trace.requests),tr('API 请求','API requests')]:
         [Number.isFinite(trace.preparationMs)?count(trace.preparationMs)+' ms':'—',tr('本机选材','Local selection')]
     ];
@@ -313,7 +313,9 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
       list.append(row);
     }
     if(!steps.length) list.append(el('p','',tr('还没有工具准备记录。','No tool preparation recorded yet.')));
-    const foot = el('p','ap-note',tr('材料补读按工具记录计算。预读页命中只计模型确实用过的预备页，每页最多一次。项目文件的命中另见「读取轨迹」。','Extra reads come from tool events. Each prepared page is counted once upon actual reuse. Project file hits appear in Read trail.'));
+    const foot = el('p','ap-note',provider==='agy'?
+      tr('Antigravity 从本轮临时副本补读。只记录读取次数，无法核对具体页或项目预读命中。','Antigravity uses temporary snapshots for this turn. Only read counts are available. Page and project read-ahead hits cannot be attributed.'):
+      tr('材料补读按工具记录计算。预读页命中只计模型确实用过的预备页，每页最多一次。项目文件的命中另见「读取轨迹」。','Extra reads come from tool events. Each prepared page is counted once upon actual reuse. Project file hits appear in Read trail.'));
     const parts = [summary];
     if(view.busy)parts.unshift(route,info);
     if(trace.policy){

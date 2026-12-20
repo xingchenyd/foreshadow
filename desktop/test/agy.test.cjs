@@ -143,8 +143,11 @@ test('long material uses neutral files and does not simulate a prepared page hit
   await driver.start({cwd});
   const materials=[{name:'AGENTS.md',text:'test '.repeat(3500)}];
   const {attachments,instructions}=prepareTurn(materials,'','agy','','summarize',true);
+  assert.doesNotMatch(instructions,/read_material/);
   const pending=driver.send('summarize'+instructions,{attachments,materials,readMaterial(){assert.fail('not a tool request');}});
   await waitUntil(()=>frames.length);
+  assert.doesNotMatch(JSON.stringify(frames),/read_material/);
+  assert.match(JSON.stringify(frames),/read_file/);
   assert.deepEqual(fs.readdirSync(calls[0].opts.cwd),['source-1-1.txt']);
   assert.equal(fs.readFileSync(path.join(calls[0].opts.cwd,'source-1-1.txt'),'utf8'),materials[0].text);
   finish(calls[0]);await pending;
@@ -194,4 +197,33 @@ test('a CLI settings warning and a process error fail closed without logging raw
   calls[1].emit('error',new Error('PRIVATE_MARKER'));
   await assert.rejects(pending,err=>!err.message.includes('PRIVATE_MARKER'));
   assert.ok(calls.every(c=>c.killed));
+});
+
+test('only transient model discovery retries inside the same deadline, never a submitted message',async t=>{
+  const list=[];
+  const {driver,info,calls,frames,cwd}=await mock(t,{execImpl:async(file,args,options)=>{
+    list.push([args,options.timeout]);
+    if(list.length===1)throw Object.assign(new Error(),{stdout:'Error: timed out waiting for available models marker'});
+    return {stdout:catalog};
+  }});
+  assert(info.ready);
+  assert.deepEqual(list.map(c=>c[0]),[['models'],['models']]);
+  assert(list[1][1]<=list[0][1]&&list[1][1]>0);
+  await driver.start({cwd});
+  const pending=driver.send('once');
+  await waitUntil(()=>frames.length===1);
+  calls[0].push({event:'result',result:{status:'ERROR',error:'ECONNRESET marker'}});
+  await assert.rejects(pending,e=>e.message.includes('不会自动重发')&&!e.message.includes('marker'));
+  assert.equal(calls.length,1);
+  assert.equal(frames.length,1);
+});
+test('a catalog timeout cannot mask an authorization or rate error, or reveal raw messages',async t=>{
+  for(const [message,match,count]of [['timeout 429',/额度/,1],['timeout permission denied',/权限/,1],
+    ['timed out waiting for available models',/连接中断/,2],['unrecognized failure',/无法完成/,1]]){
+    let n=0;
+    await assert.rejects(mock(t,{execImpl:async()=>{
+      n++;throw Object.assign(new Error(),{stderr:message+' PRIVATE_MARKER'});
+    }}),err=>match.test(err.message)&&!err.message.includes('PRIVATE_MARKER'));
+    assert.equal(n,count);
+  }
 });

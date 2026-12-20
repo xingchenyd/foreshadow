@@ -184,7 +184,7 @@
     $('connectionName').textContent = g?'Antigravity':other ? t('模型 API') : 'Codex';
     $('connectionState').textContent = g?(google.ready?(active||settings).model:t('未连接')):other ? api.model : codex;
     $('googleStatus').textContent=google.checking?t('检测中…'):google.ready?
-      google.models.length+' · '+t('已列出模型，实际可用性以发送结果为准。'):google.error||t('在官方 agy 完成 Google 登录后，点此检测可用模型。');
+      google.models.length+' · '+t('已列出模型，实际可用性以发送结果为准。'):t(google.error)||t('在官方 agy 完成 Google 登录后，点此检测可用模型。');
     $('googleStatus').classList.toggle('problem',!!google.error);
     $('connections').title = t('模型连接与设置');
     $('accountStatus').textContent = c.checking ? t('正在检测 Codex 登录状态…')
@@ -358,7 +358,8 @@
     }
     const role = ['user', 'assistant', 'error'].includes(entry.role) ? entry.role : 'notice';
     const node = el('div', 'message ' + role);
-    const content = active?.provider === 'local' ? entry.text.split('\n').map(t).join('\n') : entry.text;
+    const content = active?.provider === 'local' ? entry.text.split('\n').map(t).join('\n')
+      : role==='error'?t(entry.text):entry.text;
     if(role==='assistant'&&entry.partial){
       node.classList.add('answer-pending');
       node.textContent=content;

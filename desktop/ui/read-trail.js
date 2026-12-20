@@ -150,7 +150,9 @@ function createReadTrail({ $, el, icon, openFile, reference }) {
     project = state.cwd;
     live = Boolean(project && view && view.cwd === project && ['api', 'codex'].includes(view.provider)
       && !view.checkpoint && (state.canContinue || state.busy) && !state.resolving);
-    const events = session ? state.messages.filter(m => m.role === 'tool' && m.name === 'read_file') : [];
+    // Antigravity's read_file opens a temporary source, with no project
+    // path or Foreshadow cache metadata. Keep it in the turn's tool log.
+    const events = session && session.provider!=='agy' ? state.messages.filter(m => m.role === 'tool' && m.name === 'read_file') : [];
     const stamp = JSON.stringify([view?.id, project, live, $('prompt').disabled, document.documentElement.lang, events]);
     if (stamp === previous) return;
     previous = stamp;

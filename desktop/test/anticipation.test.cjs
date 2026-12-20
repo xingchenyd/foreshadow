@@ -348,3 +348,24 @@ test('local calculations requested by the model are separate from page hits, raw
   assert.equal(state.anticipation.policy.additionalReads,0);
   assert.equal(state.anticipation.hits,0);
 });
+
+test('native snapshot access never prepares inaccessible pages or advertises a foreign material tool',async()=>{
+  const query='Where does the schedule mention a delivery date for approved invoices?';
+  const text='This is an ordinary paragraph about scheduled work. No further updates today.\n\n'.repeat(180)+
+    'Approved invoices have a delivery date of September 21.\n\n'+'More background.\n'.repeat(250);
+  const inputs={query,...prepareTurn([{name:'payments.docx',text}],'','agy',null,query,true)};
+  const task={id:'snapshot',provider:'agy',messages:[],status:'completed'};
+  const planner=new Planner({task,inputs,signal:new AbortController().signal,history:[]});
+  const bundle=await planner.prepare(query+inputs.instructions);
+  assert(bundle?.readMaterial);
+  assert.doesNotMatch(bundle.prompt,/read_material/);
+  assert.match(bundle.prompt,/read_file/);
+  assert.equal(inputs.pool.pages.advance,undefined);
+  planner.observe({role:'tool',name:'read_file',status:'done'});
+  assert.equal(inputs.pool.prepared.size,0);
+  assert(!planner.trace.steps.some(s=>s.status==='ready'||s.status==='hit'));
+  assert(!planner.trace.predictions.some(p=>p.tool==='list_directory'||p.tool==='search_text'));
+  planner.finish();
+  assert.equal(planner.trace.policy.additionalReads,1);
+  assert.equal(planner.trace.hits,0);
+});

@@ -4,6 +4,14 @@
 // User messages, paths, model replies and file contents never go through it.
 const language = (() => {
   const dictionary = {
+    "Antigravity 连接中断或响应超时。请检查网络后重新检测，任务不会自动重发。":"Antigravity lost the connection or timed out. Check your network, then reconnect. The request will not be resent automatically.",
+    "Antigravity 当前模型的额度或速率受限，请稍后重试。":"The model reached an Antigravity usage or rate limit. Try again later.",
+    "Antigravity 的账号、模型或地区权限受限，请检查官方客户端。":"Account, model or region access is limited. Check the official Antigravity client.",
+    "Antigravity 无法完成任务。请检查官方 agy 版本、Google 登录和模型权限。":"Check your agy version, Google sign-in and model access.",
+    "请在官方 Antigravity CLI 完成 Google 登录，再重新连接。":"Sign in with Google in the official Antigravity CLI, then reconnect.",
+    "Antigravity 会话已断开，请重新连接后从历史记录恢复。":"Antigravity disconnected. Reconnect and resume from history.",
+    "Antigravity 回合超时，请新建会话。":"Antigravity timed out. Start a fresh session.",
+    "当前 agy 不支持本轮只读限制，请升级官方 Antigravity CLI。":"Update the official Antigravity CLI to support this turn’s read-only restrictions.",
     "附件内容无效、过长或含有已配置的密钥。":"Invalid attachment, excessive length or configured key in text.",
     "请在原工作区选择原模型，再确认文字附件。":"Select the original workspace and model before confirming the attachments.",
     "请在原工作区确认单个只读任务的文字附件。":"Confirm text attachments for one read-only job in its original workspace.",
