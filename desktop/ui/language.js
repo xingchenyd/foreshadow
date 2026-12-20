@@ -4,6 +4,13 @@
 // User messages, paths, model replies and file contents never go through it.
 const language = (() => {
   const dictionary = {
+    "附件内容无效、过长或含有已配置的密钥。":"Invalid attachment, excessive length or configured key in text.",
+    "请在原工作区选择原模型，再确认文字附件。":"Select the original workspace and model before confirming the attachments.",
+    "请在原工作区确认单个只读任务的文字附件。":"Confirm text attachments for one read-only job in its original workspace.",
+    "附件、顺序或内容已变化，请重新选择原材料。":"Reattach the original text files in order. Their names, content or order have changed.",
+    "队列材料合计超过 480 万字符，请等待部分任务完成。":"The queue would exceed 4.8 million characters. Wait for a job to finish.",
+    "队列不会继承终端、网页或工作记忆授权。":"Jobs cannot inherit terminal, web or memory permissions.",
+    "该任务原本未附材料，请新建队列任务。":"This job had no attachments. Create a new job.",
     "请提供 UTF-8 文本，或选择支持的文档格式。":"Please use UTF-8 text or a supported document format.",
     "工作目录已更换，请重新选择项目。":"The workspace has changed. Select the project again.",
     "请重新连接原 API 地址、协议和模型。":"Reconnect the original API endpoint, protocol and model.",

@@ -53,7 +53,7 @@ async function boot(){
   page=await app.firstWindow();page.setDefaultTimeout(12000);
   page.on('pageerror',e=>errors.push(e.message));
   assert.equal(await app.evaluate(({app})=>app.getPath('userData')),profile);
-  await app.evaluate(({dialog})=>{dialog.showMessageBoxSync=(_win,cfg)=>cfg.title.includes('关闭')?1:0;});
+  await app.evaluate(({dialog})=>{dialog.showMessageBoxSync=(_win,cfg)=>/关闭|Quit/.test(cfg.title)?1:0;});
   await until(s=>s.cwd===project&&s.connection.error);
 }
 async function connect(){
@@ -119,8 +119,54 @@ async function run(){
   assert.equal(calls.length,5);
   assert(await $('#jobsDialog').evaluate(el=>el.scrollWidth<=el.clientWidth));
   for(const call of calls)assert(call.tools.every(t=>['list_dir','read_file','grep_search'].includes(t)));
+  await click('#jobDismiss');
+  await click('#newTask');
+  await until(s=>!s.activeId);
+  const attach=async(name,text)=>{
+    await $('#attachmentPicker').setInputFiles({name,mimeType:'text/plain',buffer:Buffer.from(text)});
+    await page.waitForFunction(name=>[...document.querySelectorAll('.material-view')].some(b=>b.textContent.includes(name)),name);
+  };
+  const source='snapshot-queued-for-one-turn';
+  await attach('agenda.txt',source);
+  await $('#prompt').fill('Summarize the meeting notes');
+  await click('#jobsOpen');
+  assert.equal(await $('#jobText').inputValue(),'');
+  assert(!await $('#jobAttach').isChecked());
+  await $('#jobAttach').check();
+  assert(await $('#jobTeam').isDisabled());
+  assert.equal(await $('#jobText').inputValue(),'Summarize the meeting notes');
+  await click('#jobToggle'); // pause before transferring the text copy
+  await until(s=>!s.jobs.armed);
+  await click('#jobAdd');
+  const packet=await until(s=>s.jobs.items.some(i=>i.fileNames?.includes('agenda.txt')));
+  assert(!JSON.stringify(packet).includes(source));
+  assert.equal(calls.length,5);
+  const withFile=packet.jobs.items.find(i=>i.fileNames);
+  assert.equal(withFile.status,'waiting');
+  await page.waitForFunction(()=>document.querySelector('#jobAttach')?.checked===false);
+  assert.equal(await $('.job-files').innerText(),'agenda.txt');
+  assert(await $('#jobsDialog').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  if(process.env.FS_LAYOUT_DIR)await page.screenshot({path:path.join(process.env.FS_LAYOUT_DIR,'jobs-added.png')});
+  if(packet.jobs.persistent){
+    await app.close();app=null;
+    await boot();await connect();
+    await click('#jobsOpen');
+    await click('.reattach-job');
+    assert(await $('#jobIssue').isVisible());
+    assert.equal(calls.length,5);
+    await click('#jobDismiss');
+    await attach('agenda.txt',source);
+    await click('#jobsOpen');await $('#jobAttach').check();
+    await click('.reattach-job');
+    await until(s=>s.jobs.items.some(i=>i.id===withFile.id&&i.status==='waiting'));
+  }
+  await click('#jobToggle');
+  const finished=await until(s=>s.jobs.items.some(i=>i.id===withFile.id&&i.status==='completed'));
+  assert.equal(calls.length,6);
+  assert(calls[5].text.includes(source));
+  assert(!JSON.stringify(finished).includes(source));
   assert.deepEqual(errors,[]);
-  console.log('Queue passed: staged read-only pair, synthesis, cancellation, explicit resume and '+(saved.jobs.persistent?'cold restart':'memory-only mode')+'.');
+  console.log('Queue passed: staged read-only pair, synthesis, cancellation, explicit resume, verified text attachment and '+(saved.jobs.persistent?'cold restart':'memory-only mode')+'.');
 }
 run().catch(err=>{console.error(err);process.exitCode=1;}).finally(async()=>{
   server.closeAllConnections();

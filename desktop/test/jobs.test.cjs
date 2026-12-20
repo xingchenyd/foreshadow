@@ -206,3 +206,82 @@ test('changed project roots, denied grants and removed jobs never send',async t=
   start();await until(()=>state(id).status==='failed');
   assert.equal(calls.length,0);
 });
+
+test('a queued text collection is frozen for one read-only job, without a reusable permission or a saved copy',async t=>{
+  const {h,add,calls,start,state,vault}=await fixture(t);
+  const original='original-material-♥\n'+'A'.repeat(14500)+'END';
+  const materials=[{name:'source.txt',text:original,ocr:true,unrecognized:'extra-authority'}];
+  const grant={materials,confirmMaterials:true};
+  for(const more of [{confirmMaterials:false},{mode:'workspace-write',confirmWrite:true},
+    {team:true,confirmTeam:true},{browserTicket:'grant'},{commandApproval:true},{useNotes:true},
+    {materials:[{image:'raw-image',name:'image.png'}]},{materials:[{name:'../bad',text:'x'}]},
+    {materials:Array(7).fill(materials[0])}]){
+    assert.throws(()=>add('blocked',{...grant,...more}));
+  }
+  const id=add('What follows?',grant);
+  assert(h.jobs.hasCopies);
+  assert(!h.jobs.volatileJobs);
+  materials[0].text='other-content';
+  assert.deepEqual(state(id).fileNames,['source.txt']);
+  assert(!JSON.stringify(h.getState()).includes('original-material'));
+  assert(!JSON.stringify(h.getState()).includes('proof'));
+  const saved=vault.decryptString(fs.readFileSync(h.jobs.file));
+  for(const text of ['original-material','other-content','extra-authority'])assert(!saved.includes(text));
+  start();
+  await until(()=>['completed','failed'].includes(state(id).status));
+  assert.equal(state(id).status,'completed',state(id).error);
+  assert.equal(calls.length,1);
+  assert(calls[0].text.includes('original-material')&&!calls[0].text.includes('other-content'));
+  assert.equal(JSON.parse(calls[0].args.readMaterial({id:'M1',offset:original.length-3})).text,'END');
+  assert(!JSON.stringify(h.getState()).includes('original-material'));
+  assert(!fs.readFileSync(path.join(h.cwd,'..','history.json'),'utf8').includes('original-material'));
+  assert(!h.jobs.hasCopies);
+  assert(!vault.decryptString(fs.readFileSync(h.jobs.file)).includes('source.txt'));
+  const plain=add('plain');
+  await until(()=>state(plain).status==='completed');
+  assert.equal(calls[1].text,'plain');
+  assert(!calls[1].args.readMaterial);
+});
+test('restart requires an explicit grant for the original text, origin, order and model',async t=>{
+  const {a,b,h,boot,calls,add}=await fixture(t);
+  const materials=[{name:'app.md',text:'provided A'},{name:'note.csv',text:'date,price\nMay,9',truncated:true}];
+  const id=add('summary',{materials,confirmMaterials:true});
+  await h.close();
+  const next=await boot();
+  const args={action:'resume',id,cwd:a,confirmMaterials:true,materials,provider:'codex',model:''};
+  const act=extra=>next.jobAction({...args,...extra});
+  next.jobAction({action:'start'});
+  for(const extra of [{provider:'agy'},{model:'changed'},{cwd:b},{confirmMaterials:false},
+    {materials:[]},{materials:[...materials].reverse()},{materials:[{...materials[0],text:'provided B'},materials[1]]},
+    {materials:[materials[0],{...materials[1],truncated:false}]},{materials:[{...materials[0],ocr:true},materials[1]]}]){
+    assert.throws(()=>act(extra));
+  }
+  await next.selectProject(b);
+  assert.throws(()=>act({}));
+  assert.equal(calls.length,0);
+  await next.selectProject(a);
+  act({});
+  await until(()=>next.getState().jobs.items[0].status==='completed');
+  assert.equal(calls.length,1);
+  assert(calls[0].text.includes('provided A')&&calls[0].text.includes('May,9'));
+});
+test('queue size counts only pending parsed copies and removal releases capacity',async t=>{
+  const {h,add,calls}=await fixture(t);
+  const files={confirmMaterials:true,materials:Array.from({length:6},(_,i)=>({name:i+'.txt',text:'x'.repeat(400000)}))};
+  const first=add('one',files);
+  add('two',files);
+  assert.throws(()=>add('overflow',files),/480/);
+  h.jobAction({action:'remove',id:first});
+  add('three',files);
+  assert.equal(calls.length,0);
+});
+test('a single Antigravity job uses approved text during client startup, never image bytes or other fields',async t=>{
+  const {h,add,calls,state,start}=await fixture(t);
+  await h.connectGoogle();
+  const source={name:'notes.md',text:'Beta note\n'.repeat(3000),other:'discard'};
+  const id=add('find beta',{provider:'agy',model:'neon',anticipate:true,materials:[source],confirmMaterials:true});
+  start();await until(()=>['failed','completed'].includes(state(id).status));
+  assert.equal(state(id).status,'completed',state(id).error);
+  assert.equal(calls.length,1);
+  assert.deepEqual(calls[0].args.materials,[{name:'notes.md',text:source.text,truncated:false,ocr:false}]);
+});

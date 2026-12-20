@@ -143,11 +143,14 @@ function confirmQuit(){
   if(workspace.resolving)return false;
   const lost = !workspace.followUps.persistent && workspace.followUps.queues.size>0;
   const {pending,reviewPending,unsent,english:en}=workspace;
-  if(!pending&&!reviewPending&&!lost&&!unsent)return true;
+  const {volatileJobs,hasCopies}=workspace.jobs;
+  if(!pending&&!reviewPending&&!lost&&!unsent&&!volatileJobs&&!hasCopies)return true;
   if(mac)showMain();
   const detail=[];
   if(unsent)detail.push(en?'Unsent drafts and attachments will be discarded.':'未发送的草稿与附件会从窗口中清除。');
   if(lost)detail.push(en?'Queued follow-ups are only in memory and will be lost.':'未发送的追问仅保存在内存，退出将丢失。');
+  if(volatileJobs)detail.push(en?'Unfinished queued jobs are in memory only and will be lost.':'待处理的队列任务仅保存在内存，退出将丢失。');
+  else if(hasCopies)detail.push(en?'Reattach the original sources before restarting a queued job.':'队列中的附件副本会清空。续排时请重新附上原材料。');
   if(reviewPending||pending)detail.push(en?'Files and saved checkpoints remain. Unsaved review snapshots will be lost.':'已写入的文件与已保存的检查点会保留，未保存的审查快照会清空。');
   return dialog.showMessageBoxSync(windowRef,{
     type:'question',title:en?'Quit Foreshadow Agent':'关闭 Foreshadow Agent',
@@ -240,8 +243,8 @@ function boot() {
       event.preventDefault();
       if(workspace.resolving)return;
       if((workspace.pending||workspace.terminal?.state?.running)&&dialog.showMessageBoxSync(windowRef,{
-        type:'question',title:'Foreshadow Agent',message:'隐藏窗口后，运行中的任务将在后台继续。',
-        buttons:['返回','隐藏窗口'],defaultId:0,cancelId:0
+        type:'question',title:'Foreshadow Agent',message:workspace.english?'Running tasks will continue when the window is hidden.':'隐藏窗口后，运行中的任务将在后台继续。',
+        buttons:workspace.english?['Go back','Hide window']:['返回','隐藏窗口'],defaultId:0,cancelId:0
       })!==1)return;
       windowRef.hide();
     }else if(!confirmQuit())event.preventDefault();

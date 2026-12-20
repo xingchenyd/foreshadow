@@ -150,4 +150,4 @@ async function makeFile(base,format,text,title){
   await fsp.writeFile(file,data,{flag:'wx',mode:0o600});
   return {name,size:data.length};
 }
-module.exports={parseFile,prepareTurn,materialTool,newFolder,artifactPath,makeFile};
+module.exports={parseFile,materialName:safeName,prepareTurn,materialTool,newFolder,artifactPath,makeFile};

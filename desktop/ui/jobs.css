@@ -54,3 +54,11 @@
  .job-options select,.job-toggle,.job-primary{padding-block:4px}
  .job-tools{padding:9px 2px 6px}
 }
+
+.job-form .job-attach{align-items:flex-start;max-height:96px;overflow:auto;padding:7px 9px;margin:2px 0 10px;background:var(--tint);border-radius:10px;line-height:1.55}
+.job-attach span{color:var(--tone)}
+.job-attach:has(:checked) span{color:var(--blue)}
+.job-attach input{flex:none;margin:3px 3px 0 0}
+.job-files,.job-attach span{overflow-wrap:anywhere;unicode-bidi:plaintext}
+.job-files{font-size:12px;color:var(--tone);line-height:1.45;margin:6px 0}
+.job-attach:has(:disabled){opacity:.62;cursor:default}

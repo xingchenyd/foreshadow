@@ -71,7 +71,7 @@
     openTask:id=>navigate(()=>bridge.openTask(id))});
   $('resumeTask').onclick=branches.restore;
   const jobs=createJobPanel({$,el,icon,bridge,warn,errorText,prompt,getChoice:()=>active||settings,
-    getInput:()=>({...tasks.collect().data,browserTicket:browserDesk.ticket(),anticipate:anticipation.enabled()}),openTask:id=>navigate(()=>bridge.openTask(id))});
+    getInput:()=>({...tasks.collect().data,loading:tasks.loading(),browserTicket:browserDesk.ticket(),anticipate:anticipation.enabled()}),openTask:id=>navigate(()=>bridge.openTask(id))});
   const harness=createHarness({$,el,icon,bridge,warn,errorText,focusPrompt});
   const anticipation=createAnticipation({$,el,icon,bridge,warn,getFiles:()=>tasks.collect().data.materials});
   const followUps=createFollowUps({$,el,icon,prompt,bridge,invoke,focusPrompt,warn,

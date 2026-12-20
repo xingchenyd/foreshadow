@@ -35,7 +35,8 @@ function createJobPanel({$,el,icon,bridge,warn,errorText,prompt,getChoice,getInp
     field.append(box,span);
     return {field,box,span};
   };
-  const team=option('jobTeam'),consent=option('jobConsent');
+  const team=option('jobTeam'),consent=option('jobConsent'),attach=option('jobAttach');
+  attach.field.classList.add('job-attach');
   const type=control('jobFormat','select');
   for(const [key,caption] of [['',''],['docx','Word'],['pptx','PowerPoint'],['xlsx','Excel'],['md','Markdown']]){
     type.add(new Option(caption,key));
@@ -45,7 +46,7 @@ function createJobPanel({$,el,icon,bridge,warn,errorText,prompt,getChoice,getInp
   issue.setAttribute('role','alert');
   const hint=el('p','job-help');
   options.append(team.field,type,add);
-  pane.append(binding,text,options,consent.field,hint,issue);
+  pane.append(binding,text,attach.field,options,consent.field,hint,issue);
   const actions=el('div','job-tools');
   const status=el('strong'),start=control('jobToggle','button','job-toggle');
   actions.append(status,start);
@@ -53,7 +54,13 @@ function createJobPanel({$,el,icon,bridge,warn,errorText,prompt,getChoice,getInp
   const note=el('p','job-note');
   dialog.append(header,pane,actions,list,note);
   document.body.append(dialog);
-  let state, submitting=false, previous='', draft, source='';
+  let state, submitting=false, previous='', draft, source='', files=[], copy;
+  const withFiles=()=>files.length>0&&attach.box.checked&&!team.box.checked;
+  dialog.addEventListener('close',()=>{
+    files=[];copy=undefined;
+    attach.box.checked=false;
+    attach.span.textContent='';
+  });
   function indicate(msg=''){
     issue.hidden=!msg;issue.textContent=msg;
   }
@@ -74,18 +81,23 @@ function createJobPanel({$,el,icon,bridge,warn,errorText,prompt,getChoice,getInp
     const current=getInput()||{};
     const modelId=choice.provider==='api'?state.api.model:choice.model||'';
     const key=JSON.stringify([state.cwd,state.activeId,choice.provider,modelId,choice.mode]);
-    const extra=!!(current.materials?.length||current.browserTicket);
+    const extra=!!(current.materials?.length||current.browserTicket||current.loading);
+    files=choice.mode==='read-only'&&!current.loading&&!current.browserTicket&&
+      current.materials?.every(f=>typeof f.text==='string'&&!f.image)?current.materials:[];
+    copy={text:prompt.value,format:current.format||''};
+    attach.box.checked=false;
     if(source!==key||!text.value)text.value=extra?'':prompt.value;
     source=key;
     draft={cwd:state.cwd,provider:choice.provider,model:modelId,effort:choice.effort,mode:choice.mode,
       anticipate:!!current.anticipate,prefetch:choice.prefetch,gitHistory:!!choice.gitHistory,taskType:choice.taskType||'auto'};
-    // Never copy attachment bytes, command approval or web access into a background request.
+    // Remains a separate draft. Attachments require a fresh, visible choice
+    // for each job. Don't carry forward any other permission.
     type.value=extra?'':current.format||'';
     team.box.checked=consent.box.checked=false;
     indicate();
     previous='';
     dialog.showModal();render();text.focus();
-    if(extra)indicate(tr('附件和网页授权留在原草稿。队列只接收下方文字和工作区。','Attachments and browsing grants stay in the original draft. Queue items use only the text below and the workspace.'));
+    if(extra&&!files.length)indicate(tr('本次仅排入下方文字。要附材料，请使用只读模式，等待解析完成并取消网页授权。图片可先转成文字。','Only the text below will be queued. For attachments choose read-only, finish parsing and turn off web access. Convert images to text first.'));
   }
   open.onclick=show;
   document.addEventListener('keydown',e=>{
@@ -95,6 +107,10 @@ function createJobPanel({$,el,icon,bridge,warn,errorText,prompt,getChoice,getInp
   function update(){
     const running=state.jobs.armed;
     const write=draft.mode==='workspace-write'&&!team.box.checked;
+    attach.field.hidden=!files.length;
+    attach.box.disabled=submitting||team.box.checked;
+    team.box.disabled=submitting||withFiles();
+    if(files.length)attach.span.textContent=tr('随任务发送','Include')+' · '+files.map(f=>f.name+(f.truncated?tr('（节选）',' (partial)'):'')).join(' · ');
     const needs=team.box.checked||write;
     const limit=team.box.checked?3600:11000;
     const checking=draft.provider==='codex'&&state.connection.checking||draft.provider==='agy'&&state.google?.checking;
@@ -109,7 +125,8 @@ function createJobPanel({$,el,icon,bridge,warn,errorText,prompt,getChoice,getInp
     hint.textContent=checking?tr('正在检测模型连接…','Checking the model connection…'):!valid?tr('先在主页选择模型和工作区。','Choose a model and workspace on the home screen first.'):
       text.value.trim().length>limit?tr('文字超出上限，最多 ','Limit exceeded. Maximum characters ')+limit:
       (write?tr('项目写入','Workspace write'):tr('只读','Read-only'))+
-      tr(' · 独立会话，不携带对话、附件、额外浏览授权或自定义 MCP。',' · Fresh session without chat context, attachments, browsing grants or custom MCP.');
+      (withFiles()?tr(' · 以独立副本排队，原草稿不变。取消请移除队列项。重启或再次运行时需重新附上原材料。',' · Queued separately. Remove the job to cancel the copy. Your draft stays here. Reattach the original sources on restart or retry.'):
+      tr(' · 独立会话，不携带对话、附件、额外浏览授权或自定义 MCP。',' · Fresh session without chat context, attachments, browsing grants or custom MCP.'));
   }
   async function act(args){
     if(submitting)return;
@@ -117,15 +134,25 @@ function createJobPanel({$,el,icon,bridge,warn,errorText,prompt,getChoice,getInp
     try{
       await bridge.jobAction(args);
       if(args.action==='add'){text.value='';consent.box.checked=false;team.box.checked=false;type.value='';}
+      if(args.confirmMaterials)attach.box.checked=false;
       sync(await bridge.getState());
     }catch(e){
-      if(dialog.open)indicate(errorText(e));else warn(errorText(e));
+      if(dialog.open)indicate(t(errorText(e)));else warn(t(errorText(e)));
     }finally{submitting=false;if(dialog.open)update();}
   }
+  attach.box.onchange=()=>{
+    if(attach.box.checked&&!text.value.trim()&&copy){
+      text.value=copy.text;
+      if(!type.value)type.value=copy.format;
+    }
+    indicate();
+    update();
+  };
   team.box.onchange=()=>{consent.box.checked=false;update();};
   consent.box.onchange=text.oninput=update;
   add.onclick=()=>{
     if(!add.disabled)void act({action:'add',...draft,text:text.value.trim(),team:team.box.checked,
+      ...(withFiles()?{materials:files,confirmMaterials:true}:{}),
       mode:team.box.checked?'read-only':draft.mode,confirmTeam:team.box.checked&&consent.box.checked,
       confirmWrite:!team.box.checked&&consent.box.checked,format:type.value});
   };
@@ -181,11 +208,22 @@ function createJobPanel({$,el,icon,bridge,warn,errorText,prompt,getChoice,getInp
       command(tr('对照','Compare'),()=>compare(item.id,refs),'job-link compare-job');
     }
     if(['interrupted','paused','failed'].includes(item.status)){
-      command(tr('只读续排','Requeue read-only'),()=>void act({action:'resume',id:item.id}),'job-link');
+      if(item.fileNames)command(tr('带原材料续排','Reattach and run'),()=>{
+        if(!withFiles()||item.cwd!==draft.cwd||item.provider!==draft.provider||item.model!==draft.model){
+          indicate(tr('请在原工作区选择原模型，在输入区重新附上原材料，打开队列并勾选「随任务发送」。','Choose the same workspace and model, attach the original files in the composer, reopen the queue and check Include.'));
+          issue.scrollIntoView({block:'nearest'});
+          return;
+        }
+        void act({action:'resume',id:item.id,cwd:draft.cwd,provider:draft.provider,model:draft.model,
+          materials:files,confirmMaterials:true});
+      },'job-link reattach-job');
+      else command(tr('只读续排','Requeue read-only'),()=>void act({action:'resume',id:item.id}),'job-link');
     }
     const stop=item.status==='running';
     command(stop?tr('停止','Stop'):tr('移除','Remove'),()=>void act({action:stop?'stop':'remove',id:item.id}),'job-remove');
-    box.append(top,meta);
+    box.append(top);
+    if(item.fileNames)box.append(el('div','job-files',item.fileNames.join(' · ')));
+    box.append(meta);
     if(item.omissions)box.append(el('p','problem',tr('汇总未包含两份答复中的部分共同数字，点「对照」核对。','Some shared numbers are missing in the summary. Compare answers.')));
     if(item.error)box.append(el('p','problem',item.error));
     return box;

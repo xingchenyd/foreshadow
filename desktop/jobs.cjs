@@ -6,6 +6,40 @@ const {Workspace}=require('./workspace.cjs');
 const {addTask}=require('./task-list.cjs');
 const {projectRoot}=require('./project.cjs');
 const {validPrefetch}=require('./prefetch.cjs');
+const {pinProof}=require('./followups.cjs');
+
+// Keep one separately confirmed copy for the next dispatch only. Only the
+// binding and display names can reach the encrypted pending-job record.
+// Restarting or retrying always needs the user to supply the same sources.
+const MAX_WAITING_UNITS=4800000;
+function approvedMaterials(input,item,secret,pending){
+  if(input.confirmMaterials!==true||input.cwd!==item.cwd||item.team||item.mode!=='read-only'||
+     input.commandApproval||input.browserTicket||input.useNotes||!Array.isArray(input.materials)||
+     !input.materials.length||input.materials.length>6){
+    throw new Error('请在原工作区确认单个只读任务的文字附件。');
+  }
+  const proof=pinProof(input.materials,input.materials.map((_,i)=>i));
+  if(!proof||item.sources&&proof!==item.sources.proof)throw new Error('附件、顺序或内容已变化，请重新选择原材料。');
+  const {materialName}=require('./deliverables.cjs');
+  const files=input.materials.map(file=>{
+    const name=materialName(file.name);
+    if(!name||file.name!==name||!file.text.trim()||secret&&(file.text.includes(secret)||name.includes(secret))){
+      throw new Error('附件内容无效、过长或含有已配置的密钥。');
+    }
+    // Deliberately copy only the parsed text, never image bytes, file
+    // handles, paths, previews, provider credentials or browser tickets.
+    return {name,text:file.text,truncated:!!file.truncated,ocr:file.ocr===true};
+  });
+  let available=MAX_WAITING_UNITS;
+  for(const rows of [...pending.values(),files])for(const file of rows)available-=file.text.length;
+  if(available<0)throw new Error('队列材料合计超过 480 万字符，请等待部分任务完成。');
+  return {files,sources:{proof,names:files.map(f=>f.name)}};
+}
+function validSources(item){
+  const s=item.sources;
+  return s===undefined||item.mode==='read-only'&&!item.team&&/^[a-f0-9]{64}$/.test(s?.proof)&&
+    Array.isArray(s.names)&&s.names.length>=1&&s.names.length<=6&&s.names.every(n=>typeof n==='string'&&n&&n.length<=96);
+}
 
 const MAX_QUEUED=12;
 // Literal comparison only. A change in units or notation can be intentional.
@@ -30,7 +64,7 @@ function valid(item){
       item.provider==='agy'&&item.mode==='read-only'&&item.model.length>0) &&
     (item.mode==='read-only'||item.mode==='workspace-write'&&!item.team) &&
     ['','docx','md','pptx','xlsx'].includes(item.format) &&
-    validPrefetch(item.prefetch,item.taskType,item.gitHistory) &&
+    validSources(item) && validPrefetch(item.prefetch,item.taskType,item.gitHistory) &&
     Array.isArray(item.refs) && item.refs.every(r=>r&&typeof r.id==='string'&&typeof r.role==='string');
 }
 const memo=(job,history)=>job.refs.map(r=>history.tasks.find(t=>t.id===r.id)).filter(Boolean)
@@ -41,6 +75,7 @@ const memo=(job,history)=>job.refs.map(r=>history.tasks.find(t=>t.id===r.id)).fi
 // Each stage gets a fresh engine. A team gets two read-only views of one root;
 // the summarizer sees their conclusions only after both views have finished.
 class JobQueue{
+  #materials=new Map();
   constructor(host,sameProject){
     this.host=host;
     this.same=sameProject;
@@ -64,6 +99,8 @@ class JobQueue{
     }
   }
   get history(){return this.host.slots[0].history;}
+  get volatileJobs(){return !this.persistent&&this.items.some(active);}
+  get hasCopies(){return this.#materials.size>0;}
   get count(){return Array.from(this.running.values()).reduce((n,run)=>n+run.weight,0);}
   get apiBusy(){return Array.from(this.running.values()).some(r=>r.item.provider==='api');}
   get reviewPending(){return Array.from(this.reviews.values()).some(s=>s.reviewPending&&!s.review?.checkpointId);}
@@ -78,7 +115,8 @@ class JobQueue{
   }
   state(){
     return {armed:this.armed,persistent:this.persistent,warning:this.warning,limit:MAX_QUEUED,
-      items:this.items.map(({rootId,binding,...item})=>({...item,
+      items:this.items.map(({rootId,binding,sources,...item})=>({...item,
+        ...(sources?{fileNames:sources.names.slice()}:{}),
         blocked:item.status==='waiting'&&this.armed?(this.reviewAt(item.cwd)?'review':this.busy(item)?'slots':''):'',
         refs:item.refs.filter(r=>this.history.tasks.some(t=>t.id===r.id))}))};
   }
@@ -104,7 +142,7 @@ class JobQueue{
     const team=input.team===true;
     const text=typeof input.text==='string'?input.text.trim():'';
     if(!text||text.length>(team?3600:11000))throw new Error(team?'双 Agent 任务要求 1–3,600 字符。':'队列任务要求 1–11,000 字符。');
-    if(input.materials?.length||input.commandApproval||input.browserTicket||input.useNotes)throw new Error('队列仅接收文字和工作目录。附件或其他授权请在普通对话中发送。');
+    if(input.commandApproval||input.browserTicket||input.useNotes)throw new Error('队列不会继承终端、网页或工作记忆授权。');
     const model=provider==='api'?api?.model:(input.model??'');
     if(provider==='api'&&(!api||input.model&&input.model!==model))throw new Error('请先连接所选 API 模型。');
     if(provider==='codex'&&(!h.active.connection.ready||model&&!h.active.connection.models.some(m=>m.id===model)))throw new Error('请先连接可用的 Codex 模型。');
@@ -123,6 +161,11 @@ class JobQueue{
       ...(provider==='codex'&&input.effort?{effort:input.effort}:{}),
       anticipate:input.anticipate===true,team,format,status:'waiting',refs:[],created:Date.now(),binding:provider==='api'?apiBinding(api):undefined};
     if(!valid(item))throw new Error('队列任务配置无效。');
+    if(input.materials?.length||input.confirmMaterials){
+      const {files,sources}=approvedMaterials(input,item,api?.apiKey,this.#materials);
+      item.sources=sources;
+      this.#materials.set(item.id,files);
+    }
     this.items.push(item);
     if(this.items.length>24)this.items.splice(this.items.findIndex(x=>!active(x)),1);
     this.changed();
@@ -157,9 +200,18 @@ class JobQueue{
       return Promise.allSettled([...inFlight.lanes].map(s=>s.stop())).then(()=>undefined);
     }
     if(inFlight)throw new Error('请先停止此任务。');
-    if(action==='remove')this.items=this.items.filter(j=>j!==item);
+    if(action==='remove'){
+      this.#materials.delete(id);
+      this.items=this.items.filter(j=>j!==item);
+    }
     else if(action==='resume'&&['interrupted','paused','failed'].includes(item.status)){
       this.validate(item);
+      if(item.sources){
+        if(this.host.cwd!==item.cwd||input.provider!==item.provider||input.model!==item.model)
+          throw new Error('请在原工作区选择原模型，再确认文字附件。');
+        const {files}=approvedMaterials(input,item,this.host.active.api?.apiKey,this.#materials);
+        this.#materials.set(id,files);
+      }else if(input.confirmMaterials||input.materials?.length)throw new Error('该任务原本未附材料，请新建队列任务。');
       // Never replay interrupted writes. Resume sends a bounded excerpt to
       // fresh read-only agents. The user can inspect files before re-authorizing.
       item.recover=!!item.refs.length;
@@ -225,6 +277,7 @@ class JobQueue{
       item.error=(secret?msg.replaceAll(secret,'[已隐藏]'):msg).slice(0,220);
     }finally{
       if(run.cancel||this.host.closed)item.status='interrupted';
+      this.#materials.delete(item.id);
       this.running.delete(item.id);
       this.changed();
     }
@@ -245,6 +298,15 @@ class JobQueue{
     lane.api=item.provider==='api'?h.active.api:null;
     run.lanes.add(lane);
     try{
+      const materials=this.#materials.get(item.id);
+      if(!!materials!==!!item.sources||materials&&role!=='single'){
+        throw new Error('附件、顺序或内容已变化，请重新选择原材料。');
+      }
+      if(materials&&item.anticipate&&item.provider!=='api'){
+        // Overlap local preparation with native client startup. A missed
+        // opportunity must never delay the start or change the request.
+        void lane.prepareDraft({cwd:item.cwd,taskId:null,provider:item.provider,query:item.text,materials})?.catch(()=>{});
+      }
       if(item.provider==='codex'){
         await lane.reconnect();
         if(!lane.connection.ready)throw new Error('Codex 连接不可用，请重新连接。');
@@ -255,10 +317,12 @@ class JobQueue{
       this.validate(item);
       if(run.cancel||h.closed)throw new Error('已暂停。');
       const {provider,model,mode,prefetch,taskType,gitHistory}=item;
+      const secret=h.active.api?.apiKey;
+      if(secret&&materials?.some(m=>m.name.includes(secret)||m.text.includes(secret)))throw new Error('附件内容无效、过长或含有已配置的密钥。');
       // Replies from reviewers, prior partial results and generated wrappers
       // are not authority to open new @references or seed project reads.
       lane.originalQuestion=item.text;
-      lane.run({provider,model,mode,prefetch,taskType,gitHistory,text,format,effort:item.effort,anticipate:item.anticipate});
+      lane.run({provider,model,mode,prefetch,taskType,gitHistory,text,format,materials,effort:item.effort,anticipate:item.anticipate});
       const task=lane.current;
       task.queueRole=role;
       task.title=({analysis:'分析 · ',review:'复核 · ',summary:'汇总 · ',single:''})[role]+item.text.replace(/\s+/g,' ').slice(0,55);
@@ -307,6 +371,7 @@ class JobQueue{
     for(const r of running){r.cancel=true;for(const lane of r.lanes)void lane.stop().catch(()=>{});}
     this.save();
     await Promise.allSettled(running.map(r=>r.done));
+    this.#materials.clear();
     this.save();
   }
 }
