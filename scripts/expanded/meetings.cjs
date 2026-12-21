@@ -42,7 +42,7 @@ function measure(text,limit,spans,labels){
 }
 function collect(split){
   const {buildIndex,selectEvidence}=require('../../desktop/context-policy.cjs');
-  const {selectTranscript}=require('../../desktop/transcript.cjs');
+  const {selectTranscript}=require('./transcript.cjs');
   const bytes=fs.readFileSync(split+'.jsonl');
   assert.equal(sha(bytes),source[split]);
   const meetings=bytes.toString('utf8').trim().split(/\r?\n/).map(s=>JSON.parse(s));

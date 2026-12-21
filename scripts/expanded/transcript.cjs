@@ -1,7 +1,7 @@
 'use strict';
 // Extract complete turns for dialog transcripts. Offsets are relative to the
 // exact local text. Keep neither a speaker directory nor a cross-task cache.
-const {terms,matches,needsCoverage}=require('./context-policy.cjs');
+const {terms,matches,needsCoverage}=require('../../desktop/context-policy.cjs');
 const WIDTH=420;
 function segments(text){
   const turns=[],speakers=new Map();

@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const test=require('node:test');
 const {buildIndex}=require('../context-policy.cjs');
-const {selectTranscript}=require('../transcript.cjs');
+const {selectTranscript}=require('../../scripts/expanded/transcript.cjs');
 function fixture(han){
   return Array.from({length:440},(_,i)=>{
     const who=han?(i%2?'记录员：':'产品负责人：'):(i%2?'Nora: ':'Product Manager: ');
@@ -37,7 +37,7 @@ test('skip logs, partial cues, full-coverage jobs and non-dialogue text',()=>{
   ])assert.equal(selectTranscript({...input,...other}),undefined);
 });
 
-const {recentPassages}=require('../transcript.cjs');
+const {recentPassages}=require('../../scripts/expanded/transcript.cjs');
 const {Planner}=require('../anticipation.cjs');
 const {prepareTurn}=require('../deliverables.cjs');
 async function send(seen,{provider='codex',query='When is the Mercury warehouse launch deadline?',text=fixture(false),status='completed',pinned=true,ratio,read=false}={}){
@@ -51,39 +51,14 @@ async function send(seen,{provider='codex',query='When is the Mercury warehouse 
   return {prompt:result?.prompt||original,policy:planner.trace.policy,result};
 }
 
-test('references to earlier speaker turns expire without extending themselves',async()=>{
+test('a repeated question over a pinned transcript still uses ordinary passage selection',async()=>{
   const seen=new Map();
-  const first=await send(seen);
-  assert.equal(first.policy.reason,'dialogue');
-  assert(first.prompt.includes('moved to Friday'));
-  for(let n=0;n<2;n++){
-    const repeated=await send(seen);
-    assert.equal(repeated.policy.mode,'reuse');
-    assert.equal(repeated.policy.sentChars,0);
-    assert(repeated.policy.items[0].sharedChars>640);
-    assert(repeated.prompt.includes('previousRanges'));
-    assert.doesNotMatch(repeated.prompt,/moved to Friday|complete attachment shared|Source line numbers/);
-    assert.equal(typeof repeated.result.readMaterial,'function');
-    const kept=[...seen.values()][0];
-    assert.equal(kept.full,false);
-    assert.doesNotMatch(JSON.stringify(kept),/Friday|Mercury/);
-    assert(kept.dialogue.length<=2);
-  }
-  const refresh=await send(seen);
-  assert.equal(refresh.policy.sentChars,first.policy.sentChars);
-  assert(!refresh.prompt.includes('previousRanges'));
-});
-test('only an identical successful low-ratio pin in the same supported session can reuse a range',async()=>{
-  for(const [start,now]of [
-    [{},{text:fixture(false).replace('Friday','Sunday')}],
-    [{pinned:false},{}],[{status:'failed'},{}],[{read:true},{}],
-    [{},{pinned:false}],[{},{ratio:.4}],[{},{provider:'agy'}],[{},{provider:'api'}]
-  ]){
-    const seen=new Map();
-    await send(seen,start);
-    const next=await send(seen,now);
-    assert(!next.prompt.includes('previousRanges'));
-    assert(next.policy.sentChars>0);
+  for(let i=0;i<3;i++){
+    const turn=await send(seen);
+    assert.equal(turn.policy.mode,'ranked');
+    assert(turn.policy.sentChars>0);
+    assert(!turn.prompt.includes('previousRanges'));
+    assert(![...seen.values()].some(entry=>entry.dialogue));
   }
 });
 test('overlap trimming never creates a new receipt for material it skipped',()=>{

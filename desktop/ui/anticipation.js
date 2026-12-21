@@ -346,7 +346,6 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
         continue:tr('沿用上轮已分享的部分源码，模型仍可按需补读。','Reusing the previous source excerpts. Additional lines remain available.'),
         contiguous:tr('修复需要连贯源码，已带入这份附件的全文。初始输入可能增加，可减少分段补读。','The full attached source is included for this repair. More initial input may reduce follow-up reads.'),
         symbols:tr('优先定位相关符号与附近的源码，保留补读途径。','Prioritized relevant symbols and their surrounding source. Additional ranges remain available.'),
-        dialogue:tr('保留完整发言和相关前后文。重复片段可沿用本会话前两轮发过的原文。','Kept complete speaker turns with context. Repeated excerpts can refer to text from the last two turns.'),
         adapter:tr('这类任务在当前客户端使用常规预览更合适。','Keeping the standard preview for this task on the selected client.'),
         backoff:tr('上次选段后仍需多次补读，本轮恢复常规预览。','Earlier excerpts required additional reads. Using the original preview now.'),
         margin:tr('计入标签、位置和工具说明后，缩短输入的收益太小，保留原始预览。','The excerpts would save too little after metadata. Using the original preview.'),
@@ -359,8 +358,6 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
       if(Number.isFinite(p.standardChars)&&p.standardChars!==p.promptChars) {
         group.append(el('small','',tr('常规预览与本次首发消息对比　','Initial message, usual → actual　')+count(p.standardChars)+' → '+count(p.promptChars)+tr(' 字符。实际 Token 见用量。',' chars. See Usage for tokens.')));
       }
-      const shared=p.items?.[0]?.sharedChars;
-      if(shared>0)group.append(el('small','',tr('本轮沿用近期发言　','Recent speech reused　')+count(shared)+tr(' 字符，可补读核对。',' chars. The original can be read again.')));
       if(p.tableQueries>0)group.append(el('small','',tr('本机表格查询 ','Local table queries · ')+count(p.tableQueries)+tr(' 次。单独计数，未计为预读命中。',' · Excluded from page hits.')));
       if(trace.indexReuse>0)group.append(el('small','',tr('复用本会话中未变化的材料索引 ','Reused unchanged document indexes in this thread · ')+count(trace.indexReuse)));
       if(trace.prepared?.length){
