@@ -12,7 +12,7 @@ FILES = ['LICENSE', 'scripts/swe-views.json', 'desktop/context-policy.cjs',
          'desktop/linked-passages.cjs', 'site/trials-data.js', 'docs/EXPANDED.md']
 # Explicit lists keep private data, paths and locally generated fixtures out.
 for folder, ext, names in [
-    ('scripts/expanded', 'cjs', '''recount report report.test site live threads adjacent repair-study
+    ('scripts/expanded', 'cjs', '''recount report report.test overview site live threads adjacent repair-study
         retained briefs chinese speech navigation tables history recall preparation grounding
         checklists meetings han news linked'''),
     ('scripts/expanded', 'json', 'selection quality quality-additional tables tables-next repairs'),
@@ -38,7 +38,7 @@ node --test scripts/expanded/report.test.cjs
 加上 --verbose 可查看分项统计。docs/EXPANDED.md 包括方法、适用范围和局限。
 本包用公开计数重新计算各组结果、区间及官网数据。它不包含原始问答，无法重新评分，也不会调用模型。
 Add --verbose to the first command to see each table. See docs/EXPANDED.md for methods and limitations.
-The checks recalculate totals, intervals and the website projection from public counters. Re-grading requires
+The checks recalculate totals, intervals and the Markdown and website projections from public counters. Re-grading requires
 the original runs. This bundle contains no model responses and the checks make no provider requests.
 
 完整代码及重新采集步骤 / Full code and instructions for new runs (uses provider quota)

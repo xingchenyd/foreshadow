@@ -557,6 +557,7 @@ function decisions(results) {
       real.meeting=results.meetings.passed;
     } else {
       real.repair=fasterAndSmaller(results.anchors[p].all);
+      real.pinAll=fasterAndSmaller(results.pinAll);
     }
   }
   return gates;
@@ -579,7 +580,10 @@ function summary(raw,draws=10000){
     navigation:breakdown(comparisons(raw.navigation,'codex'),draws),
     adjacent:breakdown(comparisons(raw.adjacent,'codex'),draws),
     anchors:Object.fromEntries(repairs.providers.map(p=>[p,repairResults(raw.anchors,draws,p)])),
-    retained:pinnedResults(raw.retained,draws),shorter:shorterResults(raw.shorter,draws)
+    retained:pinnedResults(raw.retained,draws),shorter:shorterResults(raw.shorter,draws),
+    // The Google replication requires the aggregate across all ten articles.
+    // Reuse the 20 existing off/on pairs. The rank-only arm stays separate.
+    pinAll:stats(comparisons([...raw.retained,...raw.shorter],'agy'),draws)
   };
   return {...results,gates:decisions(results)};
 }

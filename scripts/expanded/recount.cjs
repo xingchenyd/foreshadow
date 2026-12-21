@@ -13,7 +13,7 @@ const local=[
   'expanded/history','expanded/recall','expanded/preparation','expanded/grounding','expanded/checklists',
   'expanded/meetings','expanded/han','expanded/news','expanded/linked'
 ];
-const validations=args.includes('--local')?local:[...local,'expanded/report','expanded/site'];
+const validations=args.includes('--local')?local:[...local,'expanded/report','expanded/site','expanded/overview'];
 for(const mode of validations){
   const [name,...extra]=mode.split(' ');
   const run=spawnSync(process.execPath,[path.resolve(prefix,'scripts',name+'.cjs'),'--check',...extra],
@@ -28,6 +28,6 @@ for(const mode of validations){
 }
 if(!args.includes('--local')){
   const summary=require('../../docs/expanded-summary.json');
-  console.log('Verified '+summary.runs+' conversations, '+summary.turns+' turns and website data.');
+  console.log('Verified '+summary.runs+' conversations, '+summary.turns+' turns, Markdown tables and website data.');
 }
 console.log(validations.length+' counter checks complete. Re-grading the answers would require the original runs.');

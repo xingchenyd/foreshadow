@@ -29,6 +29,7 @@ function siteData(data,partial=false) {
     put('articles',data.briefs?.[p]?.all);
     put('pin',data.retained?.[p]?.ordinary.all);
     put('short',data.shorter?.[p]?.all);
+    if(p==='agy')put('pinAll',data.pinAll);
     put('repair',data.anchors?.[p]?.all);
     put('tables',data.tables?.[p]?.all);
     put('tableCheck',data.tableCheck?.[p]?.all);

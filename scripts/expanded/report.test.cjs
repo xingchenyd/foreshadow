@@ -226,14 +226,17 @@ test('adoption rules use raw paired totals, correct units and available provider
   const current={
     tableCheck:{codex:make(),agy:make()},
     retained:{codex:{ordinary:make({tokens:93})},agy:{ordinary:make({credits:14})}},
-    anchors:{agy:make()},
+    anchors:{agy:make()},pinAll:make().all,
     briefs:{codex:make({tokens:90}),agy:make({ms:103})},
     queryTool:make({tableCalls:2,tokens:94}),
     adjacent:make({requested:3,credits:13}),meetings:{passed:true}
   };
   const expected={codex:{articles:true,pin:true,tableCheck:true,tableTool:true,adjacent:true,meeting:true},
-    agy:{articles:true,pin:true,tableCheck:true,repair:true}};
+    agy:{articles:true,pin:true,tableCheck:true,repair:true,pinAll:true}};
   assert.deepEqual(decisions(current),expected);
+  current.pinAll=make({ms:100}).all;
+  assert.equal(decisions(current).agy.pin,true);
+  assert.equal(decisions(current).agy.pinAll,false);
   current.tableCheck.codex=make({credits:9.02});
   current.tableCheck.agy=make({correct:4});
   current.retained.codex.ordinary=make({credits:9});
@@ -245,4 +248,15 @@ test('adoption rules use raw paired totals, correct units and available provider
   current.adjacent=make({requested:2,tools:4});
   current.meetings.passed=false;
   for(const row of Object.values(decisions(current)))assert(Object.values(row).every(v=>v===false));
+});
+
+test('Markdown recount retains regressions and distinguishes F1 from passed checks',()=>{
+  const {reduction,score}=require('./overview.cjs');
+  const row={left:{ms:120,checks:30,correct:19},right:{ms:144,checks:30,correct:17},interval:{ms:[-52,5.1234]}};
+  assert.equal(reduction(row,'ms'),'-20.00% [-52.00, 5.12]');
+  assert.equal(score(row),'19 → 17 / 30');
+  assert.equal(score({...row,f1:{left:37.41,right:35.876}}),'37.41 → 35.88');
+  assert.throws(()=>score({...row,left:{checks:31}}));
+  assert.throws(()=>reduction(row,'credits'));
+  assert.throws(()=>reduction({...row,left:{ms:0}},'ms'));
 });
