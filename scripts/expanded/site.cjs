@@ -11,9 +11,9 @@ const fields=['ms','turns','checks','correct','passed','tokens','input','cached'
   'tools','reads','hits','labels','sources','projectHits','projectJoined','projectAttempted','projectReads','projectCache',
   'tableCalls','tableErrors','requested','excerpts','withShared','sharedChars'];
 function display(pair) {
-  const {cases,pairs,faster,fewerTokens,fewerCredits,interval,f1}=pair;
+  const {cases,pairs,faster,fewerTokens,fewerCredits,outcomes,interval,f1}=pair;
   const numbers=v=>Object.fromEntries(fields.filter(k=>k in v).map(k=>[k,v[k]]));
-  return {cases,pairs,faster,fewerTokens,fewerCredits,interval,f1,left:numbers(pair.left),right:numbers(pair.right)};
+  return {cases,pairs,faster,fewerTokens,fewerCredits,outcomes,interval,f1,left:numbers(pair.left),right:numbers(pair.right)};
 }
 function siteData(data,partial=false) {
   const studies={};

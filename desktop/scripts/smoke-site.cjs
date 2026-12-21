@@ -71,6 +71,10 @@ async function inspect(page){
             const left=data.left[axis],right=data.right[axis],delta=100*(right/left-1);
             const expected=(delta>0?'+':delta<0?'−':'')+Math.abs(delta).toFixed(2)+'%';
             if(document.querySelector('#trialGist strong').textContent!==expected)issues.push(key+' '+axis);
+            const out=data.outcomes[axis==='credits'||axis==='ms'&&provider==='codex'?'credits':'tokens'];
+            const detail=document.querySelector('#trialBars p small').innerText;
+            if(!detail.startsWith(out.fasterLowerNoLoss+'/'+data.pairs))issues.push(key+' outcomes');
+            if(axis!=='ms'&&out.positiveBase&&!detail.includes(out.atLeast150+'/'+out.positiveBase))issues.push(key+' threshold');
             if(/undefined|NaN|Infinity/.test(section.innerText))issues.push(key+' missing number');
           }
           const nodes=[document.documentElement,...section.querySelectorAll('.trial-body,#trialMeasure,#trialBars,table')];

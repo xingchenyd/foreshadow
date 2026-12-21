@@ -59,6 +59,17 @@ function render(data){
       const display=k=>times(row.left,k)+' → '+times(row.right,k);
       out.push(cells(label,...['ms','tokens','cached','tools'].map(display),...(priced?[display('credits')]:[])));
     }
+    out.push('','</details>','',
+      '<details>','<summary>多少对同时省时、少用且得分不降？ / How often did time and usage fall without a score loss?</summary>','',
+      cells('对照 / Comparison','同时满足 / Tokens','≥ 1.5× Tokens',...trailing('同时满足 / Credits'),...trailing('≥ 1.5× Credits')),
+      cells('---','---:','---:',...trailing('---:'),...trailing('---:')));
+    for(const [label,row] of part){
+      const counts=key=>{
+        const s=row.outcomes[key];
+        return [s.fasterLowerNoLoss+'/'+row.pairs,s.positiveBase?s.atLeast150+'/'+s.positiveBase:'—'];
+      };
+      out.push(cells(label,...counts('tokens'),...(priced?counts('credits'):[])));
+    }
     out.push('','</details>','');
   }
   out.push(end);

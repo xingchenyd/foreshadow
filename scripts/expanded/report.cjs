@@ -292,6 +292,26 @@ function sharedMix(pairs){
   return {left:round(a),right:round(b),saving:saving(a,b)};
 }
 
+// Descriptive, within-pair outcomes. These do not change the adoption
+// rules. Compare integral microcredits at the rate used by the collector
+// so an exact 1.5 ratio is counted even with binary floating-point inputs.
+function pairedOutcomes(pairs,field){
+  const result={fasterLowerNoLoss:0,positiveBase:0,atLeast150:0};
+  const units=value=>field==='credits'?Math.round(value*1e6):value;
+  for(const {left,right} of pairs){
+    const a=units(left[field]),b=units(right[field]);
+    if(a>0){
+      result.positiveBase++;
+      if(2*b>=3*a)result.atLeast150++;
+    }
+    const quality=r=>r.f1Sum??r.correct;
+    if(b<a&&right.ms<left.ms&&quality(right)*left.checks>=quality(left)*right.checks){
+      result.fasterLowerNoLoss++;
+    }
+  }
+  return result;
+}
+
 function stats(pairs,draws=0){
   if(!pairs.length)return null;
   const a=combine(pairs.map(p=>p.left)),b=combine(pairs.map(p=>p.right));
@@ -303,6 +323,7 @@ function stats(pairs,draws=0){
     points:round(100*sum(pairs.map(p=>p.right.f1Sum-p.left.f1Sum))/a.checks)
   }}:{};
   return {cases:new Set(pairs.map(p=>p.id)).size,pairs:pairs.length,...f1,
+    outcomes:{tokens:pairedOutcomes(pairs,'tokens'),...('credits' in a?{credits:pairedOutcomes(pairs,'credits')}:{})},
     faster:pairs.filter(p=>p.left.ms>p.right.ms).length,
     fewerTokens:pairs.filter(p=>p.left.tokens>p.right.tokens).length,
     ...('credits' in a?{fewerCredits:pairs.filter(p=>round(p.left.credits)>round(p.right.credits)).length}:{}),

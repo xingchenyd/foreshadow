@@ -290,3 +290,21 @@ test('single-study checks keep all repetitions without a pilot or another provid
   assert.throws(()=>validateRouting('primary',[{arm:'off',rows:[{policy:'ranked'}]}]));
   assert.throws(()=>validateRouting('retained',[{arm:'on',rows:[{reason:'not-pinned'}]}]));
 });
+
+test('paired outcomes use the same comparison, respect score changes and count the 1.5 boundary',()=>{
+  const make=(a,b,ms,score)=>({
+    id:'Z1',left:{checks:2,ms:10,tokens:100,credits:a,correct:1,f1Sum:1.25},
+    right:{checks:2,ms,tokens:150,credits:b,correct:1,f1Sum:score}
+  });
+  const pairs=[make(.00002,.00003,9,1.5),make(.4,.3,9,1.25),make(.4,.3,9,1.24),
+    make(.4,.3,10,1.9),make(0,.00001,7,1.8),make(.2,.29999,11,1.7)];
+  const result=stats(pairs).outcomes;
+  assert.deepEqual(result.credits,{fasterLowerNoLoss:1,positiveBase:5,atLeast150:1});
+  assert.deepEqual(result.tokens,{fasterLowerNoLoss:0,positiveBase:6,atLeast150:6});
+  for(const {left,right}of pairs){
+    delete left.credits;delete right.credits;delete left.f1Sum;delete right.f1Sum;
+    right.tokens=30;
+  }
+  pairs[0].right.correct=0;
+  assert.deepEqual(stats(pairs).outcomes,{tokens:{fasterLowerNoLoss:3,positiveBase:6,atLeast150:0}});
+});
