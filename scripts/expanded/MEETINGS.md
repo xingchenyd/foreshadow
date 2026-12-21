@@ -1,0 +1,11 @@
+# Long conversations as source material
+
+A question about a meeting may require the speaker, surrounding replies and a decision several minutes later. Test an extractive selector that keeps utterances intact and ranks separated matches before filling the space with neighboring discussion. It uses the existing task-local term positions and does not train a model or ask a second one. Files with too few speakers, labels, changes of speaker, or character budget keep the same path.
+
+## Predeclared retrieval check
+
+Use the [QMSum](https://aclanthology.org/2021.naacl-main.472/) data from [Yale-LILY](https://github.com/Yale-LILY/QMSum/tree/83d7768c1f2b4dfeb091385d3dc7e239b8e5bb7e/data/ALL/jsonl). Development uses train only. On validation, concatenate the original turns as `speaker: content` with LF separators. Keep all transcripts over 27,000 and no more than 400,000 UTF-16 units, and all their specific queries. General queries have no span labels. Selection sees only the transcript and that query. The scorer takes inclusive utterance indices and merges overlapping reference intervals before counting character overlap.
+
+Compare the existing extractive selector at `ce1b22f` with the candidate in [transcript.cjs](../../desktop/transcript.cjs). Failure to activate keeps the existing result. Count precision, recall and harmonic mean for each query before averaging. A region is touched if at least one character is selected. Count queries touching all regions separately. Verify that both selections are exact substrings with non-overlapping offsets, that the joined passages fit, and that the candidate with and without a prebuilt index agrees. All counts reflect this local retrieval task. The official benchmark scores generated summaries, a different outcome.
+
+At **both** 3,200 and 5,880 units require higher mean precision and recall, at least a one-point gain in mean F1, no more than a two-point drop in touching all regions and at most two percent more selected text. Otherwise keep the ordinary selector. Run `node /path/to/scripts/expanded/meetings.cjs --train` and then `--val meetings.json` in a private directory with the two published JSONL files. The script verifies their hashes. The published file contains only indices and measurements. Recount with `node scripts/expanded/meetings.cjs --check`.
