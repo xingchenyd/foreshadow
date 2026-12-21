@@ -63,7 +63,7 @@ function buildIndex(context){return startIndex(context,Infinity).next().value;}
 // In structured prose, a short window can lose the premise or the last
 // sentence of an otherwise relevant paragraph. Rank intact paragraphs when
 // their boundaries are clear. Reuse the same term hits as the window path.
-function paragraphRanges(text,query,offsets,hits,budget){
+function paragraphRanges(text,query,offsets,hits,budget,facets){
   if(!hits.length||budget<900||!text.includes('\n'))return;
   const blocks=[];
   let start=0;
@@ -138,7 +138,9 @@ function paragraphRanges(text,query,offsets,hits,budget){
     p.score=weight*(p.heading ? .22 : 1)/(1+p.length/mean)**.25;
     heading*=.66;
   }
-  const ordered=blocks.filter(p=>p.score>0).sort((a,b)=>b.score-a.score||a.lo-b.lo);
+  const order=facets&&diversify(blocks,weights,facets);
+  if(facets&&!order)return;
+  const ordered=order||blocks.filter(p=>p.score>0).sort((a,b)=>b.score-a.score||a.lo-b.lo);
   // When the strongest body itself is too long, retain a window around
   // the match rather than filling the prompt with weaker short paragraphs.
   if(!ordered.length||ordered[0].length>budget)return;
@@ -192,6 +194,48 @@ function matches(context,keys,index) {
   return {offsets,hits};
 }
 
+// Several concrete questions can be embedded in one checklist. Give each
+// item a chance to point to a distinct paragraph. The normal selector takes
+// over when the evidence is concentrated in a single place.
+function diversify(blocks,weights,{subject,facets}){
+  const words=new Map(weights),targets=new Map();
+  for(const [i,group] of [subject,...facets].entries()){
+    let winner,high=0;
+    for(const b of blocks){
+      if(!b.base||b.heading||b.length>1800)continue;
+      let total=0,matched=0,prev='';
+      for(const term of group.keys()){
+        if(b.tf.has(term)){
+          total+=words.get(term)*(b.pairs.has(prev+' '+term)?1.7:1);
+          matched++;
+        }
+        prev=term;
+      }
+      if(matched<2)continue;
+      const score=total*(1+.1*Math.min(matched,5))/Math.sqrt(group.size)/(1+b.length/850)**.5;
+      if(score>high){winner=b;high=score;}
+    }
+    if(winner)targets.set(winner,(targets.get(winner)||0)+high*(i?1:1.6));
+  }
+  if(targets.size<2)return;
+  return blocks.filter(b=>b.score>0).sort((a,b)=>(targets.get(b)||0)-(targets.get(a)||0)||b.score-a.score||a.lo-b.lo);
+}
+function listed(text,query,limit,index){
+  if(text.length<=12000||limit<3200||!query.includes('\n'))return;
+  // Accept a list without a preamble, including full-width punctuation.
+  // Exclude decimal amounts, dates, lone dashes and answer alternatives.
+  const marker=/\r?\n[ \t]*(?:[-•*][ \t]+|[1-9](?:[.．](?!\d)|[)）、])|[一二三四五六七八九]、|[（(][1-9一二三四五六七八九][）)])[ \t]*/;
+  const [head,...items]=('\n'+query).split(marker,10);
+  if(items.length<2||items.length>8)return;
+  const group=s=>new Map([...terms(s)].slice(0,32));
+  const subject=group(head.split(/(?:Question|问题)\s*[：:]/i).at(-1));
+  const facets=items.map(group);
+  if(facets.filter(g=>g.size>=3).length<2)return;
+  const keys=new Map(subject);
+  for(const row of facets)for(const [term,w]of row)if(!keys.has(term))keys.set(term,w);
+  const {offsets,hits}=matches(text,keys,index);
+  return paragraphRanges(text,keys,offsets,hits,limit,{subject,facets});
+}
 function ranked(context,input,options,limit,index) {
   const introductions=options.length?undefined:require('./linked-passages.cjs').linkedPassages(context,input,limit,terms);
   if(!introductions)return windows(context,input,options,limit,index);
@@ -332,6 +376,8 @@ function selectEvidence({text,query='',name='',budget=4800},index){
   const prompt=query.slice(-4096);
   const options=prompt.split(/\n\s*[A-H][.)、]\s*/);
   const question=options.shift().split(/(?:Question|问题)\s*[：:]/i).at(-1);
+  const group=listed(text,prompt,limit,index);
+  if(group)return {...result(group.map(([l,r])=>slice(text,l,r)),'relevant'),facets:true,paragraphs:true};
   const {ranges,paragraphs,linked}=ranked(text,question,options.slice(0,8),limit,index);
   if(!ranges.length)return result([slice(text,0,limit)],'opening');
   const selected=result(ranges.map(([l,r])=>slice(text,l,r)),'relevant');
