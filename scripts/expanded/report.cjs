@@ -428,7 +428,7 @@ function chineseResults(runs,draws=10000){
 
 const revisions=Object.freeze({
   meetingControl:'ce1b22f',meetingCandidate:'6dbef9b',
-  primary:'ca5a578',afterGraderAmendment:'99b7d87',reading:'cd1a2ea',anchors:'c3f7f79',retained:'a6e2d88',shorter:'1ed6033',pinnedGoogle:'0a330b4',anchorsGoogle:'c2e022e',briefs:'c2ef05d',navigation:'f848398',adjacent:'ed51d4a',chinese:'ecce301',tableCheck:'9c10655',tables:'c33658f',tablesNoQuery:'4871a5a'
+  primary:'ca5a578',afterGraderAmendment:'99b7d87',reading:'cd1a2ea',anchors:'c3f7f79',retained:'a6e2d88',shorter:'1ed6033',pinnedGoogleDesign:'0a330b4',pinnedGoogle:'baa6ea7',anchorsGoogle:'c2e022e',briefs:'c2ef05d',navigation:'f848398',adjacent:'ed51d4a',chinese:'ecce301',tableCheck:'9c10655',tables:'c33658f',tablesNoQuery:'4871a5a'
 });
 const idsOf=design=>(design.providers||Object.keys(model)).flatMap(provider=>
   design.lines.flatMap(id=>design.pair(id).map(spec=>[provider,spec])));
