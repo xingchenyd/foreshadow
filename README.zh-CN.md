@@ -2,29 +2,37 @@
 
 # Foreshadow
 
-**把目标交给 Agent，随时查看它正在读什么、改什么，下一步准备做什么。**
+**模型还在思考下一步，Foreshadow 已经在本机准备可能用到的材料。**
 
 Foreshadow 是一款通用桌面 Agent 运行环境（Agent Harness）。你选择工作区和模型，说明目标及验收条件。模型决定如何拆解任务，Foreshadow 管理工具权限、任务队列和工作记忆，记录执行过程，并在本机提前准备相关段落、表格统计和可能用到的文件。
 
-**[下载 Windows x64 版 0.11.0](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-win32-x64.zip)** · [校验文件](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-win32-x64.zip.sha256) · [发布说明](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.11.0) · [实机演示](https://xingchenyd.github.io/foreshadow/#demo) · [录屏 MP4](site/demos/agent-0.10.0.mp4) · [实测对照](https://xingchenyd.github.io/foreshadow/#trials)
+**[下载 Windows x64 版 0.12.0](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-win32-x64.zip)** · [校验文件](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-win32-x64.zip.sha256) · [发布说明](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.0) · [实机演示](https://xingchenyd.github.io/foreshadow/#demo) · [录屏 MP4](site/demos/agent-0.12.0.mp4) · [实测对照](https://xingchenyd.github.io/foreshadow/#trials)
 
-[macOS · Apple Silicon](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-darwin-arm64.zip) · [macOS · Intel](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-darwin-x64.zip) · [安装与验证](docs/MACOS.md) · [欢迎稳定性测试与 PR](https://github.com/xingchenyd/foreshadow/issues/1)
+[macOS · Apple Silicon](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-darwin-arm64.zip) · [macOS · Intel](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-darwin-x64.zip) · [安装与验证](docs/MACOS.md) · [欢迎稳定性测试与 PR](https://github.com/xingchenyd/foreshadow/issues/1)
 
-两种 Mac 架构均通过了[原生自动化验证](https://github.com/xingchenyd/foreshadow/actions/runs/50472862015)。包使用临时签名，未经 Apple 公证。Mac 快捷键用 ⌘ 代替 Ctrl。
+Windows 预览版未签名。两个 Mac 包使用临时签名，未经 Apple 公证。[原生打包与自动化测试](https://github.com/xingchenyd/foreshadow/actions/workflows/macos.yml) · Mac 快捷键用 ⌘ 代替 Ctrl。
 
-[![Foreshadow Agent 的工作区、模型选择和任务输入区](site/screenshots/harness.png)](site/screenshots/harness.png)
+[![Foreshadow Agent 的工作区、模型选择和任务输入区](site/screenshots/workspace-012.png)](site/screenshots/workspace-012.png)
 
-### 0.11 · 对话中引导与追问
+### 从一篇报道到一份 Word 备忘录
 
-运行中按 **Enter** 排队，点击文字编辑，或调整次序。在 Codex 当前轮可用时，按 **Ctrl / ⌘ + Enter** 立即补充要求。连续只读任务成功后按序发送，写入需逐条确认。每次追问独立消耗用量。
+[观看 51 秒实机演示](https://xingchenyd.github.io/foreshadow/?lang=zh-CN#demo) · [材料、操作与中英文字幕](site/demos/README.md)
 
-| 等待时追加变更 | 同一对话中的跟进结果 |
-|---|---|
-| ![Queue](site/screenshots/follow-queue.png) | ![Follow-up](site/screenshots/follow-result.png) |
+在输入框附上报道，点「保留」，打开「预测上下文」。第一轮询问一家企业为何选择共享办公室，第二轮比较两种计费方式，第三轮加入八人团队和扩员假设，最后生成带有依据和待确认项的 Word 备忘录。点击「预测路径」查看实际发出的片段，再去「用量」核对每轮与整段对话的开销。画面来自 Windows 上的真实 Astra 极高会话，剪短了等待时间。
 
-选择材料后可点「保留」，让后续提问继续引用本次快照。开启「预测上下文」后，短文优先保留原文，长文按题选段。兼容 API 只把近期问答放入活跃历史，旧问答可在同一会话中按主题回查。也可以将同一选段器作为 [DeepSeek Harness 原生插件](integrations/dsh/) 使用。[下载插件包](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/dsh-foreshadow-0.1.0.tgz)
+| 保留材料，分轮追问 | 检查用量，核对缓存 |
+| --- | --- |
+| [![附上报道并保留](site/screenshots/brief-012.png)](site/screenshots/brief-012.png) | [![本轮与累计用量](site/screenshots/meter-012.png)](site/screenshots/meter-012.png) |
 
-在 [20 个 SWE-bench 留出任务](docs/PREDICTION_REAL.md)中，预测命中从 4/18 到 6/18，前台直接读取从 88 次降到 65 次。六轮计时主要受已读范围复用影响。[双模型实测](docs/PAIRED.md)覆盖 SCBench、ConvFinQA、LongMemEval、τ²-bench、GDPval 和 SWE-bench 的公开样本。含失败任务和计量限制。见[架构选择](docs/ARCHITECTURE.md)。
+### 预测能帮到哪里
+
+- **输入时准备。** 长文可以在本地后台建立索引。发送时按问题、来源、已交付的证据和最近续读情况选择片段。来不及准备或预计收益太小时，仍能照常发送。
+- **执行时复用。** 提前读取可能需要的源码，按实际请求交付。重复搜索和行范围读取可以复用同一份已校验的索引。应用不会为了猜测下一步而调用另一个模型。
+- **中途改变方向。** 从某轮回答创建分支，换一个模型核对同一份证据。也能编辑之前的问题，先检查要携带的对话节选。原会话保留，文件仍在同一个工作区。
+
+**什么时候值得打开？** 在 335 道 SWE-bench Verified 留出题的 3,399 次读取回放中，加入题目路径等线索后，实际采用的预读占比从 43/185（23.2%）升到 107/220（48.6%）。在 5 毫秒间隔下，比只用普通缓存慢约 1%。Astra 极高在 MultiHop-RAG 样本的答案与出处同时正确数从 65/72 提高到 67/72，总耗时减少 35%。同一模型在主实验的五组基准上合计却慢约 4%。结果依赖材料、模型与任务。
+
+[双模型实测与逐轮数据](docs/EXPANDED.md) · [预读回放](docs/PREDICTION_REAL.md) · [架构选择](docs/ARCHITECTURE.md) · [DeepSeek Harness 原生插件](integrations/dsh/) · [下载 DSH 0.2.0 插件](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/dsh-foreshadow-0.2.0.tgz)
 
 ## 从目标到可检查的结果
 
@@ -33,7 +41,7 @@ Foreshadow 是一款通用桌面 Agent 运行环境（Agent Harness）。你选�
 3. **跟踪执行。** 按 `Ctrl+K` 查找任务、项目和操作。任务队列可暂停调度，重启后由你手动续排。可另行确认使用双 Agent，让两次独立只读分析和一轮汇总共同回答问题。三轮都会产生模型用量。
 4. **检查成果。** 查看工具记录、读取轨迹与文件差异，预览静态页面，或确认启动本地 npm 服务。可导出模型回复，或为支持的文件改动保存加密检查点。审查范围有限，重要工作请保留版本记录。
 
-[![桌面端任务队列与运行状态](site/screenshots/queue.png)](site/screenshots/queue.png)
+[![从指定轮次开启独立的对话分支](site/screenshots/fork-012.png)](site/screenshots/fork-012.png)
 
 ## 预测上下文
 
@@ -43,74 +51,40 @@ Foreshadow 是一款通用桌面 Agent 运行环境（Agent Harness）。你选�
 2. **按任务选择证据。** 从本轮附件和问题中明确 `@` 引用的受支持文本里挑选片段，连同来源和统计一起交给模型。可用 `@notes.md#L4-L12` 限定自动摘录范围。摘录受预算限制，可能增加首轮输入，也可能省去后续查找。
 3. **更新任务路径。** 点「预测路径」查看候选工具、实际带入的内容量、命中与未用结果。预测随工具记录更新。预测到复核、导出等步骤不会自动写文件、执行命令或发起网络请求。
 
-[![预测路径与本轮证据来源](site/screenshots/path.png)](site/screenshots/path.png)
+[![查看第四轮实际复用的材料](site/screenshots/forecast4-012.png)](site/screenshots/forecast4-012.png)
 
 ## 模型与工具权限
 
 | 连接方式 | 工作范围 | 使用前需了解 |
 | --- | --- | --- |
-| Google Antigravity | 用官方 `agy` 选择可用的 Gemini 或 Claude，按模型 ID 固定强度。 | 前台文字任务，隔离目录内只读。命令、写入、MCP 和 URL 工具停用。 |
+| Google Antigravity | 用官方 `agy` 选择可用的 Gemini 或 Claude，支持前台任务、排队和双 Agent。 | 临时目录内只读文字任务。命令、项目写入、MCP 和 URL 工具停用。 |
 | 本机官方 Codex | 通过 App Server 使用已登录的官方客户端，支持流式对话、项目工具、写入与检查点 | 由本机 Codex 的沙箱和权限约束执行。真实请求使用账号额度。 |
-| 自配模型 API | 支持 OpenAI 兼容、Anthropic、Gemini 三种协议。启用写入后可新建和精确修改文本文件 | 需要模型支持工具调用。命令执行须另外启用并逐次批准，输出可单独决定是否回传。 |
-| 已有 Agent + [独立 MCP v1.5.0](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.11.0) | 通过 stdio 提供三个只读工具 | 宿主继续管理自己的模型、命令与文件操作。仅经过 Foreshadow 的请求可复用预读。 |
+| 自配模型 API | 支持 OpenAI 兼容、Anthropic、Gemini 三种协议，可选流式预览。启用写入后可新建和精确修改文本文件 | 需要模型支持工具调用。命令执行须另外启用并逐次批准，输出可单独决定是否回传。 |
+| 已有 Agent + [独立 MCP v1.6.0](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.0) | 通过 stdio 提供三个只读工具 | 宿主继续管理自己的模型、命令与文件操作。仅经过 Foreshadow 的请求可复用预读。 |
 | 本地验证 | 用两个临时文件观察一次预测命中 | 无需登录或调用模型。演示会等待预读结束，耗时不代表真实任务速度。 |
 
 网页工具需为当前轮显式授权。模型可以读取可见文字、查找内容和列出同源链接，每次跟随链接都需确认。手动终端、自配 API 获批命令和本地服务使用系统用户权限。只运行你信任的脚本。发送任务后，所选模型服务可收到问题、选中的材料、上下文和获准的工具结果。[详细设置和数据范围](desktop/README.zh-CN.md)
 
 Foreshadow 通过标准输入输出与本机官方 Codex App Server 或 Antigravity CLI 通信。登录和授权在官方客户端完成。连接设置中的「推理强度」适用于指定的 Codex 模型。WorkBuddy 桌面登录不会自动授权第三方应用，当前未实现 WorkBuddy 账号连接。
 
-[![模型连接与极高档位](site/screenshots/connections.png)](site/screenshots/connections.png)
-
 ## 安装 Windows 桌面应用
 
 预览包尚未签名。将 ZIP 和同名校验文件放在一起，在该目录打开 PowerShell。以下命令核对 SHA-256 后再解压到新目录。
 
 ```powershell
-$zip = '.\Foreshadow-Agent-0.11.0-win32-x64.zip'
+$zip = '.\Foreshadow-Agent-0.12.0-win32-x64.zip'
 $expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw).Trim() -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash -ne $expected) { throw 'SHA-256 mismatch' }
-Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.11.0
-& ".\Foreshadow-0.11.0\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
+Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.12.0
+& ".\Foreshadow-0.12.0\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
 ```
-
-## 提前准备下一次读取
-
-当 Agent 读到 `cart.ts` 中的导入语句时，Foreshadow 会评估是否提前读取 `price.ts`。模型仍需主动请求所需行号，工具会先检查文件是否变化，再返回指定范围。预读无需额外调用模型，未请求的内容留在本机。打开「读取轨迹」可区分预测命中、普通缓存复用和直接读取。
-
-**可选的跨项目学习。** 在「工作记忆」中开启后，应用根据最近任务统计文件类型出现的顺序，例如实现文件之后经常打开测试。重复出现的关系可以影响新任务的候选排序。全局偏好与当前工作区约定在本机加密保存，只有点「本轮带入」才会随本次提问发送。
-
-
-<details>
-<summary>复现购物车示例，检查预读、文件审查和撤销</summary>
-
-1. 点桌面工具栏中的「本地验证」，在隔离示例中了解工具行为。
-2. 复现真实任务时，将 [购物车示例](examples/northwind-cart) 复制到独立目录，在应用中打开。用已登录的本机 Codex，选择「智能预读」和「允许写入项目」，发送以下要求。
-
-> 请用 foreshadow 的 read_file 依次读取 src/cart.ts 和 src/price.ts，分别调用。将计算结果写入新文件 total.txt，只写数值。用一句中文说明依据。
-
-3. 在「审查改动」中检查新文件的内容是否为 `126`。保存检查点，重启应用并在同一项目打开检查点，确认撤销。若其他程序已修改文件，应用会阻止覆盖。
-4. 检查本轮统计。本地预读命中与模型的缓存输入单独计量。模型可能选用自己的工具，或在预读尚未完成时发起第二次请求。
-
-[![Foreshadow 实际任务，左侧文件树，中间显示两次读取与写入结果，右侧是 cart.ts 源码](site/screenshots/workbench.png)](site/screenshots/workbench.png)
-
-*0.3 版 Codex 实拍 · 在示例仓库中，第一次读 cart.ts，第二次读 price.ts 命中预读，随后将 42 × 3 的结果写入 total.txt。*
-
-| [逐文件审查](site/screenshots/review.png) | [本轮用量](site/screenshots/metrics.png) |
-| --- | --- |
-| ![新增文件的实际差异](site/screenshots/review.png) | ![真实任务的用量](site/screenshots/metrics.png) |
-
-[0.4.1 版离线验证实拍](site/screenshots/studio.png) · [分支操作实拍](site/screenshots/branches.png) · [旧版官网截图](site/screenshots/website.png) · [完整安装、配置、快捷键与故障排查](desktop/README.zh-CN.md)
-
-[0.6.0 历史实拍 · 月报](desktop/pictures/report-060.png) · [预约应用](desktop/pictures/booking-060.png)
-
-</details>
 
 ## 把独立 MCP 接入已有编程助手
 
 准备 Git 和 Node.js 22 或更新版本。从固定版本构建服务，项目根目录执行下列命令。
 
 ```sh
-git clone --branch agent-v0.11.0 https://github.com/xingchenyd/foreshadow.git
+git clone --branch agent-v0.12.0 https://github.com/xingchenyd/foreshadow.git
 cd foreshadow
 npm ci
 npm run build
@@ -142,11 +116,11 @@ codex mcp add foreshadow -- node "/absolute/path/to/foreshadow/dist/cli.js" dire
 
 可用工具为 `list_dir`、`grep_search`、`read_file`。用 `startLine` 和 `endLine` 请求指定范围。CLI 省略预读选项时使用 `balanced`，用 `--prefetch off` 做对照。调试时追加 `--stats`。独立 MCP 无需模型密钥，也无需修改请求地址。 [Direct MCP](docs/DIRECT_MCP.md)
 
+需要命中行附近的代码时，在 `grep_search` 中指定 `contextLines`（0 至 12）。默认仅返回命中行。附加片段最多 4 段、合计 3,200 字符。用 `--no-search-context` 移除此选项。
+
 ## 如何选预读策略
 
 桌面版新任务默认开启 **自适应**。CLI 的 `direct` 保留 **均衡** 默认值。下面的设置入口位于桌面输入区的预读菜单，切换策略后新建任务。
-
-![自适应预读设置](site/screenshots/policy.png)
 
 | 模式 | 适用场景 |
 | --- | --- |
@@ -155,12 +129,11 @@ codex mcp add foreshadow -- node "/absolute/path/to/foreshadow/dist/cli.js" dire
 | `smart` 智能 | 预计会顺着调用链连续浏览，优先覆盖更多文件。 |
 | `adaptive` 自适应 | 想限制无效预读，允许跳过部分可能命中的候选。 |
 
-
 ## 智能预读如何选文件
 
 1. **收集线索。** 从已经读过的代码中找相对导入、调用、别名、测试文件名和搜索命中。会话内记录依赖关系，不先扫描整个项目。
 2. **按任务排序。** `auto` 根据文件路径和搜索线索选择策略。排错用 `debug`，追踪测试用 `test`，熟悉仓库用 `explore`，改代码用 `edit`。可选 `--git-history` 会在本地查询最近至多 64 个非合并提交，至少共同变化两次才加分。默认关闭。
-3. **限制后台工作。** 每次最多检查 4 条路径，预读 1 个不超过 128 KiB 的源文件。会话总预算为 64 个文件和 8 MiB。首次命中可查看候选数量、排名、依据和分数。分数代表优先顺序，不能解读成成功概率。
+3. **限制后台工作。** 每次最多检查 4 条路径，预读 1 个源文件。普通候选上限 128 KiB。桌面端自适应模式启动时，首个由任务明确指定的源文件可放宽到 512 KiB，仍受 512 KiB 未用预算约束。会话总预算为 64 个文件和 8 MiB。首次命中的分数表示优先顺序，不能解读成成功概率。
 4. **按需交付。** 工具请求到来时检查缓存有效性，支持从完整读取结果中截取行区间。重复读取已缓存的文件不会重复算作一次成功预测。
 
 详见 [预测算法与评测](docs/PREDICTION.md) 和 [排序实现](src/mcp/prediction.ts)。动态引用、同名函数和不常见的目录布局会影响判断。
@@ -170,7 +143,7 @@ codex mcp add foreshadow -- node "/absolute/path/to/foreshadow/dist/cli.js" dire
 ## 桌面工作台的技术特点
 
 - **项目操作。** 在文件树中预览带行号的源码。Git 工作区干净时可创建或切换本地分支。最多两个不同项目并行，同一仓库或相互嵌套的项目不能同时运行。终端每次需手动确认，命令使用本机权限执行。
-- **任务恢复。** 恢复历史时先创建只读草稿，发送追问才会携带有限的对话记录启动新任务。历史为本机明文。改动审查只覆盖限定范围内的文本文件。需要跨重启撤销时手动保存加密检查点，仍建议用 Git 保留重要版本。
+- **任务恢复。** 恢复历史时先核对可编辑的节选，默认创建只读草稿，发送追问才会携带有限的对话记录启动新任务。历史为本机明文。改动审查只覆盖限定范围内的文本文件。需要跨重启撤销时手动保存加密检查点，仍建议用 Git 保留重要版本。
 - **接口与插件。** 可管理可信的本机 stdio MCP 服务，启用后应用到新的 Codex 任务。自配 API 使用服务商自己的密钥，仅保留在当前应用进程中。问题、保留的对话和实际请求的工具内容会发给所选服务。
 - **上下文控制。** 自配 API 每次请求可选 16,000、32,000 或 64,000 个 UTF-16 代码单元。限制按序列化后的请求计算。长文件按行截取，可续读。重复结果复核后只保留一份正文。官方 Codex 自行管理上下文。
 

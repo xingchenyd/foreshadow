@@ -1,5 +1,7 @@
 # Foreshadow 0.11 · 同模型配对实测 / Within-model comparisons
 
+> 历史存档。当前版本、分组结果和复算见 [0.12](EXPANDED.md)。 Historical comparison. See [0.12](EXPANDED.md) for the larger evaluation and recount.
+
 2026-12-19 · Windows x64 · Node 22.17 · Codex CLI 0.178.0-alpha.5 · agy 1.5.30
 
 [逐轮计数 / Turns](paired-turns.json) · [汇总 / CSV](paired-totals.csv) · [复现 / Reproduction](../scripts/paired/) · [文件预读单独试验 / MCP replay](PREDICTION_REAL.md)

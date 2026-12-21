@@ -30,9 +30,15 @@ This is one server entry. Use the host's own configuration location and wrapper.
 
 The direct profile always uses these three read-only tools and compact text. It defaults to `--prefetch balanced`. Select `--prefetch smart` for task-aware ranking, `--prefetch adaptive` to also limit speculative I/O using recent reuse, or `--prefetch off` as a matched control. It rejects verification commands and upstream options. If you omit `--workspace`, it uses the host process's working directory. Prefer a specific project root. A model can still receive the contents of files explicitly read through the tools. Keep private material outside the selected project when appropriate.
 
+### Read the surrounding lines
+
+Use `grep_search` as usual for matching lines. Add `"contextLines": 3` to request nearby evidence from the same disk pass. The radius accepts 0–12. A single response adds at most four excerpts, up to 1,600 characters per excerpt and 3,200 combined, subject to the response budget. There may be fewer. Use `read_file` for an exact or longer range. Set `--no-search-context` or the direct SDK option `searchContext: false` to omit this parameter entirely. The model still chooses whether to use the tool.
+
+When a caller issues simultaneous literal searches with compatible scopes, a bounded batch can share a directory walk. Results retain the caller's order. In Adaptive, an unchanged eligible file can also share a validated line index between an explicit search and a later read. A compact negative filter can skip rescanning the body of an unchanged file when the literal is definitely absent. The filter cannot create a match, bypass the directory walk or serve as evidence of a prediction hit. First searches can be slower. See the [mixed operation replays](../scripts/verified/MIXED.md).
+
 ## Where the next read comes from
 
-The first request reads from disk. Then Foreshadow can use the result itself. The default balanced profile uses the following rules.
+In a standalone session without a task hint, Foreshadow learns from tool results as the host works. The default balanced profile uses the following rules.
 
 * A returned JavaScript or TypeScript fragment may contain a relative import such as `import { rate } from "./rate.js"`. In a TypeScript source file the predictor can try the local `.ts` source if the `.js` file is absent. It also recognizes simple relative re-exports and assigned CommonJS `require` calls. In Python, `from .rates import price` can identify a sibling `rates.py`.
 * A complete search with one to sixteen matches in the same source file can predict a read of that file. An ambiguous or truncated search produces no prediction. Directory listings do not trigger scans.
@@ -54,9 +60,9 @@ A smart or adaptive prediction's first successful reuse adds a path-free *predic
 
 ### Shared limits
 
-A prediction checks at most four candidate paths and admits at most one regular source file up to 128 KiB. The session has one active prediction, no queue and a lifetime limit of 64 admitted files, at most 8 MiB of admitted data. It skips hidden paths and common build and dependency directories. These limits apply to background reads. User-requested reads, listings and searches still follow the normal tool semantics. They can be more expensive.
+A prediction checks at most four candidate paths and admits at most one regular source file, normally up to 128 KiB. A desktop or SDK caller can provide up to four normalized source paths for Adaptive. A first explicit path can use up to 512 KiB, including the entire unused-byte allowance. This exception does not widen the budget for guessed modules. The session has one active prediction, no queue and a lifetime limit of 64 admitted files, at most 8 MiB of admitted data. It skips hidden paths and common build and dependency directories. These limits apply to background reads. User-requested reads, listings and searches still follow the normal tool semantics. They can be more expensive.
 
-A later request can reuse a fresh cached file or join a read already in flight. A wrong guess has no effect on which content is returned. If a joined prefetch fails, the foreground request retries directly. Completed directory and search results are not reused across calls, since other editor tools can change the workspace without notifying this process.
+A later request can reuse a fresh cached file or join a read already in flight. A wrong guess has no effect on which content is returned. If a joined prefetch fails, the foreground request retries directly. Subsequent directory and search requests enumerate the current workspace again. Cached source indexes require validation before use.
 
 ## Check the result locally
 

@@ -1,20 +1,19 @@
-# Foreshadow Agent 0.11.0
+# Foreshadow Agent 0.12.0
 
 **English** · [简体中文](README.zh-CN.md) · [Install and connect](#install-and-connect) · [Predictive context](#predictive-context) · [Permissions and commands](#permissions-and-commands) · [Build](#build) · [Standalone MCP](../docs/DIRECT_MCP.md)
 
 Foreshadow is a general-purpose desktop agent harness. You supply the goal and context. Your chosen model interprets the request, plans, calls tools and produces the answer. Foreshadow manages workspaces, permissions, context and task progress. It can prepare relevant passages, table statistics and referenced files, updating its forecast as tools run. Vision, tool use and reasoning quality depend on the model and service you connect.
 
-[0.10.0 walkthrough](../site/demos/agent-0.10.0.mp4) · [Public tasks](../docs/PAIRED.md) · [File access](../docs/PREDICTION_REAL.md)
+[Four-turn recording and captions](../site/demos/README.md) · [Two-model trials](../docs/EXPANDED.md) · [Read replays](../docs/PREDICTION_REAL.md)
 
 ## Add instructions while a task runs
 
 - Press Enter during a run to queue a text follow-up. Shift+Enter inserts a newline. Edit, reorder, pause or remove up to eight follow-ups in the conversation.
 - Once Codex confirms the active turn, Ctrl+Enter (⌘+Enter on Mac) steers it immediately. An unconfirmed message stays in the composer.
 - Successful read-only turns can continue automatically. Confirm writes individually. Review paused queues after switching, cancellation, failure or restart. Saved queues require OS encryption.
-- Every follow-up starts a new model turn. Steering may also incur usage. The queue holds text only.
+- In read-only mode, a follow-up can use text already sent and still pinned. Check the attachment indicator. Foreshadow verifies the same text again before sending. If the pin is missing after unpinning, switching tasks or restarting, copy the question and reattach the source, or edit the follow-up to continue with text only. Each follow-up starts another model turn. Steering may also use more allowance.
 
-
-![Foreshadow workspace and prompt composer](../site/screenshots/harness.png)
+![Workspace, model and material](../site/screenshots/workspace-en-012.png)
 
 ## Install and connect
 
@@ -22,11 +21,11 @@ The blue double-stroke mark identifies the app, sidebar and assistant responses.
 
 | Platform | Preview | Installation |
 | --- | --- | --- |
-| Windows x64 | [Download ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-win32-x64.zip) | Unsigned preview. Extract the entire folder and run `Foreshadow Agent.exe` alongside its DLLs, `resources` and `locales`. |
-| macOS · Apple silicon | [Download arm64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-darwin-arm64.zip) | Check **About This Mac**. Extract the archive and move the complete `Foreshadow Agent.app` bundle to Applications. |
-| macOS · Intel | [Download x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-darwin-x64.zip) | Follow the same installation steps with the Intel archive. |
+| Windows x64 | [Download ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-win32-x64.zip) | Unsigned preview. Extract the entire folder and run `Foreshadow Agent.exe` alongside its DLLs, `resources` and `locales`. |
+| macOS · Apple silicon | [Download arm64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-darwin-arm64.zip) | Check **About This Mac**. Extract the archive and move the complete `Foreshadow Agent.app` bundle to Applications. |
+| macOS · Intel | [Download x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-darwin-x64.zip) | Follow the same installation steps with the Intel archive. |
 
-Download the matching `.zip.sha256` from the [release page](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.11.0). In the download folder on Windows, run `Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.11.0-win32-x64.zip` in PowerShell and compare the digest. On macOS run `shasum -a 256 -c Foreshadow-Agent-0.11.0-darwin-arm64.zip.sha256`, replacing `arm64` with `x64` on Intel.
+Download the matching `.zip.sha256` from the [release page](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.0). In the download folder on Windows, run `Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.12.0-win32-x64.zip` in PowerShell and compare the digest. On macOS run `shasum -a 256 -c Foreshadow-Agent-0.12.0-darwin-arm64.zip.sha256`, replacing `arm64` with `x64` on Intel.
 
 **Mac stability testing.** Both Mac previews use ad hoc signatures. They lack an Apple Developer ID signature and Apple notarization. macOS may block launch. Keep system protections enabled. The [macOS guide](../docs/MACOS.md#english) covers installation, builds and feedback. We welcome reproducible issues with private details removed and pull requests with fixes.
 
@@ -34,7 +33,7 @@ Download the matching `.zip.sha256` from the [release page](https://github.com/x
 
 1. Install the official Codex client and sign in there. Open **Connections and tools → Models** at the lower left and click **Check again**. If discovery fails, set `FORESHADOW_CODEX_PATH` to the absolute path of `codex.exe` on Windows or `codex` on macOS, then restart.
 2. In a new task, select a specific model below the composer, such as `gpt-6.3-astra` if offered. Reopen **Models** and set **Reasoning effort** to **Extra high · xhigh**. Close the window and check the model and effort below the composer. The default model and models without advertised effort levels hide that setting.
-3. Start a new task to change the model or effort after sending. Foreshadow checks a pinned effort when opening the session. XHigh controls reasoning. The app requests the default Codex service tier.
+3. After an answer, click the model button to branch with a different model or effort. You can also start a blank task. Foreshadow checks the selected effort on startup. XHigh controls reasoning. The app requests the default Codex service tier and does not turn on Fast.
 
 Foreshadow starts the official local [Codex App Server](https://developers.openai.com/codex/app-server/) and exchanges JSON-RPC messages over standard input and output. The official program handles authentication and service requests. This integration runs without a reverse proxy and never extracts browser cookies or account tokens or exposes the account as a third-party API. Follow your provider terms and organization policy. [Inspect the adapter](codex.cjs).
 
@@ -44,15 +43,16 @@ Foreshadow starts the official local [Codex App Server](https://developers.opena
 
 1. Install the official [Antigravity CLI](https://antigravity.google/docs/cli/headless/) and sign in with Google. Run `agy models` in a terminal to see the model list.
 2. Select **Models → Google Antigravity → Check agy**. Return to the model picker below the composer. To use XHigh, choose `AGY · Gemini 4 Neon (XHigh)`, identified by `gemini-4-neon-xhigh`. If Google offers Claude, select its `AGY` entry. This route uses Antigravity permissions and quota. Model discovery alone cannot confirm a successful turn. Availability also depends on account, region and quota.
-3. Try a short, non-sensitive text task first. **agy supports read-only foreground text tasks.** Attach text or use supported `@` references. Run OCR on images first. This route excludes queue jobs, paired agents, interactive browsing, project writes, terminal access and custom MCP tools.
+3. Try a short, non-sensitive text task. **agy supports read-only text chat, queue jobs and two-agent runs.** Attach text or use supported `@` references. Run OCR on images first. This route excludes interactive browsing, project writes, terminal access and custom MCP tools.
 
 **Data scope.** Foreshadow launches `agy` in a separate temporary directory. It stages supported references and text needed for further reading as snapshots. Explicit references can create snapshots even with prediction off. A completed turn removes the snapshots, and closing the session attempts to remove the directory. Follow-ups can retain conversation context. Review permissions and personal settings in the official CLI. A temporary folder and read-only tool rules alone cannot guarantee OS isolation. Foreshadow history, CLI sessions and provider records may retain input or output after snapshots are removed. [Inspect the adapter](agy.cjs).
 
 ### Other providers and the local demo
 
 - **Claude API** Use your own [Anthropic Messages API](https://platform.claude.com/docs/en/api/typescript/messages/create) key. In **Other model APIs**, select Anthropic, enter `https://api.anthropic.com/v1/messages` and a model ID allowed for your key. This uses Anthropic API quota. Foreshadow leaves your Claude desktop sign-in untouched.
-- **WorkBuddy** Version 0.11.0 has no direct WorkBuddy account integration. The [official Open API](https://open.workbuddy.cn/en/docs/openapi) requires developer registration, a third-party application, registered callbacks, scopes and user authorization through OAuth 2.1. Signing into WorkBuddy or installing CodeBuddy Code alone does not grant these permissions.
+- **WorkBuddy** Version 0.12.0 has no direct WorkBuddy account integration. The [official Open API](https://open.workbuddy.cn/en/docs/openapi) requires developer registration, a third-party application, registered callbacks, scopes and user authorization through OAuth 2.1. Signing into WorkBuddy or installing CodeBuddy Code alone does not grant these permissions.
 - **Other model APIs** Start a new task and open **Models → Other model APIs**. Choose a protocol, enter the full endpoint, a model ID with tool support and a key, then click **Use this API**. Supported paths include OpenAI-compatible `/chat/completions`, Anthropic `/v1/messages` and Gemini `/models/MODEL_ID:generateContent`. The Gemini path must match the model ID. Remote endpoints require HTTPS and a key. Only `localhost` and `127.0.0.1` may use HTTP or omit the key.
+- **Stream a preview** Select streaming for OpenAI-compatible or Anthropic endpoints with SSE and separate reasoning and answer channels. For Gemini use `/models/MODEL_ID:streamGenerateContent?alt=sse`. Text appears provisionally. Tool calls are handled only after the full response passes validation. Check the record before resending an interrupted turn.
 - **Local demo** No account is required. Use the top-right demo to try read-ahead on temporary files. Open **Read trail** to inspect prediction hits, direct reads and other cache reuse. The demo waits for prefetch to complete, so its timings cannot establish a speedup for real tasks.
 
 ## Start a task
@@ -62,30 +62,33 @@ Foreshadow starts the official local [Codex App Server](https://developers.opena
 3. Keep **Chat** to ask a question or let the model work in the project within its permissions. Select an export format for a separate file. Press **Enter** to send or **Shift+Enter** for a new line. Try “Cross-check the claims in the attachment against the project records. Cite evidence for each claim and flag any gaps.”
 4. Follow the tool activity and results. When Codex supplies a plan, the conversation displays its pending, active and completed steps. Other turns show the actual tools and replies. Click a name under **Files this turn** to inspect text or use **Review** to check changes. Open a file or show it in its folder from the export card. You can also click **Export** on an existing reply.
 
-## 0.10 · Long documents and recall
+## Long documents and recall
 
 1. Enable Predictive context, then attach a document. Short sources stay intact when possible. Longer ones use local passage ranking. Whole-document requests keep paging available, subject to extraction and tool limits. Split very long sources and verify coverage.
-2. Click Pin to share a text snapshot on subsequent turns in the current conversation. Unpin or leave the conversation to clear it. Images cannot be pinned. In a live Codex thread a recently supplied identical complete snapshot can be referenced with a fresh read path. This does not guarantee a server cache hit.
+2. Click **Pin** to share the text snapshot on later turns until you unpin, remove it or leave the chat. Images cannot be pinned. In eligible live threads Foreshadow can reuse earlier evidence and introduce relevant new sections. The source remains available to read. A turn can add zero source characters and still incur provider costs for earlier input.
 3. Open prefetch settings to adjust the cache price relative to fresh input. Astra defaults to 5%. Other models get no assumed discount. Overrides last for this window per model. A character-based one- or three-turn estimate steers passage selection. The app does not reset provider threads. Open Forecast for coverage and Usage for reported counters and Astra Standard credit estimates.
 4. Compatible API sessions keep plain questions and visible answers, which may quote sources. Temporary material envelopes and raw tool transcripts are excluded from replay. The active window retains up to 6 pairs and 24,000 characters. Recall uses a bounded memory store in that live session, up to 1,500 pairs or 2,000,000 characters including the window. It consumes the same tool budget. This is separate from local chat records and from provider-managed conversations.
 
 ## Predictive context
 
-Click **Predictive context** below the composer in a foreground chat, check what may be shared and click **Enable**. The switch starts off. Your choice is saved locally per workspace. Without a folder it applies only to the current draft. Click again to disable it for subsequent turns. The separate **Adaptive prefetch** control governs file read-ahead. Queued jobs do not inherit predictive context.
+Click **Predictive context** below the composer in a foreground chat, check what may be shared and click **Enable**. The switch starts off. Your choice is saved locally per workspace. Without a folder it applies only to the current draft. Click again to disable it for subsequent turns. The separate **Adaptive prefetch** control governs file read-ahead. New jobs take the predictive setting from the composer when the queue opens.
 
 **Try a task across sources.** Attach a CSV of bookings with column headers and a set of meeting notes. Check both previews. Open a workspace containing the policy document, mention a passage and send a request like this one.
 
 > Compare the booking records and meeting notes against @guides/rules.md#L8-L17 for this month. Calculate attendance by venue and identify missing data. Explain discrepancies in two paragraphs, citing the sources and counting rules.
 
+![Select a source, model and reasoning effort](../site/screenshots/brief-en-012.png)
+
 ### Choose your sources
 
 - **Attachments** Foreshadow can extract outlines, passages, table statistics and source symbols locally. Where headers and types are clear, it can calculate totals, averages, missing counts and grouped summaries. Check units, filters and original rows. Truncated sources and explicit line selections skip whole-table aggregates.
+- **Local table queries** Attach a complete rectangular CSV, TSV or single-sheet XLSX with a header. Codex and configured APIs with tool support can use `query_table` to filter, sort, group by one column and compute statistics such as the median. The limit is 320,000 UTF-16 units and 20,000 rows. Use the original reader for OCR, truncated or irregular tables. The tool is scoped to current-turn attachments.
 - **Workspace mentions** Up to four eligible references in the current prompt can be selected. Use relative paths and forward slashes. Examples include `@notes.md`, `@notes.md#L12`, `@notes.md#L12-L26` and `@"meeting notes.md"#L2-L9`. Both ends are inclusive and lines start at 1. You can also press Ctrl+P, preview the file, select lines and click **Mention**. Only the first 256 KiB of the UTF-8 preview is available for each file. Out-of-range or unsupported references and unavailable previews may be skipped. Attach Office files and PDFs directly.
 - **Sharing** Only current attachments and supported text files you explicitly mention in the current prompt can enter the predictive excerpts. Mentions inside materials, replies and memory notes cannot expand the selection. Check that the model may receive the content. A selected line range limits automatic extraction only. The model may still request other reads within existing permissions. Standard attachment excerpts and approved tool calls remain available when prediction is off.
 
 ### Read the forecast and actual activity
 
-![Forecast, sources, selected evidence and actual hits](../site/screenshots/path.png)
+![Forecast, sources and reuse](../site/screenshots/forecast4-en-012.png)
 
 When a question asks about a maximum or minimum in a supported table, the panel can show the locally calculated value and whether the answer mentions it. The other matches identify numbers in the shared passages, local calculations or your prompt. A matching string alone cannot verify the column, unit or reasoning. No extra model call is made and the original answer stays visible.
 
@@ -97,25 +100,20 @@ After sending, open **Forecast** at the top of the conversation for the latest t
 | Prepared, Hit, Unused | The app may prepare up to 3,000 UTF-16 code units ahead of an attachment read. A hit requires an actual request covered by the prepared page. Unused results are discarded at the end of the turn. See **Read trail** separately for workspace file reuse. |
 | API requests | In compatible API mode this counts model requests attempted in the turn. A response may contain several tool calls, and their results may lead to another request. The Codex App Server and agy both leave underlying inference request counts unavailable. A dash means unavailable. Tool calls and user messages are separate counts. |
 
-**Budgets and continuation.** Each source gets up to about 1,700 UTF-16 code units within a shared preparation budget of up to 6,200. The evidence block including its wrapper is capped at 6,600 units. Prompt length and request limits can reduce that allowance. Recognized full-text or verbatim requests and insufficient budgets fall back to standard attachment handling. Check truncation notices, split files and ask the model to read further if needed. Prediction cannot recover pages or cells that were never extracted.
+**Preparation and budgets.** While you type, predictive context can index or analyze complete attachments of at least 32,000 UTF-16 units locally. One batch holds up to three sources and 800,000 units for about three minutes. Ready means prepared locally. The initial evidence budget is up to 20,200 units for ordinary sources, 5,900 for configured APIs or 39,700 for a single code repair attachment on official clients. Instructions, question length and provider affect the final size. Requests for full coverage, limited space or repeated read-backs can restore the usual preview. Check truncation flags and supply missing pages or cells separately.
 
-[Two-model protocol and limitations](../docs/PAIRED.md)
+[Public tasks, methods and limitations](../docs/EXPANDED.md)
 
 ## Task queue and two agents
 
-Use Codex or a configured model API for queue jobs and paired agents. Send agy tasks in the main composer.
-
-![Task queue with independent analysis, review and synthesis](../site/screenshots/queue.png)
+Use Codex, Antigravity or a configured API for jobs and two-agent runs. Antigravity stays read-only. Separate jobs can use different models.
 
 - **Queue a task** Choose a workspace and model, then open **Task queue** with **Ctrl+J**. Check the folder and model, enter a self-contained request and optionally select an export format. Click **Add to queue**, then **Start queue**. While scheduling is on, **Queue and run** starts new work as slots become available.
-- **Concurrency and permissions** Up to 12 unfinished items can be queued. Two slots are shared with foreground tasks. Independent projects can run in parallel. Jobs in the same Git repository or nested folders run in sequence. If a job waits, check for terminal commands in the same project and resolve pending reviews or save a checkpoint. Each ordinary job starts a fresh session with up to 11,000 characters of input. It inherits no conversation, attachments, browsing grants, custom MCP servers or command approvals. Confirm writes per job. Writable API jobs prompt again at launch.
+- **Concurrency and permissions** Up to 12 unfinished items can be queued. Two slots are shared with foreground tasks. Independent projects can run in parallel. Jobs in the same Git repository or nested folders run in sequence. If a job waits, check for terminal commands in the same project and resolve pending reviews or save a checkpoint. Each ordinary job starts a fresh session with up to 11,000 characters of input. By default it inherits no conversation, attachments, browsing grants, custom MCP servers or command approvals. Confirm writes per job. Writable API jobs prompt again at launch.
+- **Queue with sources** Attach text in the composer, choose read-only, press Ctrl+J and check **Include**. Verify the names and model. Each single-agent job accepts up to six sources. In-memory queue copies share a 4.8 million UTF-16 unit limit. Remove the job to cancel its copy. On restart or retry, select the same workspace and model, then reattach the same sources in order. Names and contents are checked. The queue file omits the attachment bodies.
 - **Two agents** Select this option and approve the extra usage. The prompt limit is 3,600 characters. Two independent read-only sessions use the same project and model, occupying both slots. One analyzes the task while the other reviews it. If both succeed, a third model turn synthesizes the results. Click **Analysis**, **Review** or **Summary** to inspect each stage. A complete run uses three model turns. Tool calls may lead to more requests. Check provider records for actual usage.
 - **Compare answers** Open **Compare** after a pair finishes. A local check highlights numeric strings in both independent answers that are absent from the summary. It makes no extra model request. A change of units or notation can trigger a warning. Check the original evidence.
 - **Pause and recover** **Pause queue** holds new starts. **Stop** interrupts an individual task and leaves prior changes in place. Pending jobs are encrypted locally in `queue.bin` when system encryption is available, otherwise they stay in memory. Nothing restarts automatically. For API jobs, reconnect the same protocol, endpoint and model. Inspect the files, click **Requeue read-only** and start the queue. Recovery starts a fresh read-only session with up to 2,200 characters from earlier results. The old process and write access are gone. Start a new task to authorize further edits. **Remove** deletes only the queue entry.
-
-**Why is one answer wrong in the [0.7.0 recording](../site/demos/agent-0.7.0.mp4)?** The app used a local Qwen3-0.6B server via the compatible API. At 00:30, the reviewer adds 82 and 74 kWh correctly to get 156. The analyst and summary say 74. The interface flags 82 as missing from the summary. This is a literal comparison and cannot decide which response is right. Open Review for the source. Prediction and comparison require no extra model calls. Paired review does.
-
-[![Foreshadow Agent · 00:30](../site/screenshots/compare.png)](../site/demos/agent-0.7.0.mp4)
 
 ## Attachments and exports
 
@@ -160,7 +158,12 @@ API command requests accept a single visible line up to 800 characters. The manu
 ## Workspaces, history and privacy
 
 - **Folders** **New task** keeps the current directory. **New workspace** creates `Foreshadow\Workspaces\Task-…` under your system Documents folder. Sending without a selected directory creates one automatically. The OS determines the location of Documents.
-- **Follow-ups** While a task runs, press Ctrl+O to open an independent project and send a second task. Switching tasks in the sidebar keeps the first task running and preserves drafts during the session. Save important text before exiting. Type a follow-up while waiting and send it manually when the reply finishes. **Restore task** creates a read-only draft with up to 12 recent user and assistant messages. Up to about 5,000 characters are included when you first send. Reconnect the original API service and model to restore an API task.
+- **Switch and find** Open an independent project with Ctrl+O and start a second task. When both slots are busy you can still draft a new task, open history or queue a job. Press Ctrl+K and enter two or more characters to search retained questions and answers locally. For a single character, select **Tasks**. Open a match and use Ctrl+F to continue in that conversation. Search makes no model call. Rename or pin a task in the sidebar.
+- **Continue from an earlier turn** Branch at a completed answer or edit a past question. Choose a model and effort, find context by topic and review up to 5,000 characters. An edited question starts with the context preceding it. You choose when to send. The new branch defaults to read-only. Authorize edits separately. It shares the current directory, leaves files as they are and inherits no old attachments or temporary permissions.
+- **Recover after a restart** Review the last saved messages and current files. Select **Restore task**, check or edit the excerpt and send to continue in a fresh read-only session. For an API task, reconnect the original endpoint and model. Processes, unsaved input and write access do not resume automatically. Save important drafts before quitting.
+
+![Review a branch and choose a model, shown in Chinese](../site/screenshots/fork-012.png)
+
 - **Review** **Files this turn** and **Review** cover eligible small text changes and may include concurrent edits. **Keep** ends that file’s undo option. Click **Undo** and confirm to attempt to restore the earlier contents. Keep backups or use Git. Choose **Save checkpoint** to preserve eligible undo actions across turns. Temporary snapshots may expire at the next turn or on exit.
 - **Git** Open the repository root and click the branch button at the top to inspect changes. Before switching or creating a local branch, finish project tasks and terminal commands, resolve reviews and ensure the working tree and index are clean. Start a fresh model session after switching.
 - **Sharing** Attachments are parsed locally. Once you send, the selected service can receive prompts, relevant context, file names, excerpts, requested ranges, attached images and tool results. Check what you may share first. The API key is held for the running session.
@@ -179,7 +182,9 @@ Before sending, use **Prefetch and task options** to choose Adaptive, Smart, Bal
 
 Open **Usage** to distinguish local tool reuse from model-reported tokens. A file hit can also come from a previous explicit read. Codex input tokens include cached input. For agy, use its reported total. Cache-read and thinking counters are reported separately and can overlap other counters. A response step does not establish a billable model request. Request bytes cannot be converted directly to tokens.
 
-[Read-ahead hits, latency and cost](../docs/PREDICTION_REAL.md)
+![Inspect usage this turn and for the conversation](../site/screenshots/meter-en-012.png)
+
+[Read-ahead, ordinary caching and timings](../docs/PREDICTION_REAL.md)
 
 ## Shortcuts
 
@@ -188,7 +193,7 @@ On macOS use `⌘` in place of `Ctrl` for the letter shortcuts below. Use `⌘W`
 | Action | Shortcut |
 | --- | --- |
 | Start a task or open a directory | `Ctrl+N` or `Ctrl+O` |
-| Find actions, recent projects and tasks | `Ctrl+K` |
+| Search actions, projects, task names and saved chat text | `Ctrl+K` |
 | Open the task queue | `Ctrl+J` |
 | Find a file and preview or mention it | `Ctrl+P` then `Enter` to preview or `Shift+Enter` to mention |
 | Search this conversation | `Ctrl+F` |
