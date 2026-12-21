@@ -22,7 +22,7 @@ const server = http.createServer(async (req, res) => {
   const parts = [];
   for await (const chunk of req) parts.push(chunk);
   calls.push(JSON.parse(Buffer.concat(parts).toString()));
-  const answer = message => res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', ...message } }] }));
+  const answer = message => res.end(JSON.stringify({ usage:{prompt_tokens:400,completion_tokens:15}, choices: [{ message: { role: 'assistant', ...message } }] }));
   const read = file => answer({ tool_calls: [{
     id: 'read' + calls.length, type: 'function',
     function: { name: 'read_file', arguments: JSON.stringify({ path: file }) }
@@ -217,7 +217,15 @@ async function smoke() {
   await click('#saveApi');
   await view(s => s.api.ready && s.api.endpoint === endpoint);
   assert.equal(await $('#model').inputValue(), 'api');
-  await prompt.fill('Read the two files.');
+  await click('#memoryOpen');
+  const canLearn=await $('#learnPerformance').isEnabled();
+  if(canLearn){
+    assert(!await $('#learnPerformance').isChecked());
+    await $('#learnPerformance').check();
+    await click('#saveMemory');
+    await $('#memoryDialog').waitFor({state:'hidden'});
+  }else await press('Escape');
+  await prompt.fill('Explore the repo. Read the two files.');
   await click('#send');
   const active = await view(s => s.busy && s.messages.filter(m => m.role === 'tool' && m.status === 'done').length === 2);
   await until(() => release, 'two completed local reads');
@@ -247,6 +255,21 @@ async function smoke() {
   assert.equal(await prompt.inputValue(), next);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'quickQuery');
   await press('Escape');
+  if(canLearn){
+    assert((await state()).strategy?.rateable);
+    await click('#stats');
+    await click('#turnPass');
+    await view(s=>s.strategy?.pass===true);
+    await press('Escape');
+    await click('#memoryOpen');
+    assert(await $('#learnPerformance').isChecked());
+    await click('#clearPerformance');
+    await click('#clearPerformance');
+    await $('#clearPerformance').waitFor({state:'hidden'});
+    await press('Escape');
+    await view(s=>!s.strategy);
+    console.log('Performance feedback and reset passed.');
+  }
   await click('#send');
   await view(s => !s.busy && s.messages.some(m => m.role === 'assistant' && m.text === 'Follow-up received.'));
   assert.equal(calls.length, 4);
@@ -259,7 +282,7 @@ async function smoke() {
   await draft(next.trim());
   await prompt.fill('');
   await click('.reuse-question');
-  await draft('Read the two files.');
+  await draft('Explore the repo. Read the two files.');
   assert.equal(calls.length, 4);
   assert.deepEqual(errors, []);
   console.log('UI smoke passed: search, file mentions, project drafts, local demo and loopback follow-up.');

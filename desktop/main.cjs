@@ -32,7 +32,11 @@ function wire() {
     getState: () => workspace.getState(),
     browser: input=>browser.handle(input),
     jobAction: input=>workspace.jobAction(input),
-    memory: input=>memory.action(input,workspace.cwd,workspace.active.history.tasks),
+    memory: input=>{
+      const result=memory.action(input,workspace.cwd,workspace.active.history.tasks,workspace.active.current);
+      if(input.action!=='inspect')workspace.notify();
+      return result;
+    },
     draftStatus: input=>workspace.draftStatus(input),
     parseMaterial: parseFile,
     prepareDraft: input => workspace.active.prepareDraft(input),

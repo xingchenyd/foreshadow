@@ -104,6 +104,7 @@ class Workspace {
       standardCredits:standard(t),
       cacheCost:cacheCost(t),
       meter:t?.meter||null,
+      strategy:this.memory?.currentTurn?.(t),
       canContinue:Boolean(t && (this.liveId === t.id || t.status === 'draft') && t.provider !== 'local')
     };
   }
@@ -332,12 +333,19 @@ class Workspace {
     } else if (e.type === 'tool') {
       const id = job.key + ':' + e.id;
       const existing = task.messages.find(m => m.role === 'tool' && m.id === id);
+      const wasDone=existing?.status==='done';
       const info = {role:'tool',id,name:hide(e.name).slice(0,128), detail:hide(e.detail || '').slice(0,350),
         status:e.status,source:e.source,waitMs:e.waitMs};
       if (e.prediction && Number.isFinite(e.prediction.score)) info.prediction = e.prediction;
       if (existing) Object.assign(existing,info);
       else task.messages.push(info);
       if(e.status==='done')job.planner?.observe(info);
+      if(job.trial&&e.status==='done'&&!wasDone){
+        job.trial.tools++;
+        if(['swan_completed_hit','swan_inflight_coalesced'].includes(info.source))job.trial.hits++;
+        if(['read_file','read_material'].includes(info.name))job.trial.reads++;
+      }
+      if(job.trial&&e.status==='error')job.trial.errors++;
     } else if (e.type==='plan' && Array.isArray(e.steps)) {
       const steps=e.steps.filter(item=>item && typeof item.step==='string' && ['completed','inProgress','pending'].includes(item.status))
         .slice(0,24).map(item=>({step:hide(item.step).slice(0,280),status:item.status}));
@@ -415,7 +423,7 @@ class Workspace {
       const proof=require('./followups.cjs').pinProof(request.materials,request.pinSlots);
       if(proof)inputs.pinProof={proof,count:request.pinSlots.length};
     }
-    const prefs=this.memory?.context(cwd,this.history.tasks,request.useNotes===true)||{};
+    const prefs=this.memory?.context(cwd,this.history.tasks,request.useNotes===true,options)||{};
     if(prefs.content && this.api?.apiKey && prefs.content.includes(this.api.apiKey)) throw new Error('本轮偏好中包含已配置的密钥。');
     let prompt=text+inputs.instructions;
     if(prefs.content)prompt+='\nOptional preferences approved for this turn, subordinate to the current task:\n'+prefs.content;
@@ -467,6 +475,7 @@ class Workspace {
     this.draftWork=null;
     const job = {key:randomUUID(),task,cancelled:false,streamed:false,signal:new AbortController()};
     if(inputs.pinProof)job.pin={...inputs.pinProof,anticipate:!!inputs.pool,ratio:inputs.cacheRatio};
+    job.trial=this.memory?.startTurn?.(task,inputs,fresh);
     this.pending = job;
     // Record the user request before a long provider wait. On restart a
     // running record becomes interrupted, never an automatically replayed turn.
@@ -500,10 +509,12 @@ class Workspace {
           this.remote = session;
         }
         const engine = job.engine = task.provider === 'api' ? this.remote : task.provider==='agy'?this.agy:this.codex;
-        if(inputs.pool){
+        const strategy=job.trial?.plan.action;
+        if(inputs.pool&&strategy!=='preview'){
+          if(strategy==='compact')inputs.compact=true;
           const {Planner}=require('./anticipation.cjs');
           if(!this.evidenceState.has(task))this.evidenceState.set(task,new Map());
-          const planner=job.planner=new Planner({task,inputs,seen:this.evidenceState.get(task),history:this.history.tasks,memory:this.memory,
+          const planner=job.planner=new Planner({task,inputs,seen:this.evidenceState.get(task),history:this.memory?.matchingHistory?.(this.history.tasks,task)||this.history.tasks,memory:this.memory,
             secret:this.api?.apiKey,signal:job.signal.signal});
           task.anticipation=planner.trace;
           this.notify();
@@ -513,10 +524,12 @@ class Workspace {
           inputs.preparation?.close();
           job.signal.signal.throwIfAborted();
           if(bundle){text=bundle.prompt;inputs.readMaterial=bundle.readMaterial;}
+          if(strategy==='compact'&&!planner.trace.compact)job.trial.skipped=true;
           this.notify();
         }
         if (fresh) {
-          const {cwd,model,mode,prefetch} = task;
+          const {cwd,model,mode} = task;
+          const prefetch=strategy==='balanced'?'balanced':task.prefetch;
           const extra=ranked(prefetch) ? {taskType:task.taskType || 'auto',gitHistory:!!task.gitHistory} : {};
           if (task.provider==='codex' && inputs.queryTable)extra.tabular=true;
           if (task.provider==='codex' && this.storage) extra.servers=this.storage.servers;
@@ -591,6 +604,7 @@ class Workspace {
       task.messages=retain(task.messages);
       task.elapsedMs = Math.max(0,Date.now()-task.updatedAt);
       finishUsage(job);
+      this.memory?.finishTurn?.(job.trial,task);
       job.planner?.finish();
       if(!this.closed&&task.status==='completed'&&job.planner?.excerpts?.some(Boolean)){
         this.publishExcerpts?.(task,job.key,job.planner.excerpts);

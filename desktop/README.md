@@ -1,4 +1,4 @@
-# Foreshadow Agent 0.12.0
+# Foreshadow Agent 0.12.1
 
 **English** · [简体中文](README.zh-CN.md) · [Install and connect](#install-and-connect) · [Predictive context](#predictive-context) · [Permissions and commands](#permissions-and-commands) · [Build](#build) · [Standalone MCP](../docs/DIRECT_MCP.md)
 
@@ -21,11 +21,11 @@ The blue double-stroke mark identifies the app, sidebar and assistant responses.
 
 | Platform | Preview | Installation |
 | --- | --- | --- |
-| Windows x64 | [Download ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-win32-x64.zip) | Unsigned preview. Extract the entire folder and run `Foreshadow Agent.exe` alongside its DLLs, `resources` and `locales`. |
-| macOS · Apple silicon | [Download arm64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-darwin-arm64.zip) | Check **About This Mac**. Extract the archive and move the complete `Foreshadow Agent.app` bundle to Applications. |
-| macOS · Intel | [Download x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-darwin-x64.zip) | Follow the same installation steps with the Intel archive. |
+| Windows x64 | [Download ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-win32-x64.zip) | Unsigned preview. Extract the entire folder and run `Foreshadow Agent.exe` alongside its DLLs, `resources` and `locales`. |
+| macOS · Apple silicon | [Download arm64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-darwin-arm64.zip) | Check **About This Mac**. Extract the archive and move the complete `Foreshadow Agent.app` bundle to Applications. |
+| macOS · Intel | [Download x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-darwin-x64.zip) | Follow the same installation steps with the Intel archive. |
 
-Download the matching `.zip.sha256` from the [release page](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.0). In the download folder on Windows, run `Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.12.0-win32-x64.zip` in PowerShell and compare the digest. On macOS run `shasum -a 256 -c Foreshadow-Agent-0.12.0-darwin-arm64.zip.sha256`, replacing `arm64` with `x64` on Intel.
+Download the matching `.zip.sha256` from the [release page](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.1). In the download folder on Windows, run `Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.12.1-win32-x64.zip` in PowerShell and compare the digest. On macOS run `shasum -a 256 -c Foreshadow-Agent-0.12.1-darwin-arm64.zip.sha256`, replacing `arm64` with `x64` on Intel.
 
 **Mac stability testing.** Both Mac previews use ad hoc signatures. They lack an Apple Developer ID signature and Apple notarization. macOS may block launch. Keep system protections enabled. The [macOS guide](../docs/MACOS.md#english) covers installation, builds and feedback. We welcome reproducible issues with private details removed and pull requests with fixes.
 
@@ -54,7 +54,7 @@ Foreshadow starts the official local [Codex App Server](https://developers.opena
 ### Other providers and the local demo
 
 - **Claude API** Use your own [Anthropic Messages API](https://platform.claude.com/docs/en/api/typescript/messages/create) key. In **Other model APIs**, select Anthropic, enter `https://api.anthropic.com/v1/messages` and a model ID allowed for your key. This uses Anthropic API quota. Foreshadow leaves your Claude desktop sign-in untouched.
-- **WorkBuddy** Version 0.12.0 has no direct WorkBuddy account integration. The [official Open API](https://open.workbuddy.cn/en/docs/openapi) requires developer registration, a third-party application, registered callbacks, scopes and user authorization through OAuth 2.1. Signing into WorkBuddy or installing CodeBuddy Code alone does not grant these permissions.
+- **WorkBuddy** Version 0.12.1 has no direct WorkBuddy account integration. The [official Open API](https://open.workbuddy.cn/en/docs/openapi) requires developer registration, a third-party application, registered callbacks, scopes and user authorization through OAuth 2.1. Signing into WorkBuddy or installing CodeBuddy Code alone does not grant these permissions.
 - **Other model APIs** Start a new task and open **Models → Other model APIs**. Choose a protocol, enter the full endpoint, a model ID with tool support and a key, then click **Use this API**. Supported paths include OpenAI-compatible `/chat/completions`, Anthropic `/v1/messages` and Gemini `/models/MODEL_ID:generateContent`. The Gemini path must match the model ID. Remote endpoints require HTTPS and a key. Only `localhost` and `127.0.0.1` may use HTTP or omit the key.
 - **Stream a preview** Select streaming for OpenAI-compatible or Anthropic endpoints with SSE and separate reasoning and answer channels. For Gemini use `/models/MODEL_ID:streamGenerateContent?alt=sse`. Text appears provisionally. Tool calls are handled only after the full response passes validation. Check the record before resending an interrupted turn.
 - **Local demo** No account is required. Use the top-right demo to try read-ahead on temporary files. Open **Read trail** to inspect prediction hits, direct reads and other cache reuse. The demo waits for prefetch to complete, so its timings cannot establish a speedup for real tasks.
@@ -177,7 +177,20 @@ Scroll up in a long answer and switch tasks. When you return, the app restores t
 
 ## Workspace memory and prefetch
 
-Open **Workspace memory** in the sidebar. Notes and reading statistics work independently.
+Open **Workspace memory** in the sidebar. Notes, file habits and execution strategies work independently.
+
+### Learn execution strategies by model and task
+
+Enable this option and click **Save**. It defaults off. Metrics and grouping identifiers stay in encrypted local preferences. The harness keeps your model, reasoning effort and permissions and never sends an extra request to run a trial. It separates projects, providers, API connections, models, effort, task types and input sizes. If reading habits are also enabled, tool predictions use history from the same model and effort.
+
+- Start an exploration, debug, edit or test task with adaptive prefetch. Multiple reads with no cache hits can prompt a balanced prefetch trial on a fresh session. Fixed prefetch modes, Git hints and existing habit settings take precedence.
+- With predictive context enabled, the harness can omit duplicate metadata on fully included `@` files or try ordinary previews for unpinned long attachments. Explicit line ranges, full coverage requests, images and browser grants are excluded.
+- Rate the latest result in **Usage**. Two approved controls and two approved trials in distinct sessions are needed. Both time and tokens must fall by at least 5%, with pairwise checks and no increase in available credit estimates. Failures or sharp increases trigger fallback.
+- Uncheck and save to pause. Start a new session to restore session-level prefetch. Confirm **Clear performance records for all projects** to remove the metrics without clearing notes or chats.
+
+[Live pilot and limitations](../docs/LEARNING.md) · [0.12.0 baseline](../docs/EXPANDED.md)
+
+### Other memory settings
 
 - **Notes** Enter up to 900 characters each under **Across projects** and **This workspace**. **Save** stores encrypted notes locally. Click **Use once** to include them in your next prompt. Click × to cancel before sending. Switching tasks or folders clears this selection. Keep secrets out of notes. Sent content may appear in plain-text history.
 - **Reading habits** Learning is off by default. Enable it and save to count file-type transitions in completed non-demo tasks among the 40 most recent tasks. The six categories are source, tests, types, entry, UI and data. Each pair counts once per task. For example, source → tests can promote existing test candidates only when observed in at least three tasks and accounting for at least 60% of transitions from source. The predictor receives 36 category counts without file names or contents from other projects.

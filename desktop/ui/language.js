@@ -4,6 +4,7 @@
 // User messages, paths, model replies and file contents never go through it.
 const language = (() => {
   const dictionary = {
+    "本轮反馈已失效。":"This turn is no longer accepting feedback.",
     "Antigravity 连接中断或响应超时。请检查网络后重新检测，任务不会自动重发。":"Antigravity lost the connection or timed out. Check your network, then reconnect. The request will not be resent automatically.",
     "Antigravity 当前模型的额度或速率受限，请稍后重试。":"The model reached an Antigravity usage or rate limit. Try again later.",
     "Antigravity 的账号、模型或地区权限受限，请检查官方客户端。":"Account, model or region access is limited. Check the official Antigravity client.",

@@ -23,6 +23,14 @@ main:has(#welcome:not([hidden])) #stream{display:flex;align-items:flex-end}
 .recall-panel .memory-error{color:var(--amber)}
 .recall-panel label{margin-top:12px;display:flex}
 .recall-switch input{accent-color:var(--blue)}
+.performance{margin-top:12px;padding:12px 14px;background:var(--well);border-radius:12px;font-size:13px}
+.performance .actions{margin-top:8px;gap:8px;flex-wrap:wrap}
+.performance p{margin-bottom:0}
+.performance-comparison{margin-block:8px;font-variant-numeric:tabular-nums}
+.performance-comparison div{display:grid;grid-template-columns:1fr 1fr 1.5fr 1fr;gap:4px;font-size:12px;line-height:1.8}
+.performance-comparison span:not(:first-child){text-align:right}
+.performance-comparison p{color:var(--muted);font-size:12px}
+#clearPerformance{color:var(--muted);font-size:12px}
 .memory-flow{flex-wrap:wrap}
 .memory-flow span{font-size:11px;color:var(--tone);border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--soft)}
 .recall-panel footer{margin-top:14px}

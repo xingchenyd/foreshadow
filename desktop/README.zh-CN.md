@@ -1,4 +1,4 @@
-# Foreshadow Agent 0.12.0
+# Foreshadow Agent 0.12.1
 
 **简体中文** · [English](README.md) · [安装与连接](#安装与连接) · [预测上下文](#预测上下文) · [权限与命令](#权限与命令) · [源码构建](#源码构建) · [独立 MCP](../docs/DIRECT_MCP.md)
 
@@ -17,15 +17,15 @@ Foreshadow 是一个通用桌面 Agent 运行环境。你给出目标和可用�
 
 ## 安装与连接
 
-0.12.0 在桌面图标、侧栏和助手回复中使用统一的蓝色双折线。玻璃风格界面支持深浅主题、中英文和键盘导航。系统要求降低透明度时，工作台改用不透明渐变。左下角可切换语言和主题。
+0.12.1 在桌面图标、侧栏和助手回复中使用统一的蓝色双折线。玻璃风格界面支持深浅主题、中英文和键盘导航。系统要求降低透明度时，工作台改用不透明渐变。左下角可切换语言和主题。
 
 | 平台 | 预览包 | 安装 |
 | --- | --- | --- |
-| Windows x64 | [下载 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-win32-x64.zip) | 未签名。解压到新目录，保留 DLL、`resources` 与 `locales`，启动 `Foreshadow Agent.exe`。 |
-| macOS · Apple 芯片 | [下载 arm64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-darwin-arm64.zip) | 在「关于本机」确认芯片，完整解压后将 `Foreshadow Agent.app` 移到「应用程序」。 |
-| macOS · Intel | [下载 x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-darwin-x64.zip) | 安装步骤相同。选择与 Mac 处理器匹配的版本。 |
+| Windows x64 | [下载 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-win32-x64.zip) | 未签名。解压到新目录，保留 DLL、`resources` 与 `locales`，启动 `Foreshadow Agent.exe`。 |
+| macOS · Apple 芯片 | [下载 arm64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-darwin-arm64.zip) | 在「关于本机」确认芯片，完整解压后将 `Foreshadow Agent.app` 移到「应用程序」。 |
+| macOS · Intel | [下载 x64 ZIP](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-darwin-x64.zip) | 安装步骤相同。选择与 Mac 处理器匹配的版本。 |
 
-在[发布页](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.0)下载对应的 `.zip.sha256`。Windows 在下载目录用 PowerShell 运行 `Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.12.0-win32-x64.zip` 并比对。macOS 在下载目录运行 `shasum -a 256 -c Foreshadow-Agent-0.12.0-darwin-arm64.zip.sha256`，Intel 用户将 `arm64` 换为 `x64`。
+在[发布页](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.1)下载对应的 `.zip.sha256`。Windows 在下载目录用 PowerShell 运行 `Get-FileHash -Algorithm SHA256 -LiteralPath .\Foreshadow-Agent-0.12.1-win32-x64.zip` 并比对。macOS 在下载目录运行 `shasum -a 256 -c Foreshadow-Agent-0.12.1-darwin-arm64.zip.sha256`，Intel 用户将 `arm64` 换为 `x64`。
 
 **Mac 稳定性测试。** 两个 Mac 预览包使用临时签名，没有 Apple Developer ID 签名，也未经 Apple 公证。系统可能阻止启动。请保留系统保护设置，参阅 [macOS 安装、构建与反馈指南](../docs/MACOS.md)。欢迎提交脱敏的复现步骤和修复 PR。
 
@@ -54,7 +54,7 @@ Foreshadow 启动本机官方 [Codex App Server](https://developers.openai.com/c
 ### 其他模型与本地演示
 
 - **Claude API**　可用自己的 [Anthropic Messages API](https://platform.claude.com/docs/en/api/typescript/messages/create) 密钥。在「其他模型 API」选 Anthropic，填写 `https://api.anthropic.com/v1/messages` 和获准使用的模型 ID。此方式使用 Anthropic API 额度，应用不读取 Claude 桌面登录状态。
-- **WorkBuddy**　0.12.0 尚未提供 WorkBuddy 账号直连。[官方 Open API](https://open.workbuddy.cn/docs/openapi) 要求先注册开发者与第三方应用，配置回调和授权范围，再由用户完成 OAuth 2.1 授权。单独登录 WorkBuddy 桌面端或安装 CodeBuddy Code 无法为 Foreshadow 完成此授权。
+- **WorkBuddy**　0.12.1 尚未提供 WorkBuddy 账号直连。[官方 Open API](https://open.workbuddy.cn/docs/openapi) 要求先注册开发者与第三方应用，配置回调和授权范围，再由用户完成 OAuth 2.1 授权。单独登录 WorkBuddy 桌面端或安装 CodeBuddy Code 无法为 Foreshadow 完成此授权。
 - **其他模型 API**　新建任务后进入「模型连接 → 其他模型 API」。选择协议，填写完整请求地址、支持工具调用的模型 ID 和密钥，点「使用此 API」。支持 OpenAI 兼容的 `/chat/completions`、Anthropic `/v1/messages` 和 Gemini `/models/MODEL_ID:generateContent`。Gemini 路径中的 ID 须与模型名一致。远程端点需要 HTTPS 和密钥，只有 `localhost` 和 `127.0.0.1` 可以使用 HTTP 或留空密钥。
 - **流式预览**　OpenAI 兼容与 Anthropic 端点可选「流式预览正文」，要求服务支持 SSE，推理与答复分开。Gemini 用 `/models/MODEL_ID:streamGenerateContent?alt=sse` 打开流式模式。先显示临时正文，收到完整回复并校验后才处理工具调用。中断后请检查记录再决定是否重发。
 - **本地验证**　无需账号。右上角的演示用临时文件验证预读，再打开「读取轨迹」查看预测命中、直接读取与其他复用。演示会主动等待预读完成，无法据此推算整个任务的速度。
@@ -177,7 +177,20 @@ API 只接受单行可见命令，最多 800 个字符。手动「终端」单�
 
 ## 工作记忆与预读
 
-在侧栏打开「工作记忆」。两项功能可分别使用。
+在侧栏打开「工作记忆」。偏好、读取顺序和执行策略可以独立开启。
+
+### 按模型和任务学习执行策略
+
+勾选后点「保存」。默认关闭，沿用当前模型、推理档位和工具权限。工作记忆用设备加密保存分组标识、结果和计数。没有额外模型请求。项目、接口、模型、档位、权限、任务类型和材料规模共同决定分组。与读取顺序同时开启时，工具预测优先限制在同一模型和档位，兼容 API 还区分连接。
+
+- 新建代码探索、调试、编辑或测试任务。使用自适应预读时，若先前至少两次文件读取未命中缓存，可尝试均衡预读。已选的固定策略、Git 线索和已有习惯不会被覆盖。
+- 打开「预测上下文」后，已完整纳入的 `@` 文件可以省略重复索引。未固定的长附件可比较常规预览与预测选段。指定行号、全文要求、图片和浏览器授权不参加这类尝试。
+- 在「用量」中核对结果并点「符合要求」或「未达要求」。需要来自不同会话的两次默认和两次候选反馈。耗时和总 Token 均下降至少 5%，配对没有明显退化且可计价时预估积分不增加，才会试行。异常用量和失败会触发回退。没有验证就不会长期采用。
+- 取消勾选并保存可暂停。新建会话可恢复原有会话级预读配置。点「清空所有项目的性能记录」两次只清除执行策略记录，保留偏好和会话。
+
+[真实小样本与限制](../docs/LEARNING.md) · [0.12.0 预测基线](../docs/EXPANDED.md)
+
+### 其他记忆设置
 
 - **偏好**　「跨项目偏好」和「仅此工作区」各最多 900 字符。「保存」只在本机加密保存。点「本轮带入」才会将偏好加入下一次发送，发送前点 × 可取消。切换任务或目录会清除本次选择。请勿填写密钥，发送的内容可能进入明文历史。
 - **读取顺序统计**　默认关闭。启用并保存后，从最近 40 项任务中筛选已完成的非演示任务，统计实现、测试、类型、入口、界面、数据六类文件的读取顺序。每种关系每项任务最多记一次。例如「实现 → 测试」至少出现在 3 个任务且占以「实现」开头的关系至少 60% 时，才可能提高当前项目已有测试候选文件的排序。预读器只接收 36 项分类计数，不传递其他项目的文件名或正文。
