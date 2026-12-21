@@ -312,6 +312,20 @@ class Workbench {
     });
   }
   listFiles(rel) {return listFiles(this.cwd,rel);}
+  async findTaskText(query) {
+    this.textSearch?.abort();
+    const search=this.textSearch=new AbortController();
+    if(this.closed)return [];
+    try {
+      const tasks=this.active.history.tasks;
+      const rows=await require('./task-list.cjs').findTaskText(tasks,query,search.signal);
+      // A task can be removed or rotated out while scanning another one.
+      const current=new Set(this.active.history.tasks.map(t=>t.id));
+      return search.signal.aborted?[]:rows.filter(r=>current.has(r.id));
+    } finally {
+      if(this.textSearch===search)this.textSearch=null;
+    }
+  }
   async findFiles(input) {
     this.search?.abort();
     const search=this.search=new AbortController();
@@ -374,6 +388,7 @@ class Workbench {
   async close() {
     this.closed=true;
     this.selection=null;
+    this.textSearch?.abort();
     this.search?.abort();
     await Promise.allSettled([this.jobs.close(),this.terminal.stop(), ...this.slots.map(s=>s.close())]);
   }

@@ -69,7 +69,7 @@ function createChatTools({ $, el, icon, prompt, panels, warn, pause }) {
     const pre=hit.startContainer.parentElement.closest('pre');
     if(pre)pre.scrollLeft+=rect.left-pre.getBoundingClientRect().left-pre.clientWidth/2;
   }
-  function search(move=true) {
+  function search(move=true,target) {
     clearTimeout(timer);
     if(hidden())return;
     matches=[];
@@ -91,14 +91,34 @@ function createChatTools({ $, el, icon, prompt, panels, warn, pause }) {
     }
     cursor=move?0:Math.min(cursor,Math.max(0,matches.length-1));
     CSS.highlights.set('fs-results',new Highlight(...matches));
+    if(target){
+      const found=matches.findIndex(range=>target.contains(range.startContainer));
+      if(found>=0)cursor=found;
+      else {
+        // Some Markdown punctuation is not part of the rendered text.
+        // Leave the question or answer in view even in that case.
+        pause();
+        target.scrollIntoView({block:'center'});
+        cursor=-1;
+        display(false);
+        return;
+      }
+    }
     display(move);
+  }
+  function locate(phrase,target) {
+    open();
+    if(hidden())return;
+    input.value=phrase;
+    search(true,target);
+    input.select();
   }
   new MutationObserver(()=>{
     if(!hidden()){clearTimeout(timer);timer=setTimeout(()=>search(false),120);}
   }).observe(messages,{childList:true,subtree:true,characterData:true});
   function step(inc) {
     if(!matches.length)return;
-    cursor=(cursor+matches.length+inc)%matches.length;
+    cursor=cursor===-1?(inc<0?matches.length-1:0):(cursor+matches.length+inc)%matches.length;
     display(true);
   }
   input.oninput=()=>search();
@@ -142,5 +162,5 @@ function createChatTools({ $, el, icon, prompt, panels, warn, pause }) {
     }
     node.append(bar);
   }
-  return {sync,open,close,reuse,decorate};
+  return {sync,open,close,locate,reuse,decorate};
 }

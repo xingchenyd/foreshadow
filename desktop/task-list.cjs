@@ -61,4 +61,37 @@ function organize(lane, data) {
     throw Error('本地任务记录保存失败，请检查磁盘空间和目录权限。');
   }
 }
-module.exports = {addTask, organize, RECENT, MAX_PINS};
+
+// The command palette asks for a literal phrase. Inspect retained chat text
+// only. No provider access, file reads, hidden tool arguments or persistent
+// index. Keep at most one small preview per task, newest reply first.
+async function findTaskText(tasks, query, signal) {
+  if(typeof query!=='string'||!query.trim()||query.length>160||!query.isWellFormed()||
+     /[\x00-\x1f\x7f-\x9f]/.test(query))return [];
+  const pattern=new RegExp(query.trim().replace(/[.*+?^$()|[\]\\]/g,'\\$&'),'iu');
+  const rows=[];
+  let until=performance.now()+5;
+  for(const task of tasks.slice()){
+    if(signal?.aborted)return [];
+    if(task.provider==='local'||!Array.isArray(task.messages))continue;
+    const entries=task.messages;
+    for(let index=entries.length-1;index>=0;index--){
+      if(performance.now()>=until){
+        await new Promise(resolve=>setImmediate(resolve));
+        if(signal?.aborted)return [];
+        until=performance.now()+5;
+      }
+      const m=entries[index];
+      if(!['user','assistant'].includes(m?.role)||m.partial||typeof m.text!=='string')continue;
+      const match=pattern.exec(m.text);
+      if(!match)continue;
+      const from=Math.max(0,match.index-24),to=match.index+match[0].length+56;
+      const snippet=(from?'…':'')+m.text.slice(from,to).toWellFormed()
+        .replace(/[\s\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]+/gu,' ').trim()+(to<m.text.length?'…':'');
+      rows.push({id:task.id,index,role:m.role,snippet});
+      break;
+    }
+  }
+  return rows;
+}
+module.exports = {addTask, organize, findTaskText, RECENT, MAX_PINS};

@@ -484,3 +484,47 @@ test('unsent draft protection only covers known tasks, ends on clear or restart,
   assert.equal(wb.unsent,false);
   assert.equal(wb.drafts.size,0);
 });
+
+test('task search is literal, prefers the latest matching message and never reads other record fields',async()=>{
+  const {findTaskText}=require('../task-list.cjs');
+  const find='(a+)+[x].*?';
+  const tasks=[{id:'1',provider:'api',messages:[
+    {role:'user',text:find+' old'},
+    {role:'assistant',text:'long begin '+'文'.repeat(112)+find+' 中文  \n\u202etest'+' tail'.repeat(60)+' other end',note:'private note'},
+    {role:'assistant',text:find+' Provisional',partial:true},
+    {role:'tool',text:find+' private tool',name:'read_file'},
+    {role:'reference',text:find+' private excerpt'},
+  ]},{id:'2',provider:'codex',messages:[{role:'user',text:'中文'}]},
+  {id:'3',provider:'local',messages:[{role:'assistant',text:find}]},
+  {id:'4',messages:[{role:'user',text:'aaaaxZZZ'}]}];
+  const saved=structuredClone(tasks);
+  const rows=await findTaskText(tasks,find.toUpperCase());
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].index,1);
+  assert.equal(rows[0].role,'assistant');
+  assert.equal(rows[0].id,'1');
+  assert(rows[0].snippet.includes('中文 test'));
+  assert(rows[0].snippet.length<=find.length+82);
+  assert.doesNotMatch(JSON.stringify(rows),/old|begin|other end|Provisional|private|\u202e/);
+  assert.deepEqual((await findTaskText(tasks,' 中文 ')).map(r=>r.id),['1','2']);
+  for(const q of [{},null,'','  ','\t','\u0000','\udc00','文'.repeat(161)]){
+    assert.deepEqual(await findTaskText(tasks,q),[]);
+  }
+  assert.deepEqual(await findTaskText(tasks,find,AbortSignal.abort()),[]);
+  assert.deepEqual(tasks,saved);
+});
+
+test('looking up a task by message does not open a thread, run a model, add a message or leave an index',async t=>{
+  const {wb,historyFile,submitted}=await fixture(t,()=> '已交付 27 本书。');
+  const result=await run(wb,{...ask,text:'清点库存。'});
+  wb.newTask();
+  const before=fs.readFileSync(historyFile);
+  const [hit]=await wb.findTaskText('27 本');
+  assert.equal(hit.id,result.activeId);
+  assert.equal(hit.role,'assistant');
+  assert.equal(wb.getState().activeId,null);
+  assert.deepEqual(before,fs.readFileSync(historyFile));
+  assert.equal(submitted.length,1);
+  wb.deleteTask(result.activeId);
+  assert.deepEqual(await wb.findTaskText('27 本'),[]);
+});

@@ -94,8 +94,8 @@ function createQuickAccess({ $, el, icon, bridge, prompt, panels, examples, choo
       tabs.append(button);
     }
     search.placeholder=({
-      all:tr('搜索操作、任务或最近项目','Search actions, tasks or recent projects'),
-      tasks:tr('搜索任务标题、项目名','Search task titles or projects'),
+      all:tr('搜索操作、任务、对话或最近项目','Search actions, tasks, messages or projects'),
+      tasks:tr('搜索任务标题、项目名或问答原文','Search titles, projects or message text'),
       projects:tr('按项目名或目录查找','Find a project by name or folder'),
       files:tr('输入文件名或路径，例如 cart.ts','File name or path, e.g. cart.ts')
     })[mode];
@@ -115,7 +115,7 @@ function createQuickAccess({ $, el, icon, bridge, prompt, panels, examples, choo
   }
   function taskRows() {
     return state.sessions.map(item=>({
-      title:item.provider==='local'?t(item.title):item.title,
+      taskId:item.id,title:item.provider==='local'?t(item.title):item.title,
       detail:item.cwd?shortPath(item.cwd):tr('本地验证','Local demo'),filter:item.cwd,full:item.cwd,
       icon:item.status==='running'?'bolt':'clock',
       key:item.status==='running'?tr('运行中','Running'):'',
@@ -157,12 +157,14 @@ function createQuickAccess({ $, el, icon, bridge, prompt, panels, examples, choo
       return [{title:tr(zh,en),filter:zh+' '+en,icon:symbol,key,action:()=>target.click()}];
     });
   }
-  function showRows(entries, note, empty) {
+  function showRows(entries, note, empty, keepSelection=false) {
     const inline=!!token;
     const host=inline?inlineList:list;
     const field=inline?prompt:search;
+    const prior=keepSelection&&rows[cursor];
+    const top=host.scrollTop;
     rows=entries;
-    cursor=0;
+    cursor=prior?Math.max(0,entries.indexOf(prior)):0;
     host.replaceChildren();
     field.removeAttribute('aria-activedescendant');
     (inline?inlineNote:foot).textContent=note;
@@ -184,8 +186,8 @@ function createQuickAccess({ $, el, icon, bridge, prompt, panels, examples, choo
       row.onclick=()=>pick(i);
       host.append(row);
     });
-    host.scrollTop=0;
-    if(rows.length)highlight(0);
+    host.scrollTop=keepSelection?top:0;
+    if(rows.length)highlight(cursor,!keepSelection);
   }
   function highlight(index,scroll=true) {
     const host=token?inlineList:list;
@@ -232,7 +234,33 @@ function createQuickAccess({ $, el, icon, bridge, prompt, panels, examples, choo
       const actions=commands(), projects=projectRows(), tasks=taskRows();
       const results=mode==='tasks'?tasks:mode==='projects'?projects:
         query?[...actions,...projects,...tasks]:[...actions.slice(0,3),...projects.slice(0,3),...actions.slice(3)];
-      showRows(results.filter(matches),help);
+      // Keep title and action matches instantaneous. Append only new
+      // conversation matches so an async result cannot move a selection.
+      const direct=results.filter(matches);
+      const phrase=search.value.trim();
+      if(mode==='projects'||!phrase||mode==='all'&&phrase.length<2){
+        return showRows(direct,help);
+      }
+      const pending=tr('正在查找对话…','Searching conversations…');
+      showRows(direct,help,pending);
+      timer=setTimeout(async()=>{
+        try {
+          const hits=await bridge.findTaskText(phrase);
+          if(id!==serial||!dialog.open)return;
+          const byId=new Map(hits.map(h=>[h.id,h]));
+          const extra=[];
+          for(const item of tasks){
+            const hit=byId.get(item.taskId);
+            if(!hit||direct.includes(item))continue;
+            extra.push({...item,detail:hit.snippet,
+              key:hit.role==='user'?tr('提问','You'):tr('回答','Answer'),
+              action:()=>openTask(item.taskId,{...hit,phrase})});
+          }
+          showRows([...direct,...extra],help,undefined,true);
+        } catch(e) {
+          if(id===serial&&dialog.open)showRows(direct,help,t(errorText(e)),true);
+        }
+      },100);
     }
   }
 
@@ -301,7 +329,11 @@ function createQuickAccess({ $, el, icon, bridge, prompt, panels, examples, choo
     const r=dialog.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
   });
-  dialog.onclose=()=>{if(!dialog.open && !token)invalidate();};
+  dialog.onclose=()=>{
+    if(dialog.open||token)return;
+    invalidate();
+    rows=[];list.replaceChildren();search.value='';
+  };
   prompt.addEventListener('input',e=>{if(!e.isComposing)complete();});
   prompt.addEventListener('compositionend',complete);
   prompt.addEventListener('click',complete);

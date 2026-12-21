@@ -95,6 +95,7 @@ function wire() {
     branch: input=>workspace.branch(input),
     resumeTask: input => workspace.resumeTask(input),
     listFiles: rel => workspace.listFiles(rel),
+    findTaskText: query => workspace.findTaskText(query),
     findFiles: options => workspace.findFiles(options),
     previewFile: rel => workspace.previewFile(rel),
     gitInfo: () => workspace.gitInfo(),
@@ -115,7 +116,7 @@ function wire() {
       }
       try {
         const value = await action(arg);
-        if (!['getState','listFiles','findFiles','previewFile','gitInfo','draftStatus','parseMaterial','prepareDraft','inspectExcerpts','showResult','browser','memory'].includes(command) && !event.sender.isDestroyed()) {
+        if (!['getState','listFiles','findFiles','findTaskText','previewFile','gitInfo','draftStatus','parseMaterial','prepareDraft','inspectExcerpts','showResult','browser','memory'].includes(command) && !event.sender.isDestroyed()) {
           event.sender.send('agent:state',workspace.getState());
         }
         return {ok:true,value};

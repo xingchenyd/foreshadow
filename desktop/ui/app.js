@@ -80,7 +80,14 @@
       return tasks.loading() || !!(data.materials.length!==tasks.kept().length || data.format || browserDesk.ticket() || harness.useNotes());
     }});
   const quick = createQuickAccess({ $, el, icon, bridge, prompt, panels, examples, chooseProject,
-    openProject, errorText, openTask: id => navigate(() => bridge.openTask(id)) });
+    openProject, errorText, openTask: (id,hit) => navigate(() => bridge.openTask(id),()=>{
+      if(!hit||id!==state.activeId)return;
+      const target=state.messages[hit.index];
+      // A live conversation can rotate its first few messages during navigation.
+      const at=target?.role===hit.role&&target.text?.toLowerCase().includes(hit.phrase.toLowerCase())
+        ?hit.index:state.messages.findLastIndex(m=>m.role===hit.role&&m.text?.toLowerCase().includes(hit.phrase.toLowerCase()));
+      chat.locate(hit.phrase,messageNodes[at]);
+    }) });
   const trail = createReadTrail({ $, el, icon, openFile: panels.preview, reference: path => quick.reference(path) });
   const chat = createChatTools({ $, el, icon, prompt, panels, warn, pause: () => { following=false; } });
 
