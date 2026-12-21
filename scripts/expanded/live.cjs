@@ -127,7 +127,7 @@ async function collect(provider,specs,study={assigned,turnCount,advance}){
   const ws=new Workspace({historyFile,history:{cwd,tasks:[]},update(){},
     createCodex:emit=>new OpenAI({codexPath:process.env.FORESHADOW_CODEX_PATH||'codex',nodePath:process.execPath,
       cliPath:study.cliPath||path.resolve(__dirname,'../../dist/cli.js'),turnTimeout:420000,emit:observe(emit)}),
-    createAgy:emit=>new Google({emit:observe(emit),turnTimeout:study.tableStudy?900000:420000})});
+    createAgy:emit=>new Google({emit:observe(emit),turnTimeout:900000})});
   async function run(spec){
     const {id,arm,rep,position}=study.assigned(spec);
     activeArm=arm;
