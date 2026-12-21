@@ -26,9 +26,9 @@ Attach the article, pin it and turn on **Predictive context**. Ask why one compa
 
 ### Where prediction helps
 
-- **While you type**, a local worker can index long attachments. At send time the selector considers the question, sources, evidence already shared and recent requests for more text. A late index or a small expected saving leaves the normal send path available.
+- **While you type**, Foreshadow can index long texts in small batches and prepare tables in a local worker. At send time the selector considers the question, sources, evidence already shared and recent requests for more text. A late index or a small expected saving leaves the normal send path available.
 - **During a task**, the harness can read a likely source file ahead of time. Searches and line-range reads can share a validated index. No extra model call is needed to guess the next step.
-- **When you change direction**, branch from an answer to check the same evidence with a different model. Or edit an earlier question and review the excerpt to carry forward. The original chat remains intact. Both use the same workspace files.
+- **When you change direction**, branch from an answer and ask a different model to review it. Reattach any original files it needs. Or edit an earlier question and review the excerpt to carry forward. The original chat remains intact. Both use the same workspace files.
 
 **Should I turn it on?** With task hints and the new reader, the share of speculative reads used in 3,399 replayed views across 335 held-out SWE-bench Verified issues rose from 43/185 (23.2%) to 107/220 (48.6%). With a 5 ms gap the new path was about 1% slower than cache alone. On the MultiHop-RAG sample, Astra at extra high effort got both the answer and sources right on 67/72 questions, up from 65/72, in 35% less total time. The same model took about 4% longer across the mixed benchmark suite. Results depend on the material, model and task.
 
