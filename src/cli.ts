@@ -29,7 +29,7 @@ function printHelp(): void {
 
 Usage:
   foreshadow direct --workspace . [--prefetch balanced|smart|adaptive|off] [--stats]
-                    [--task-type auto|debug|test|explore|edit] [--git-history]
+                    [--task-type auto|debug|test|explore|edit] [--git-history] [--no-search-context]
   foreshadow serve [--port 8787] [--upstream URL] [--workspace .] [--output compact]
   foreshadow proxy [--port 8787] [--upstream https://api.deepseek.com] [--workspace .]
   foreshadow mcp   [--workspace .] [--verify-cmd "npm test"]
@@ -42,6 +42,7 @@ text and requires no proxy, model endpoint or credentials. --stats uses stderr.
   --prefetch adaptive           Gate smart predictions on evidence, cost and recent reuse
   --task-type <type>            Smart/adaptive task (default auto)
   --git-history                 Opt into one local, name-only Git log in smart/adaptive mode
+  --no-search-context           Omit the optional contextLines parameter of grep_search
 serve shares one cache between the SSE proxy and the stdio MCP server.
   --prefetch balanced|off|full   serve defaults to balanced, proxy and mcp to full
   --output compact|full         MCP text only, defaults to full
@@ -74,9 +75,9 @@ async function main(): Promise<void> {
   if (subcommand === 'direct') {
     for (let i = 1; i < args.length; i++) {
       const flag = args[i].split('=', 1)[0];
-      if (args[i] === '--stats' || args[i] === '--git-history') continue;
+      if (['--stats', '--git-history', '--no-search-context'].includes(args[i])) continue;
       if (!['--workspace', '--prefetch', '--output', '--tools', '--task-type'].includes(flag)) {
-        throw new Error('direct accepts only --workspace, --prefetch, --task-type, --git-history, --stats, --tools read-only and --output compact');
+        throw new Error('direct accepts only --workspace, --prefetch, --task-type, --git-history, --no-search-context, --stats, --tools read-only and --output compact');
       }
       if (!args[i].includes('=')) i++;
     }
@@ -95,6 +96,7 @@ async function main(): Promise<void> {
       prefetch,
       taskType,
       gitHistory: args.includes('--git-history'),
+      searchContext: !args.includes('--no-search-context'),
       taskPaths: parseTaskHints(process.env.FORESHADOW_SOURCE_HINTS),
       onStats: args.includes('--stats') ? stats => console.error(JSON.stringify(stats)) : undefined,
     });

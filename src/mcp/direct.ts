@@ -23,7 +23,7 @@ export interface DirectMcpOptions {
   gitHistory?: boolean;
   /** Optional, bounded hints derived from the user's initial request. Adaptive only. */
   taskPaths?: readonly TaskFileHint[];
-  /** Offer explicitly requested neighboring lines in search results. */
+  /** Offer explicitly requested neighboring lines in search results. Default true. Each query still defaults to zero. */
   searchContext?: boolean;
   /** Explicit local observer. Contains relative paths; never sent over MCP. */
   onPrediction?: (candidates: readonly RankedCandidate[]) => void;
@@ -320,7 +320,7 @@ function publicPrediction({ taskType, score, reasons, rank, candidates }: Ranked
 export function createDirectMcp(options: DirectMcpOptions) {
   const runtime = new DirectRuntime(options);
   return {
-    server: new ForeshadowMcpServer(runtime, { tools: 'read-only', output: 'compact', searchContext: options.searchContext }),
+    server: new ForeshadowMcpServer(runtime, { tools: 'read-only', output: 'compact', searchContext: options.searchContext !== false }),
     /** Optional evaluation barrier. Foreground requests never await this. */
     waitForPrefetch: () => runtime.waitForPrefetch(),
     close: () => runtime.close(),
