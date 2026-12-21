@@ -195,6 +195,9 @@ class Planner {
     const eligible=items.length===sources.length&&items.length>=2&&plans.every(p=>
       p.simple&&p.key&&!p.previous?.debt&&p.plan.mode==='ranked'&&p.item.text.length>4500);
     const q=eligible&&collectionQuery(items,userQuery);
+    // In the snapshot client the pooled excerpts reduced prompt characters
+    // but increased reported tokens and time. Keep the original envelope.
+    if(q&&this.snapshots){fallback('adapter');return;}
     if(q){
       const budget=Math.min(5400,Math.floor(plans.reduce((sum,p)=>sum+p.plan.limit,0)*.93));
       if(budget>=items.length*480){
@@ -361,7 +364,7 @@ class Planner {
     // Count an event once and widen the next bundle conservatively.
     const stagedReads=this.task.provider==='agy'?
       this.options.events.filter(e=>e.name==='read_file'&&e.status==='done').length:0;
-    const attributable=this.nextSeen.size===1||t.policy?.reason==='collection'?stagedReads:0;
+    const attributable=this.nextSeen.size===1?stagedReads:0;
     if(this.hasBundle&&this.task.status==='completed')for(const [k,v] of this.nextSeen){
       feedback(v,(this.reads.get(v.id)||0)+attributable);
       this.seen.set(k,v);

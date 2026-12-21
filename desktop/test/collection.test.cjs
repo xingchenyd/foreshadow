@@ -86,14 +86,27 @@ test('index and direct lookup agree on bilingual passages, Unicode offsets, inse
   }
 });
 
-test('a follow-up read widens context and backs out of pooled ranking even without native source ids',async()=>{
-  for(const provider of ['agy','codex']){
-    const {policy,seen}=await plan({provider,observe:true});
-    assert.equal(policy.reason,'collection');
-    assert.equal(policy.additionalReads,1);
-    assert.equal([...seen.values()].filter(s=>s.reread).length,provider==='agy'?3:1);
-    const next=await plan({seen,provider});
-    assert.notEqual(next.policy.reason,'collection');
-    assert(next.policy.items.some(p=>p.reason==='widen'));
+test('a follow-up read widens the requested source and backs out of pooled ranking',async()=>{
+  const {policy,seen}=await plan({observe:true});
+  assert.equal(policy.reason,'collection');
+  assert.equal(policy.additionalReads,1);
+  assert.equal([...seen.values()].filter(s=>s.reread).length,1);
+  const next=await plan({seen});
+  assert.notEqual(next.policy.reason,'collection');
+  assert(next.policy.items.some(p=>p.reason==='widen'));
+});
+
+test('Google uses the original preview for pooled questions and counts its snapshot reads once',async()=>{
+  const seen=new Map();
+  for(const observe of [true,false]){
+    const run=await plan({provider:'agy',observe,seen});
+    assert.equal(run.policy.mode,'standard');
+    assert.equal(run.policy.reason,'adapter');
+    assert.equal(run.prompt,run.original);
+    assert.equal(run.policy.additionalReads,Number(observe));
+    assert.equal(run.seen.size,0);
+    assert.equal(run.excerpts,undefined);
   }
+  assert.notEqual((await plan({provider:'agy',docs:items(1)})).policy.reason,'adapter');
+  assert.equal((await plan({provider:'api'})).policy.reason,'collection');
 });

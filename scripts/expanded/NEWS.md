@@ -40,3 +40,11 @@ On Windows PowerShell 5.1, write the archive using Git's `--output` with an abso
 | Joint selection | 430 / 849 | 796 | 1,551 / 2,133 | 5,167,245 |
 
 联合选段在 849 题中完整覆盖 430 题。相对分别选段，完整覆盖多 176 题，首轮请求文本少 13.2%。仍有 419 题未带齐全部标注事实，后续随时可以补读。
+
+## Live outcome by adapter
+
+[New questions, two orders](PROTOCOL.md#prospective-six-attachment-comparison) · [Paired results](../../docs/EXPANDED.md)
+
+Both clients completed 24 pairs each. On Astra the answer and both sources were right on 65 → 67 of 72 questions, with 35.34% less time and 41.78% fewer tokens. On Neon the same measure rose from 64 to 65, while time increased 30.23% and tokens increased 9.71%. The initial payload shrank by 48.10% in characters on Neon, but the client reported 819,368 thinking tokens versus 623,253 before. Thinking may already be included in the reported total. Do not add it again or infer causality from these aggregates. Keep the original preview when the native snapshot adapter would enter joint selection.
+
+To reproduce the tested version use [c2ef05d](https://github.com/xingchenyd/foreshadow/commit/c2ef05d). The initial 420-second Neon turn limit was raised to 900 seconds after the third question of N7-off-2 timed out. It was raised to 1,800 seconds for all four N12 conversations after a timeout on the first question of N12-on-1. No completed conversation was replaced.
