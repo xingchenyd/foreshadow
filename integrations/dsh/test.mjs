@@ -118,3 +118,26 @@ test('propagates interruption during streaming', async () => {
   await assert.rejects(run([ask('[foreshadow:1] x', [file('material')])], undefined, controller.signal),
     { name: 'AbortError' });
 });
+
+test('a numbered brief can draw exact passages from two distant parts of one approved attachment',async()=>{
+  const items=Array.from({length:55},(_,i)=>'记录 '+i+'。'+'参阅前期资料，会议记录经审核后备查。'.repeat(45));
+  items[8]='沿湖步道的年度检修预算为 86 万元。';
+  items[48]='东站消防设施验收时间为 7 月 18 日。';
+  const original=items.join('\r\n\r\n');
+  const {run,accessed}=fixture();
+  const prompt='[foreshadow:1] 请分别核实\n1. 沿湖步道的年度检修预算\n2. 东站消防设施验收时间';
+  const decision=await run([ask(prompt,[file(original,'minutes.txt'),file('未选择的附件')])]);
+  assert.equal(accessed.length,1);
+  const [data]=rows(decision);
+  assert.equal(data.index,1);
+  const selected=data.spans.map(s=>s.text).join('');
+  assert(selected.includes('86 万元'));
+  assert(selected.includes('7 月 18 日'));
+  assert(selected.length<=6000);
+  for(const s of data.spans)assert.equal(s.text,original.slice(s.offset,s.offset+s.text.length));
+  assert(!decision.messages[1].content[0].text.includes('未选择的附件'));
+  const full=await run([ask(prompt.replace('分别','逐项'),[file(original)])]);
+  const [coverage]=rows(full);
+  assert.equal(coverage.status,'coverage');
+  assert.deepEqual(coverage.spans,[]);
+});
