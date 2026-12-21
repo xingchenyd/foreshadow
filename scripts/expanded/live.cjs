@@ -4,9 +4,6 @@
 const assert=require('node:assert/strict');
 const crypto=require('node:crypto'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {spawnSync}=require('node:child_process');
-const {Workspace}=require('../../desktop/workspace.cjs');
-const {CodexSession}=require('../../desktop/codex.cjs');
-const {AgySession}=require('../../desktop/agy.cjs');
 const {credits}=require('../../desktop/context-policy.cjs');
 const {cases,model:models,repair,seed}=require('./selection.json');
 const hash=x=>crypto.createHash('sha256').update(x).digest('hex');
@@ -83,6 +80,11 @@ function advance(spec,replies,provider,session){
 
 const elapsed=start=>Math.round(performance.now()-start);
 async function collect(provider,specs,study={assigned,turnCount,advance}){
+  // Offline recounts only need the study design. Never load client drivers
+  // or their optional native dependencies until an explicit live run.
+  const {Workspace}=require('../../desktop/workspace.cjs');
+  const {CodexSession}=require('../../desktop/codex.cjs');
+  const {AgySession}=require('../../desktop/agy.cjs');
   const model=models[provider],isCodex=provider==='codex';
   assert(['codex','agy'].includes(provider)&&model&&specs.length);
   assert(!path.resolve(process.cwd()).startsWith(path.resolve(__dirname,'../..')+path.sep));

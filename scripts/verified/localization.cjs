@@ -5,19 +5,19 @@
 const fs=require('node:fs'),path=require('node:path');
 const assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
-const {focusWindow}=require('../../desktop/focus.cjs');
-const {analyze}=require('../../desktop/evidence.cjs');
-const {selectEvidence}=require('../../desktop/context-policy.cjs');
-const {sourceWindows}=require('../../desktop/source-windows.cjs');
 const load=name=>JSON.parse(fs.readFileSync(name,'utf8'));
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const limit=9120;
 const methods=['preview','symbols','topic','anchors'];
 function preview(text,query,budget) {
+  const {focusWindow}=require('../../desktop/focus.cjs');
   const focus=focusWindow(text,query,budget);
   return [{offset:0,text:text.slice(0,budget-(focus?.text.length||0))},...(focus?[focus]:[])];
 }
 function select(name,text,query) {
+  const {analyze}=require('../../desktop/evidence.cjs');
+  const {selectEvidence}=require('../../desktop/context-policy.cjs');
+  const {sourceWindows}=require('../../desktop/source-windows.cjs');
   const params={name,text,query,budget:limit};
   const symbols=analyze(params).excerpts;
   const anchors=sourceWindows(params);

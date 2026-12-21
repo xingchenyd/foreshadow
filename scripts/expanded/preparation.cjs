@@ -6,9 +6,6 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {createHash}=require('node:crypto');
 const assert=require('node:assert/strict');
-const {Preparation}=require('../../desktop/preparation.cjs');
-const {prepareTurn}=require('../../desktop/deliverables.cjs');
-const {Planner}=require('../../desktop/anticipation.cjs');
 const {advance}=require('./live.cjs');
 const {cases}=require('./selection.json');
 const hash=s=>createHash('sha256').update(s).digest('hex');
@@ -18,6 +15,9 @@ const orders=['012','120','201','210','102','021'];
 const ids=cases.S.map(i=>'S'+i);
 
 async function one({materials,text},mode) {
+  const {Preparation}=require('../../desktop/preparation.cjs');
+  const {prepareTurn}=require('../../desktop/deliverables.cjs');
+  const {Planner}=require('../../desktop/anticipation.cjs');
   const before=performance.now();
   const draft=mode==='demand'?null:new Preparation();
   draft?.stage(materials,'');

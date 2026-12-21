@@ -3,7 +3,6 @@ const assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
 const fs=require('node:fs');
 const path=require('node:path');
-const {SessionHistory}=require('../../desktop/context.cjs');
 const {cases}=require('./selection.json');
 const sha=value=>createHash('sha256').update(value).digest('hex');
 const pin='d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442';
@@ -15,7 +14,7 @@ function load(){
 }
 // Build one ordered API conversation. Do not build pairs across a session
 // boundary. Only roles, dates and visible text go into the retrieval index.
-function conversation({haystack_dates,haystack_sessions},History=SessionHistory){
+function conversation({haystack_dates,haystack_sessions},History=require('../../desktop/context.cjs').SessionHistory){
   const session=new History(),positions=[];
   for(const [sid,messages] of haystack_sessions.entries()){
     for(let j=0;j+1<messages.length;j++){

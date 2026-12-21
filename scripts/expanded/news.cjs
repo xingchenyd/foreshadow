@@ -4,8 +4,6 @@ const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
-const {prepareTurn}=require('../../desktop/deliverables.cjs');
-const current=require('../../desktop/anticipation.cjs');
 const baseline='45bb773091caa9ff3f8ee8c7b0d322e13c74cfb3';
 const kinds=['comparison','inference','temporal'];
 const normalize=s=>s.trim().replace(/\s+/gu,' ');
@@ -24,6 +22,7 @@ function verifyPrevious(){
 }
 
 async function preview(items,query,implementation) {
+  const {prepareTurn}=require('../../desktop/deliverables.cjs');
   const data=prepareTurn(items,'','codex',null,query,true);
   const original=query+data.instructions;
   const opening=data.attachments.map((a,i)=>{
@@ -57,6 +56,7 @@ async function preview(items,query,implementation) {
 }
 
 async function replay({cases,docs},previous){
+  const current=require('../../desktop/anticipation.cjs');
   const rows=[];
   for(const {id,q,docs:ids,facts,kind} of cases){
     const items=ids.map((k,i)=>({name:'source-'+(i+1)+'.md',text:docs[k]}));

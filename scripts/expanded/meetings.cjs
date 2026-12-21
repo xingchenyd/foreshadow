@@ -2,8 +2,6 @@
 // Query-based meeting retrieval. The gold spans are used for scoring only.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
-const {buildIndex,selectEvidence}=require('../../desktop/context-policy.cjs');
-const {selectTranscript}=require('../../desktop/transcript.cjs');
 const sum=a=>a.reduce((s,x)=>s+x,0);
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const source={
@@ -43,6 +41,8 @@ function measure(text,limit,spans,labels){
   return [chars,hit,touched.size,spans.length];
 }
 function collect(split){
+  const {buildIndex,selectEvidence}=require('../../desktop/context-policy.cjs');
+  const {selectTranscript}=require('../../desktop/transcript.cjs');
   const bytes=fs.readFileSync(split+'.jsonl');
   assert.equal(sha(bytes),source[split]);
   const meetings=bytes.toString('utf8').trim().split(/\r?\n/).map(s=>JSON.parse(s));

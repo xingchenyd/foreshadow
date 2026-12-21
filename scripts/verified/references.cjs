@@ -5,14 +5,14 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const {createHash}=require('node:crypto');
 const {grade}=require('./localization.cjs');
-const {sourceWindows}=require('../../desktop/source-windows.cjs');
-const {analyze}=require('../../desktop/evidence.cjs');
 const catalog=require('./lite.json');
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const load=p=>JSON.parse(fs.readFileSync(p,'utf8'));
 const budget=2200;
 const names=['outline','anchors','compact'];
 function select(file,text,issue){
+  const {sourceWindows}=require('../../desktop/source-windows.cjs');
+  const {analyze}=require('../../desktop/evidence.cjs');
   const p={name:path.posix.basename(file),text,query:'Diagnose this issue in @'+file+'\n'+issue,budget};
   const baseline=analyze(p);
   const regular=sourceWindows(p)||baseline;
