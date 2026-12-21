@@ -189,7 +189,8 @@ class Planner {
         provider:this.task.provider,kind:repair?'source':simple?'document':'structured'});
       return {item,simple,repair,key,previous,plan};
     });
-    if(plans.some(p=>p.plan.reason==='backoff')){fallback('backoff');return;}
+    const keep=plans.find(p=>p.plan.mode==='standard'||p.plan.reason==='backoff');
+    if(keep){fallback(keep.plan.reason);return;}
     let collection;
     const eligible=items.length===sources.length&&items.length>=2&&plans.every(p=>
       p.simple&&p.key&&!p.previous?.debt&&p.plan.mode==='ranked'&&p.item.text.length>4500);
@@ -314,9 +315,7 @@ class Planner {
       (policy.mode==='incremental'?' These are newly shared sections of one pinned file. Combine with earlier sections by offset.'+
          (this.snapshots?' Use read_file on the supplied snapshot if needed.':' Use read_material(id,offset,length) if needed.'):
         policy.items.some(s=>s.reason==='anchors'||s.partial)?
-        this.task.provider==='agy'
-          ?' Source line numbers start at 1. For missing code use read_file on the supplied local snapshot.'
-          :' Source line numbers start at 1. For missing code use read_material with id and find for an exact literal, or offset and length for a specific range.':
+        ' Source line numbers start at 1. For missing code use read_material with id and find for an exact literal, or offset and length for a specific range.':
         policy.items.some(s=>s.reason==='reference')?' Source lines start at 1. Use read_file if you need more code.':
         needsRead?(this.snapshots?' Use read_file on the supplied snapshot for more attachment text.':
           ' Use read_material(id,offset,length) for more attachment text.'):'')+'\n'+rows.filter(Boolean).join('\n')+'\n'+right;

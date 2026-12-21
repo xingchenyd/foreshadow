@@ -15,6 +15,11 @@ function planSource({item,query,budget,previewBudget,ratio,previous,provider,kin
   p.reason='local';
   if (!item.id) { p.reason='explicit'; return p; }
   if (kind!=='document'&&kind!=='source')return p;
+  // The native snapshot reader needed more time and tokens with repair
+  // excerpts in the paired source study. Keep its original preview.
+  if(kind==='source'&&provider==='agy'){
+    p.mode='standard';p.reason='adapter';return p;
+  }
   if (previous?.full && ['codex','agy'].includes(provider) && text.length>600 && previous.age<3 &&
       !item.truncated && !previous.reread) {
     p.mode='reuse';p.reason='identical';return p;
@@ -24,7 +29,7 @@ function planSource({item,query,budget,previewBudget,ratio,previous,provider,kin
     p.mode='full';p.limit=text.length;p.reason='fits';return p;
   }
   if(kind==='source'){
-    if((provider==='codex'||provider==='agy')&&!item.truncated){
+    if(provider==='codex'&&!item.truncated){
       // A short handoff may refer to an earlier diagnosis. Never present
       // partial context as a complete source, and always keep the tool live.
       const continuation=query.length<600&&

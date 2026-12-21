@@ -346,6 +346,7 @@ function createAnticipation({ $, el, icon, bridge, warn, getFiles }) {
         continue:tr('沿用上轮已分享的部分源码，模型仍可按需补读。','Reusing the previous source excerpts. Additional lines remain available.'),
         contiguous:tr('修复需要连贯源码，已带入这份附件的全文。初始输入可能增加，可减少分段补读。','The full attached source is included for this repair. More initial input may reduce follow-up reads.'),
         symbols:tr('优先定位相关符号与附近的源码，保留补读途径。','Prioritized relevant symbols and their surrounding source. Additional ranges remain available.'),
+        adapter:tr('这类任务在当前客户端使用常规预览更合适。','Keeping the standard preview for this task on the selected client.'),
         backoff:tr('上次选段后仍需多次补读，本轮恢复常规预览。','Earlier excerpts required additional reads. Using the original preview now.'),
         margin:tr('计入标签、位置和工具说明后，缩短输入的收益太小，保留原始预览。','The excerpts would save too little after metadata. Using the original preview.'),
         fits:tr('原始预览足够容纳全文。','The complete text fits in the regular preview.'),
