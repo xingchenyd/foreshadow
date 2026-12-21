@@ -6,11 +6,26 @@
 
 Foreshadow is a general-purpose desktop agent harness. Choose a workspace and a model, then describe the outcome and how to check it. The model plans the work. Foreshadow manages tool permissions, queued tasks and workspace memory, records what happened, and prepares relevant passages, table statistics and likely next files on your machine.
 
-**[Download Agent 0.12.0 for Windows x64](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-win32-x64.zip.sha256) · [Release notes](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.0) · [Watch the demo](https://xingchenyd.github.io/foreshadow/#demo) · [Recording (MP4)](site/demos/agent-0.12.0.mp4) · [Live trials](https://xingchenyd.github.io/foreshadow/?lang=en#trials)
+**[Download Agent 0.12.1 for Windows x64](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-win32-x64.zip.sha256) · [Release notes](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.1) · [Watch the demo](https://xingchenyd.github.io/foreshadow/#demo) · [Recording (MP4)](site/demos/agent-0.12.0.mp4) · [Live trials](https://xingchenyd.github.io/foreshadow/?lang=en#trials)
 
-[macOS · Apple Silicon](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-darwin-arm64.zip) · [macOS · Intel](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-darwin-x64.zip) · [Mac installation](docs/MACOS.md) · [Stability tests and PRs welcome](https://github.com/xingchenyd/foreshadow/issues/1)
+[macOS · Apple Silicon](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-darwin-arm64.zip) · [macOS · Intel](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-darwin-x64.zip) · [Mac installation](docs/MACOS.md) · [Stability tests and PRs welcome](https://github.com/xingchenyd/foreshadow/issues/1)
 
 The Windows preview is unsigned. Mac builds use ad hoc signing without Apple notarization. [Native packaging and smoke tests](https://github.com/xingchenyd/foreshadow/actions/workflows/macos.yml) · Use ⌘ for the Mac shortcuts.
+
+### Two releases and their evidence
+
+**[0.12.0 baseline and downloads](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.0)** preserves the original prediction policy and studies from its development. These four follow-ups used Astra at xhigh. Each percentage is a reduction in the total relative to its own control.
+
+| Astra follow-up | Passed, control → candidate | Fewer tokens | Less time | Lower estimated Standard credits |
+| --- | ---: | ---: | ---: | ---: |
+| SWE-bench, known source | 16 → 16 / 16 | **56.69%** | 14.24% | 38.64% |
+| DataBench, new questions | 60 → 60 / 60 | **51.53%** | 17.21% | 53.27% |
+| QuALITY, pinned text | 113 → 117 / 120 | **40.55%** | 17.51% | 57.42% |
+| MultiHop-RAG, answer and sources | 65 → 67 / 72 | **41.78%** | 35.34% | 47.18% |
+
+The repair sample used eight issues twice. Its time interval crosses zero. Across five primary workloads, Astra stayed at 162/174 with 16.99% fewer tokens and 3.86% more time. The ungraded Neon DataBench group stopped at 11/12 pairs and is excluded. [All results, revisions and intervals](docs/EXPANDED.md)
+
+**[0.12.1 strategy and pilot](docs/LEARNING.md)** adds optional learning by model and task in Workspace memory. Both models passed both new repair cases with default and compact context. Astra used 0.65% less time and 0.60% fewer tokens. Neon used 9.23% less time and 1.11% fewer tokens. Neither cleared the 5% threshold on both measures, so each used defaults on the next case. Sustained savings remain unproven. Different workloads preclude ranking the releases by these percentages.
 
 [![Foreshadow Agent workspace, model selection and task composer](site/screenshots/workspace-en-012.png)](site/screenshots/workspace-en-012.png)
 
@@ -60,7 +75,7 @@ Click **Predictive context** below the composer and review what may be shared be
 | Google Antigravity | Choose an available Gemini or Claude model via the official `agy` CLI for chats, jobs or two-agent runs. | Read-only text in a temporary directory. Commands, project writes, MCP and URL tools are disabled. |
 | Official Codex | Use the signed-in local client through App Server for streaming conversations, project tools, writes and review. | The installed Codex sandbox and permissions govern execution. Live requests use your account allowance. |
 | Your model API | Connect an OpenAI-compatible, Anthropic or Gemini endpoint with optional streaming. Enable writing to create and edit text files. | Requires a model with tool support. Command requests require opt-in and individual approval. Decide separately whether to return the output. |
-| Existing agent + [standalone MCP v1.6.0](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.0) | Expose three read-only tools over stdio. | Your host keeps its own model, commands and file operations. Read-ahead covers calls routed through Foreshadow. |
+| Existing agent + [standalone MCP v1.6.0](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/foreshadow-1.6.0.tgz) | Expose three read-only tools over stdio. | Your host keeps its own model, commands and file operations. Read-ahead covers calls routed through Foreshadow. |
 | Local demo | Observe a prediction hit on two temporary files. | No account or model call. The demo deliberately waits for prefetch, so its timing cannot measure task speed. |
 
 Grant browser access for one turn at a time. The model may read visible text, find phrases and list same-origin links. Following a link requires separate confirmation. Manual terminal commands, approved API commands and development servers run with your local permissions. Only run trusted scripts. Your provider can receive the prompt, selected material, retained context and approved tool results. [Settings and data handling](desktop/README.md)
@@ -72,11 +87,11 @@ Foreshadow communicates with the official Codex App Server or Antigravity CLI ov
 The preview is unsigned. Download the ZIP and matching checksum to the same folder. Open PowerShell there to check SHA-256 before extracting into a new folder.
 
 ```powershell
-$zip = '.\Foreshadow-Agent-0.12.0-win32-x64.zip'
+$zip = '.\Foreshadow-Agent-0.12.1-win32-x64.zip'
 $expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw).Trim() -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash -ne $expected) { throw 'SHA-256 mismatch' }
-Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.12.0
-& ".\Foreshadow-0.12.0\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
+Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.12.1
+& ".\Foreshadow-0.12.1\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
 ```
 
 ## Install the standalone MCP server
@@ -84,7 +99,7 @@ Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.12.0
 Use Git and Node.js 22 or newer. Build from the tagged source.
 
 ```sh
-git clone --branch agent-v0.12.0 https://github.com/xingchenyd/foreshadow.git
+git clone --branch agent-v0.12.1 https://github.com/xingchenyd/foreshadow.git
 cd foreshadow
 npm ci
 npm run build

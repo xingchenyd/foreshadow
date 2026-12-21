@@ -6,16 +6,17 @@
 <title>Foreshadow · 预测式上下文与本地 Agent 底座</title>
 <meta name="description" content="Foreshadow 是一款通用 Agent 应用。根据任务在本地提前准备文件、选取证据并复用已有材料。支持 Codex、Antigravity 和兼容 API，提供 Windows、macOS 与独立 MCP。">
 <link rel="icon" href="./mark.svg">
-<link rel="preload" href="./fonts/foreshadow-sc.woff2?v=12.0" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./styles.css?v=12.0">
-<link rel="stylesheet" href="./optics.css?v=12.0">
-<link rel="stylesheet" href="./trials.css?v=12.0">
-<link rel="stylesheet" href="./context-preview.css?v=12.0">
-<script src="./context-preview.js?v=12.0" defer></script>
-<script src="./trials-data.js?v=12.0" defer></script>
-<script src="./trials.js?v=12.0" defer></script>
-<script src="./app.js?v=12.0" defer></script>
-<script src="./motion.js?v=12.0" defer></script>
+<link rel="preload" href="./fonts/foreshadow-sc.woff2?v=12.1" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./styles.css?v=12.1">
+<link rel="stylesheet" href="./optics.css?v=12.1">
+<link rel="stylesheet" href="./trials.css?v=12.1">
+<link rel="stylesheet" href="./context-preview.css?v=12.1">
+<script src="./context-preview.js?v=12.1" defer></script>
+<script src="./trials-data.js?v=12.1" defer></script>
+<script src="./learning-data.js?v=12.1" defer></script>
+<script src="./trials.js?v=12.1" defer></script>
+<script src="./app.js?v=12.1" defer></script>
+<script src="./motion.js?v=12.1" defer></script>
 <meta property="og:title" content="Foreshadow · An agent harness that reads ahead">
 <meta property="og:image" content="https://xingchenyd.github.io/foreshadow/screenshots/workspace-012.png">
 </head>
@@ -51,9 +52,9 @@
   <div class="pitch">
     <p class="eyebrow"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="zh">预测式 Agent 底座</span><span class="en">Predictive agent harness</span></p>
     <h1 id="title"><span class="zh">你的 Agent，<br><em>提前读一步。</em></span><span class="en">An agent that<br><em>reads ahead.</em></span></h1>
-    <p class="intro"><span class="zh">说出目标，接入你选择的模型。Foreshadow 在本地预读可能用到的文件，从材料里找出相关段落，追问时沿用已经读过的内容。</span><span class="en">Bring your model and describe your goal. Foreshadow reads likely files ahead, finds relevant passages and reuses context as you follow up.</span></p>
-    <div class="actions"><a class="cta" href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-win32-x64.zip"><svg class="ico" aria-hidden="true"><use href="#down"/></svg><span class="zh">下载 Windows 版</span><span class="en">Download for Windows</span></a><a class="alt" href="#demo"><svg class="ico" aria-hidden="true"><path d="M7 4l13 8-13 8Z" fill="currentColor"/></svg><span class="zh">看实机演示</span><span class="en">Watch demo</span><svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a></div>
-    <p class="meta"><span class="status-led"></span>Windows <i></i> <a href="#mac-downloads" class="mac-jump">macOS ↘</a> <i></i> v0.12.0 <span class="zh">预览版</span><span class="en">preview</span> <i></i> <span class="zh">开源 · MIT</span><span class="en">Open source · MIT</span> <a href="#trials" class="ctx-jump"><span class="zh">查看实测 ↓</span><span class="en">View results ↓</span></a></p>
+    <p class="intro"><span class="zh">接入你选择的模型，安排代码修复、文件处理和多步任务。Foreshadow 在本地预读文件，还可根据耗时、用量和你的反馈调整执行策略。</span><span class="en">Bring your model for code fixes, file work and multi-step tasks. Foreshadow reads ahead locally and can adapt using time, token use and your feedback.</span></p>
+    <div class="actions"><a class="cta" href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-win32-x64.zip"><svg class="ico" aria-hidden="true"><use href="#down"/></svg><span class="zh">下载 Windows 版</span><span class="en">Download for Windows</span></a><a class="alt" href="#demo"><svg class="ico" aria-hidden="true"><path d="M7 4l13 8-13 8Z" fill="currentColor"/></svg><span class="zh">看实机演示</span><span class="en">Watch demo</span><svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a></div>
+    <p class="meta"><span class="status-led"></span>Windows <i></i> <a href="#mac-downloads" class="mac-jump">macOS ↘</a> <i></i> v0.12.1 <span class="zh">预览版</span><span class="en">preview</span> <i></i> <span class="zh">开源 · MIT</span><span class="en">Open source · MIT</span> <a href="#trials" class="ctx-jump"><span class="zh">查看实测 ↓</span><span class="en">View results ↓</span></a></p>
   </div>
   <div class="visual" data-phase="0">
    <div class="optic" aria-hidden="true">
@@ -245,7 +246,20 @@
   <div class="kicker">A / B <b></b> <span class="zh">公开基准抽样 · 0.12.0</span><span class="en">Public benchmark samples · 0.12.0</span></div>
   <h2><span class="zh">哪些任务能省时间和用量？</span><span class="en">Where does it save time and tokens?</span></h2>
   <p class="trial-copy"><span class="zh">初测覆盖五类任务、30 个样本。每个模型各做 60 对对照，两轮交换顺序。随后调整过的功能单独复测，初测结果保持原样。可按模型和任务查看耗时、用量与答题表现。</span><span class="en">The initial study covered 30 cases across five workloads, with two passes in reversed order for 60 pairs per model. Later changes were tested separately. Choose a model and task to inspect time, usage and quality.</span></p>
-  <div class="trial-switch">
+  <div class="version-evidence">
+    <div class="evidence-title"><strong>Astra · XHigh</strong><a class="text-link" href="https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.0"><span class="zh">保留版本 0.12.0 ↗</span><span class="en">Get the 0.12.0 baseline ↗</span></a></div>
+    <div id="highlights"></div>
+    <p class="evidence-limit"><span class="zh">以上为已知源码修复、表格新题、保留长文和多来源问答的分项复测。五类主实验合计，Astra 少用 16.99% Token，耗时增加 3.86%，检查结果保持 162/174。源码修复的时间区间跨零。点选分项查看对照和区间。</span><span class="en">The follow-ups cover known-source repairs, new table questions, pinned articles and multi-source answers. In the five-workload study, Astra used 16.99% fewer tokens and took 3.86% longer at 162/174 checks on both sides. The repair time interval crosses zero. Select a result for its comparison.</span></p>
+    <div class="new-trial" id="learning">
+      <div class="evidence-title"><strong><span class="zh">0.12.1 · 按模型学习执行策略</span><span class="en">0.12.1 · Learning by model</span></strong><a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/LEARNING.md"><span class="zh">新基线与逐轮数据 ↗</span><span class="en">Pilot and turn data ↗</span></a></div>
+      <p><span class="zh">在「工作记忆」中开启学习，正常完成任务后在「用量」评价结果。学习过程不追加模型请求，默认关闭。</span><span class="en">Opt in under Workspace memory and rate results in Usage. The harness learns from ordinary work with no additional requests.</span></p>
+      <p><span class="zh">两道边界修复题，每个模型用默认和精简策略各做一次，顺序对调。每次修复都通过本地测试。下表是两题合计。</span><span class="en">Two boundary fixes per model, each tried with default and compact file context in reversed order. All fixes passed local tests. Totals cover both cases.</span></p>
+      <div id="learningRows"></div>
+      <p><span class="zh">两项消耗都需降低至少 5% 才考虑试行。两款模型的 Token 降幅都没达到门槛，下一题均恢复默认。另一次库存调度只有默认组，Astra 通过，Neon 未通过。新旧任务不同，不能直接比较版本快慢。</span><span class="en">Adoption requires at least 5% lower time and token use. Neither model cleared the token threshold, so the next case used defaults. In a separate baseline-only dispatch case, Astra passed and Neon failed. The two releases used different workloads.</span></p>
+    </div>
+  </div>
+  <div class="evidence-title"><strong><span class="zh">0.12.0 · 按模型和任务查看完整对照</span><span class="en">0.12.0 · Explore the comparisons</span></strong></div>
+  <div class="trial-switch" id="comparison">
     <div id="trialModels" role="group" aria-label="模型 / Model"></div>
     <select aria-label="任务 / Task" id="trialTask"></select>
   </div>
@@ -319,10 +333,10 @@
    <div class="kicker">03 <b></b> <span class="zh">开始使用</span><span class="en">Get started</span></div>
    <h2><span class="zh">选择你的工作方式。</span><span class="en">Choose your setup.</span></h2>
    <p><span class="zh">桌面版支持 Codex、Antigravity 和兼容 API。模型决定推理与工具调用能力。已有 Agent 也能单独接入预读 MCP，只有经它读取的文件才使用这份缓存。</span><span class="en">Choose Codex, Antigravity or a compatible API. Reasoning and tool use depend on your model. You can also connect just the MCP server to another agent. Only reads through it use its cache.</span></p>
-   <div class="actions"><a class="cta" href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-win32-x64.zip"><svg class="ico" aria-hidden="true"><use href="#down"/></svg><span class="zh">下载 Windows 版</span><span class="en">Download for Windows</span></a><a class="text-link" href="https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.0">SHA-256 <svg class="ico" aria-hidden="true"><use href="#out"/></svg></a></div>
+   <div class="actions"><a class="cta" href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-win32-x64.zip"><svg class="ico" aria-hidden="true"><use href="#down"/></svg><span class="zh">下载 Windows 版</span><span class="en">Download for Windows</span></a><a class="text-link" href="https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.1">SHA-256 <svg class="ico" aria-hidden="true"><use href="#out"/></svg></a></div>
     <div class="mac-block" id="mac-downloads">
       <strong>macOS <span class="zh">预览版</span><span class="en">preview</span></strong>
-      <div class="mac-links"><a href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-darwin-arm64.zip">Apple Silicon ↘</a><a href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-darwin-x64.zip">Intel Mac ↘</a></div>
+      <div class="mac-links"><a href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-darwin-arm64.zip">Apple Silicon ↘</a><a href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-darwin-x64.zip">Intel Mac ↘</a></div>
       <p><span class="zh">两种架构均通过原生自动化测试。临时签名，未经 Apple 公证。</span><span class="en">Tested on both architectures in native CI. Ad hoc signed, without Apple notarization.</span></p>
       <div class="trial-links"><a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/MACOS.md"><span class="zh">安装说明 ↗</span><span class="en">Install guide ↗</span></a><a class="text-link" href="https://github.com/xingchenyd/foreshadow/issues/1"><span class="zh">参与稳定性测试与 PR ↗</span><span class="en">Report issues and contribute ↗</span></a></div>
     </div>

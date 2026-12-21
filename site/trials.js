@@ -117,7 +117,45 @@
     note.append(outcome);
     lines.append(note);
   }
+  function evidence(){
+    const h=$('highlights'),rows=$('learningRows');
+    const lang=document.documentElement.lang;
+    if(h.dataset.lang===lang)return;
+    h.dataset.lang=lang;
+    h.replaceChildren();rows.replaceChildren();
+    for(const [id,name] of [['repair','SWE-bench'],['tableCheck','DataBench'],['pin','QuALITY'],['articles','MultiHop-RAG']]){
+      const {left,right}=studies[id].codex;
+      const button=node('button');
+      button.type='button';button.dataset.study=id;
+      const title=node('span',name+' ↘');
+      const detail=node('small',number(left.correct)+' → '+number(right.correct)+' / '+number(left.checks));
+      const savings=node('strong',percent(100*(right.tokens/left.tokens-1)));
+      const unit=node('span','Tokens');
+      const time=node('span',t('耗时 ','Time ')+percent(100*(right.ms/left.ms-1)));
+      button.append(title,detail,savings,unit,time);
+      button.onclick=()=>{
+        key=id;provider='codex';metric='tokens';render();
+        $('comparison').scrollIntoView({block:'start'});
+        picker.focus({preventScroll:true});
+      };
+      h.append(button);
+    }
+    for(const p of ['codex','agy']){
+      if(!window.learningData?.[p])continue;
+      const item=window.learningData[p],line=node('div');
+      line.append(node('b',p==='codex'?'Astra':'Neon'));
+      for(const k of ['ms','tokens']){
+        const a=item.default[k],b=item.compact[k],field=node('span');
+        const format=v=>k==='ms'?number(v/1000,3)+' s':number(v);
+        field.append(node('small',k==='ms'?t('默认 → 精简 · 耗时','Default → compact · time'):'Tokens'),
+          node('strong',format(a)+' → '+format(b)),node('em',percent(100*(b/a-1))));
+        line.append(field);
+      }
+      rows.append(line);
+    }
+  }
   function render(){
+    evidence();
     const text=descriptions();
     const [title,left,right,description]=text[key];
     for(const b of tabs.children){

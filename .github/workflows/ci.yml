@@ -46,6 +46,7 @@ jobs:
         run: |
           npm --prefix desktop ci --ignore-scripts
           node --test "desktop/test/*.test.cjs"
+          node scripts/learning/report.cjs --check
 
       - name: Check both site languages and compare all published trials in Chrome
         if: runner.os == 'Linux'

@@ -6,11 +6,26 @@
 
 Foreshadow 是一款通用桌面 Agent 运行环境（Agent Harness）。你选择工作区和模型，说明目标及验收条件。模型决定如何拆解任务，Foreshadow 管理工具权限、任务队列和工作记忆，记录执行过程，并在本机提前准备相关段落、表格统计和可能用到的文件。
 
-**[下载 Windows x64 版 0.12.0](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-win32-x64.zip)** · [校验文件](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-win32-x64.zip.sha256) · [发布说明](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.0) · [实机演示](https://xingchenyd.github.io/foreshadow/#demo) · [录屏 MP4](site/demos/agent-0.12.0.mp4) · [实测对照](https://xingchenyd.github.io/foreshadow/#trials)
+**[下载 Windows x64 版 0.12.1](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-win32-x64.zip)** · [校验文件](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-win32-x64.zip.sha256) · [发布说明](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.1) · [实机演示](https://xingchenyd.github.io/foreshadow/#demo) · [录屏 MP4](site/demos/agent-0.12.0.mp4) · [实测对照](https://xingchenyd.github.io/foreshadow/#trials)
 
-[macOS · Apple Silicon](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-darwin-arm64.zip) · [macOS · Intel](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-darwin-x64.zip) · [安装与验证](docs/MACOS.md) · [欢迎稳定性测试与 PR](https://github.com/xingchenyd/foreshadow/issues/1)
+[macOS · Apple Silicon](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-darwin-arm64.zip) · [macOS · Intel](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-darwin-x64.zip) · [安装与验证](docs/MACOS.md) · [欢迎稳定性测试与 PR](https://github.com/xingchenyd/foreshadow/issues/1)
 
 Windows 预览版未签名。两个 Mac 包使用临时签名，未经 Apple 公证。[原生打包与自动化测试](https://github.com/xingchenyd/foreshadow/actions/workflows/macos.yml) · Mac 快捷键用 ⌘ 代替 Ctrl。
+
+### 两个版本，分别看什么
+
+**[0.12.0 实测基线与下载](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.0)** 保留了原有预测策略和开发阶段的分项对照。以下是 Astra 极高在四组复测里的表现。百分比表示相对同组对照的总量降幅。
+
+| Astra 分项复测 | 通过数，常规 → 候选 | 少用 Token | 少用时间 | 预估少用 Standard 积分 |
+| --- | ---: | ---: | ---: | ---: |
+| SWE-bench 已知源码修复 | 16 → 16 / 16 | **56.69%** | 14.24% | 38.64% |
+| DataBench 新题 | 60 → 60 / 60 | **51.53%** | 17.21% | 53.27% |
+| QuALITY 保留长文 | 113 → 117 / 120 | **40.55%** | 17.51% | 57.42% |
+| MultiHop-RAG 答案与出处 | 65 → 67 / 72 | **41.78%** | 35.34% | 47.18% |
+
+源码修复只有 8 个问题，每题重复两次，耗时降幅的区间跨零。五类主实验合计，Astra 检查结果保持 162/174，Token 减少 16.99%，耗时增加 3.86%。Neon 的 DataBench 只采集到 11/12 对，未评分，整组排除。[完整结果、版本与区间](docs/EXPANDED.md)
+
+**[0.12.1 执行策略与实测](docs/LEARNING.md)** 在工作记忆中可选开启按模型和任务学习。默认策略仍可用。两道新修复题分别用默认与精简上下文完成，两款模型两组均通过 2/2。Astra 耗时减少 0.65%，Token 减少 0.60%。Neon 耗时减少 9.23%，Token 减少 1.11%。两者均未达到双项 5% 的试用条件，下一题都回到默认。尚无证据表明持续使用会稳定提速和节省用量。新旧实验任务不同，不能按百分比给版本排名。
 
 [![Foreshadow Agent 的工作区、模型选择和任务输入区](site/screenshots/workspace-012.png)](site/screenshots/workspace-012.png)
 
@@ -60,7 +75,7 @@ Windows 预览版未签名。两个 Mac 包使用临时签名，未经 Apple 公
 | Google Antigravity | 用官方 `agy` 选择可用的 Gemini 或 Claude，支持前台任务、排队和双 Agent。 | 临时目录内只读文字任务。命令、项目写入、MCP 和 URL 工具停用。 |
 | 本机官方 Codex | 通过 App Server 使用已登录的官方客户端，支持流式对话、项目工具、写入与检查点 | 由本机 Codex 的沙箱和权限约束执行。真实请求使用账号额度。 |
 | 自配模型 API | 支持 OpenAI 兼容、Anthropic、Gemini 三种协议，可选流式预览。启用写入后可新建和精确修改文本文件 | 需要模型支持工具调用。命令执行须另外启用并逐次批准，输出可单独决定是否回传。 |
-| 已有 Agent + [独立 MCP v1.6.0](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.0) | 通过 stdio 提供三个只读工具 | 宿主继续管理自己的模型、命令与文件操作。仅经过 Foreshadow 的请求可复用预读。 |
+| 已有 Agent + [独立 MCP v1.6.0](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/foreshadow-1.6.0.tgz) | 通过 stdio 提供三个只读工具 | 宿主继续管理自己的模型、命令与文件操作。仅经过 Foreshadow 的请求可复用预读。 |
 | 本地验证 | 用两个临时文件观察一次预测命中 | 无需登录或调用模型。演示会等待预读结束，耗时不代表真实任务速度。 |
 
 网页工具需为当前轮显式授权。模型可以读取可见文字、查找内容和列出同源链接，每次跟随链接都需确认。手动终端、自配 API 获批命令和本地服务使用系统用户权限。只运行你信任的脚本。发送任务后，所选模型服务可收到问题、选中的材料、上下文和获准的工具结果。[详细设置和数据范围](desktop/README.zh-CN.md)
@@ -72,11 +87,11 @@ Foreshadow 通过标准输入输出与本机官方 Codex App Server 或 Antigrav
 预览包尚未签名。将 ZIP 和同名校验文件放在一起，在该目录打开 PowerShell。以下命令核对 SHA-256 后再解压到新目录。
 
 ```powershell
-$zip = '.\Foreshadow-Agent-0.12.0-win32-x64.zip'
+$zip = '.\Foreshadow-Agent-0.12.1-win32-x64.zip'
 $expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw).Trim() -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash -ne $expected) { throw 'SHA-256 mismatch' }
-Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.12.0
-& ".\Foreshadow-0.12.0\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
+Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.12.1
+& ".\Foreshadow-0.12.1\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
 ```
 
 ## 把独立 MCP 接入已有编程助手
@@ -84,7 +99,7 @@ Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.12.0
 准备 Git 和 Node.js 22 或更新版本。从固定版本构建服务，项目根目录执行下列命令。
 
 ```sh
-git clone --branch agent-v0.12.0 https://github.com/xingchenyd/foreshadow.git
+git clone --branch agent-v0.12.1 https://github.com/xingchenyd/foreshadow.git
 cd foreshadow
 npm ci
 npm run build

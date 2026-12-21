@@ -48,6 +48,16 @@ async function inspect(page){
       await item.click();
       await page.waitForFunction(()=>document.querySelector('#preview img').naturalWidth>0);
     }
+    assert.equal(await $('#highlights button').count(),4);
+    assert.equal(await $('#learningRows > div').count(),2);
+    assert.match(await $('#learningRows').innerText(),/31,900 → 31,709/);
+    assert.match(await $('#learningRows').innerText(),/26\.547 s → 24\.096 s/);
+    for(const key of ['repair','tableCheck','pin','articles']){
+      await $('#highlights [data-study="'+key+'"]').click();
+      assert.equal(await $('#trialTask').inputValue(),key);
+      assert.equal(await $('[data-run=codex]').getAttribute('aria-pressed'),'true');
+      assert.equal(await $('button[data-metric=tokens]').getAttribute('aria-pressed'),'true');
+    }
     for(const provider of ['codex','agy']){
       await $('[data-run="'+provider+'"]').click();
       const result=await page.evaluate(provider=>{
@@ -77,7 +87,7 @@ async function inspect(page){
             if(axis!=='ms'&&out.positiveBase&&!detail.includes(out.atLeast150+'/'+out.positiveBase))issues.push(key+' threshold');
             if(/undefined|NaN|Infinity/.test(section.innerText))issues.push(key+' missing number');
           }
-          const nodes=[document.documentElement,...section.querySelectorAll('.trial-body,#trialMeasure,#trialBars,table')];
+          const nodes=[document.documentElement,...section.querySelectorAll('.version-evidence,#highlights,#learningRows,.trial-body,#trialMeasure,#trialBars,table')];
           if(nodes.some(e=>e.scrollWidth>e.clientWidth+2))issues.push(key+' horizontal overflow');
         }
         return {issues,comparisons:keys.length};
