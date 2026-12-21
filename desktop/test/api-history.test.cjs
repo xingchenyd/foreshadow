@@ -69,7 +69,8 @@ test('cold history ranks rare terms, adjacent words and Chinese phrases without 
 // Synthetic endpoints, ephemeral working directory, real direct CLI. Never
 // contact a configured provider or access the user's desktop transcript.
 async function setup(t, protocol, respond) {
-  const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'foreshadow-recall-'));
+  // Resolve the runner's short TEMP path as Workspace.selectProject would.
+  const cwd = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'foreshadow-recall-')));
   const requests = [], events = [];
   const server = http.createServer(async (req, res) => {
     const chunks = [];

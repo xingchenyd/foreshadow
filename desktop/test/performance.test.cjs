@@ -22,7 +22,7 @@ function step(groups,options={}){
   return plan;
 }
 function setup(t){
-  const root=fs.mkdtempSync(path.join(os.tmpdir(),'fs-history-'));
+  const root=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),'fs-history-')));
   t.after(()=>fs.rmSync(root,{recursive:true,force:true,maxRetries:2}));
   const vault={isEncryptionAvailable:()=>true,encryptString:s=>Buffer.from(s),decryptString:b=>b.toString()};
   const memory=new Memory(root,vault);
