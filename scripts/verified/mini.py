@@ -75,6 +75,18 @@ def translate(line, folder):
     return ['read_file', dict(path=file, startLine=start, **({'endLine': end} if end else {}))]
 
 
+def recorded_actions(messages, run):
+    # The Gemini release serializes tool responses as Chat Completions
+    # tool_call_id/content rather than Responses call_id/output. Keep exact
+    # call matching, the adjacent message and the original output check.
+    if run == RUNS['gemini']:
+        messages = [
+            {**msg, 'call_id': msg.get('tool_call_id'), 'output': msg.get('content') or ''}
+            if msg.get('role') == 'tool' else msg for msg in messages
+        ]
+    yield from action_rows(messages)
+
+
 def prepare(row, root, output, run):
     key = row['id']
     assert re.fullmatch(r'[\w.-]+-\d+', key)
@@ -92,7 +104,7 @@ def prepare(row, root, output, run):
     assert len(blob) <= 24_000_000
     data = json.loads(blob)
     assert data['instance_id'] == key and data['trajectory_format'] == 'mini-swe-agent-1.1'
-    steps = [[n, *call] for n, cmd, out in action_rows(data['messages'])
+    steps = [[n, *call] for n, cmd, out in recorded_actions(data['messages'], run)
              if out and (call := translate(cmd, folder))]
     record = dict(id=key, run=run, sha=sha256(blob).hexdigest(), steps=steps)
     with dest.open('x', encoding='utf8') as f:

@@ -17,6 +17,10 @@ Start a direct client per issue and arm. Measure client creation, adaptive issue
 
 Keep the cache path if the reply text plus structured file and search results have identical SHA-256 digests throughout, total foreground time is lower in **both submissions** for cache-only, and the median across passes improves on more than half the issues with both kinds of request in each submission. Require those same conditions for adaptive vs previous adaptive, plus at least 60% of retained sources used for an explicit view, and reduced total file-view time or fewer admitted prefetch bytes per submission. Report the first access, all passes, any negative comparisons and the separate adaptive vs cache-only gap. Never combine these retention counts with disk read-ahead precision. These timings can vary by operating system and cache warmth.
 
+### Schema correction
+
+The first Gemini extraction produced zero recognized steps on all 335 traces. That recording is invalid. The two submissions label a tool response differently. Normalize Gemini's adjacent `tool_call_id` and `content` fields to the `call_id` and `output` used by the GPT extractor. Keep the same action filters, IDs, frozen builds and thresholds. Verify the same source hashes and repeat the entire Gemini recording. A publication check rejects an empty mixed workload.
+
 ## Reproduction
 
 Use Node 22 or later, Python 3.11+ and a new output directory outside the working tree. Build both revisions with `npm ci` and `npm run build`. Set `ROOT` to the absolute path of this checkout and `BEFORE` to the earlier build's absolute `dist` directory. Public files are fetched from Hugging Face, GitHub and the SWE-bench submission archive.

@@ -99,6 +99,7 @@ function check(data,dev=false){
   const fixed=tasks(dev);
   assert(Object.hasOwn(agents,data.agent)&&agents[data.agent]===data.run);
   assert.equal(data.rows.length,fixed.length);
+  assert(data.rows.some(r=>r.scans>0&&r.scans<r.steps),'No mixed actions. Check the trajectory format.');
   if(!dev){assert.equal(data.passes,8);assert.equal(data.interval,5);}
   for(const [i,r]of data.rows.entries()){
     assert.equal(r.id,fixed[i].id);
