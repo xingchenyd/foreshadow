@@ -156,6 +156,8 @@ const language = (() => {
     "本地验证已结束。": "Local demo finished",
     "历史会话": "History",
     "Esc 停止": "Esc to stop",
+    "两项运行中 · 可先写草稿": "Two running · Draft now",
+    "已有两项任务运行，可先写草稿或打开任务队列": "Two tasks are running. Keep drafting or open the queue.",
     "Enter 发送 · Shift + Enter 换行": "Enter to send · Shift + Enter for a new line",
     "正在处理任务，切换到其他任务后仍会在后台继续…": "Working… You can switch tasks while this one runs in the background.",
     "用两个临时文件验证预读效果，无需模型或项目。": "Test read-ahead on two temporary files. No model or project required.",

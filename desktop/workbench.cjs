@@ -28,8 +28,9 @@ function sameProject(a,b) {
   return overlaps(a,b) || overlaps(repository(a),repository(b));
 }
 
-// One active view, two independent engines. A background turn continues to
-// write solely into its own task. Only the local history is shared.
+// Up to two running turns and a spare view for history or drafting. A
+// background turn writes solely into its own task. Only history is shared.
+// Opening the spare never submits a message or schedules future execution.
 class Workbench {
   constructor(options) {
     this.options=options;
@@ -149,13 +150,16 @@ class Workbench {
       if(this.active.google.ready&&!idle.google.ready&&!idle.google.checking)void idle.connectGoogle().catch(()=>{});
       return idle;
     }
-    if (this.slots.length>=2) throw new Error('已有两个任务运行中，请先等待或停止其中一个。');
+    // Both sessions may still be running. Let the user look up an old
+    // answer or prepare the next request without detaching either session.
+    // checkCapacity() stays authoritative even if a UI snapshot is stale.
+    if (this.slots.length>=3) throw new Error('请先等待一个任务结束。');
     const lane=this.addSlot();
-    void lane.reconnect().catch(()=>{});
+    if(this.active.connection.ready||this.active.connection.checking)void lane.reconnect().catch(()=>{});
     if(this.active.google.ready)void lane.connectGoogle().catch(()=>{});
     return lane;
   }
-  // Reuse the same two slots for normal navigation as for parallel turns.
+  // Prefer the existing views and avoid a third for normal navigation.
   // Keep the current conversation alive when opening a second one. An
   // Antigravity material directory still closes on replacement. Skip a
   // slot that owns an outstanding review or a queued follow-up.

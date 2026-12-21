@@ -14,7 +14,7 @@ const desktop=path.resolve(__dirname,'..');
 const parent=fs.realpathSync.native(os.tmpdir());
 const dir=fs.mkdtempSync(path.join(parent,'foreshadow-jobs-'));
 const profile=path.join(dir,'profile'),project=path.join(dir,'workspace');
-const errors=[],calls=[],pair=[];
+const errors=[],calls=[],pair=[],foreground=[];
 const endpoint='/v1/chat/completions';
 const server=http.createServer(async(req,res)=>{
   const chunks=[];
@@ -28,6 +28,10 @@ const server=http.createServer(async(req,res)=>{
     return;
   }
   if(text.startsWith('Synthesize'))return answer('synthesis-verified');
+  if(text.includes('hold UI lane')){
+    foreground.push(()=>answer('lane finished'));
+    return;
+  }
   if(text.startsWith('wait')&&calls.length===4)return; // Cancel this request from the UI.
   answer('continued');
 });
@@ -165,8 +169,34 @@ async function run(){
   assert.equal(calls.length,6);
   assert(calls[5].text.includes(source));
   assert(!JSON.stringify(finished).includes(source));
+  await click('#jobDismiss');
+  await click('#newTask');
+  for(const n of [1,2]){
+    await $('#prompt').fill('hold UI lane '+n);
+    await click('#send');
+    await until(s=>s.activeCount===n&&s.busy&&foreground.length===n);
+    await click('#newTask');
+    await until(s=>!s.activeId&&!s.busy);
+  }
+  await $('#prompt').fill('continue when I choose');
+  assert(await $('#send').isDisabled());
+  await $('#prompt').press('Enter');
+  assert.equal(await $('#prompt').inputValue(),'continue when I choose');
+  assert.equal(calls.length,8);
+  assert(await $('#warning[data-capacity]').isVisible());
+  foreground[0]();
+  await until(s=>s.activeCount===1);
+  await page.waitForFunction(()=>!document.querySelector('#send').disabled);
+  assert(await $('#warning').isHidden());
+  foreground[1]();
+  await until(s=>s.activeCount===0);
+  assert.equal(await $('#prompt').inputValue(),'continue when I choose');
+  assert.equal(calls.length,8);
+  await click('#send');
+  await until(s=>s.activeId&&!s.busy&&s.messages.some(m=>m.text==='continued'));
+  assert.equal(calls.length,9);
   assert.deepEqual(errors,[]);
-  console.log('Queue passed: staged read-only pair, synthesis, cancellation, explicit resume, verified text attachment and '+(saved.jobs.persistent?'cold restart':'memory-only mode')+'.');
+  console.log('Queue passed: composing during concurrent turns, staged read-only pair, synthesis, cancellation, explicit resume, verified text attachment and '+(saved.jobs.persistent?'cold restart':'memory-only mode')+'.');
 }
 run().catch(err=>{console.error(err);process.exitCode=1;}).finally(async()=>{
   server.closeAllConnections();

@@ -111,7 +111,8 @@
     return String(error?.message || error).replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '');
   }
 
-  function warn(message = '') {
+  function warn(message = '', capacity = false) {
+    $('warning').toggleAttribute('data-capacity', capacity === true);
     $('warningText').textContent = message;
     $('warning').hidden = !message;
     updateScroll();
@@ -521,8 +522,12 @@
     bridge.draftStatus(mark).catch(()=>{if(draftState===signature)draftState='';});
   }
 
+  const full=()=>!state?.busy&&state?.activeCount>=2;
+  const busyHint=()=>t('已有两项任务运行，可先写草稿或打开任务队列');
+
   function controls() {
     if (!state) return;
+    if (!full() && $('warning').hasAttribute('data-capacity')) warn();
     trackDrafts();
     const archived = !!active && !state.canContinue && !state.busy;
     const choice = active || settings;
@@ -537,7 +542,7 @@
     $('activeCount').textContent = count;
     $('taskTab').title = count + t(' 个任务运行中，最多两个。相同项目仅可并行执行只读任务。');
     for (const id of ['chooseProject', 'welcomeProject', 'project', 'newTask', 'resumeNew']) $(id).disabled = navigating;
-    $('demo').disabled = disabled;
+    $('demo').disabled = disabled || full();
     $('resumeTask').hidden = !archived || local;
     $('resumeTask').disabled = disabled;
     $('resumeNotice').hidden = active?.status !== 'draft' || !!active?.branchOf;
@@ -553,7 +558,7 @@
     $('archiveText').textContent = active?.checkpoint ? t('已载入检查点。') : local ? t('本地验证已结束。') : t('历史会话');
     $('keys').hidden = archived || local;
     $('keys').textContent = state.followUps?.canAdd ? t('Enter 排队 · Shift + Enter 换行 · Esc 停止')
-      : state.busy ? t('Enter 换行 · Esc 停止') : t('Enter 发送 · Shift + Enter 换行');
+      : state.busy ? t('Enter 换行 · Esc 停止') : full() ? t('两项运行中 · 可先写草稿') : t('Enter 发送 · Shift + Enter 换行');
     model.disabled = fixed;
     mode.disabled = fixed || local || choice.provider==='agy';
     prefetch.disabled = fixed || local || choice.provider==='agy';
@@ -589,9 +594,9 @@
     const runningTool=state.messages.findLast(m=>m.role==='tool'&&m.status==='running');
     $('progressText').textContent = stopping ? t('正在停止…') : runningTool ? runningTool.name+' · '+runningTool.detail : t('正在处理…');
     const send = $('send');
-    send.disabled = state.busy ? stopping : disabled || archived || tasks.loading() || (!local && !prompt.value.trim());
+    send.disabled = state.busy ? stopping : disabled || full() || archived || tasks.loading() || (!local && !prompt.value.trim());
     send.classList.toggle('busy', state.busy);
-    const label = state.busy ? t('停止任务 (Esc)') : local ? t('运行本地验证') : missingProject ? t('新建独立工作区并发送') : t('发送任务 (Enter)');
+    const label = state.busy ? t('停止任务 (Esc)') : full() ? busyHint() : local ? t('运行本地验证') : missingProject ? t('新建独立工作区并发送') : t('发送任务 (Enter)');
     send.title = label;
     send.setAttribute('aria-label', label);
     send.replaceChildren(icon(state.busy ? 'stop' : 'arrow'));
@@ -737,6 +742,7 @@
   function send() {
     if (state?.busy) return stop();
     if (locked() || (active && !state.canContinue)) return;
+    if (full()) return warn(busyHint(), true);
     const { provider, model, effort, mode, prefetch, taskType = 'auto', gitHistory = false } = active || settings;
     if (provider === 'local') return demo();
     if (tasks.loading())return;
@@ -898,7 +904,7 @@
     if(state)trackDrafts();
     anticipation.schedule();
     followUps.input();
-    if (state && !locked()) $('send').disabled = tasks.loading() || !prompt.value.trim();
+    if (state && !locked()) $('send').disabled = full() || tasks.loading() || !prompt.value.trim();
   };
   prompt.onkeydown = event => {
     if (event.defaultPrevented) return;

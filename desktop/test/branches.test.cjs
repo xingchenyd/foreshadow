@@ -151,7 +151,11 @@ test('two user-submitted reads can share a root, while a writer, custom tools or
   w.run({...ask,text:'second view'});
   const second=w.active.pending.done;
   assert.equal(w.activeCount,2);
-  assert.throws(()=>w.newTask(),/两个任务/);
+  await w.newTask();
+  assert.equal(w.activeCount,2);
+  assert.equal(w.getState().activeId,null);
+  assert.throws(()=>w.run(ask),/执行位置/);
+  assert.throws(()=>w.demo(),/执行位置/);
   unlock();await Promise.all([first,second]);
   assert.equal(w.activeCount,0);
 });
@@ -351,4 +355,41 @@ test('opening a saved draft from an older release preserves the original convers
   assert.match(calls.at(-1).text,/user: prior question\nassistant: prior answer/);
   assert.doesNotMatch(calls.at(-1).text,/local-only notice|primary objective/);
   assert.notEqual(w.active.current.id,parent.id);
+});
+
+test('look up older answers while two requests run without submitting, stealing or stopping a thread',async t=>{
+  const pending=[];
+  const {w,calls}=await fixture(t,({text})=>text.includes('old question')?'old result':
+    new Promise(resolve=>pending.push(resolve)));
+  await run(w,{...ask,text:'old question'});
+  const id=w.active.activeId;
+  await w.newTask();
+  w.run({...ask,text:'left'});
+  const left=w.active.pending;
+  await w.newTask();
+  w.run({...ask,text:'right'});
+  const right=w.active.pending;
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(pending.length,2);
+  w.openTask(id);
+  assert.equal(w.getState().messages.at(-1).text,'old result');
+  assert.equal(w.getState().activeCount,2);
+  assert.equal(w.getState().busy,false);
+  assert.equal(calls.length,3);
+  const spare=w.active;
+  for(const task of [left,right]){
+    w.openTask(task.task.id);
+    assert.equal(w.active.pending,task);
+    await w.newTask();
+    assert.equal(w.active,spare);
+    assert.throws(()=>w.run(ask),/执行位置/);
+  }
+  pending[1]('right answer');await right.done;
+  pending[0]('left answer');await left.done;
+  assert.equal(w.active,spare);
+  assert.equal(w.getState().activeId,null);
+  assert.equal(w.slots.length,3);
+  assert.equal(calls.length,3);
+  w.openTask(left.task.id);assert.equal(w.getState().messages.at(-1).text,'left answer');
+  w.openTask(right.task.id);assert.equal(w.getState().messages.at(-1).text,'right answer');
 });

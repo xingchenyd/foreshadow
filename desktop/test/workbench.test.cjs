@@ -147,7 +147,16 @@ test('separate projects run concurrently, reject nested roots and preserve owner
   const second=wb.active.pending;
   await new Promise(r=>setImmediate(r));
   assert.equal(wb.getState().activeCount,2);
-  assert.throws(()=>wb.newTask());
+  await wb.newTask();
+  const next=wb.active;
+  assert(!wb.getState().busy);
+  assert.equal(wb.getState().activeId,null);
+  assert.throws(()=>wb.run(ask),/已有任务|执行位置/);
+  assert.equal(wb.activeCount,2);
+  assert.equal(wb.slots.length,3);
+  await wb.newTask();
+  assert.equal(wb.active,next);
+  assert.equal(wb.slots.length,3);
   wb.openTask(first.task.id);
   assert.equal(wb.getState().cwd,a);
   waiting.get(b)('only beta');
