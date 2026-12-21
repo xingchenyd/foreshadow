@@ -7,7 +7,7 @@ const { Resvg } = require('@resvg/resvg-js');
 const manifest = require('./package.json');
 
 const appFiles = [
-  'context-policy.cjs', 'held-document.cjs', 'utility.cjs', 'usage.cjs', 'source-windows.cjs',
+  'context-policy.cjs', 'transcript.cjs', 'held-document.cjs', 'utility.cjs', 'usage.cjs', 'source-windows.cjs',
   'preparation.cjs', 'history.cjs', 'task-list.cjs', 'branches.cjs', 'anticipation.cjs', 'path-forecast.cjs',
   'evidence.cjs', 'table-grid.cjs', 'table-focus.cjs', 'table-tool.cjs', 'recall.cjs', 'jobs.cjs', 'followups.cjs', 'browser.cjs',
   'focus.cjs', 'api.cjs', 'api-stream.cjs', 'api-files.cjs', 'deliverables.cjs', 'web-preview.cjs',

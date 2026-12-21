@@ -177,6 +177,10 @@ async function collect(provider,specs,study={assigned,turnCount,advance}){
         policy:plan?.policy?.mode||null,reason:plan?.policy?.reason||null,
         tools:events.length,reads:events.filter(m=>m.name==='read_material'||m.name==='read_file').length,
         hits:plan?.hits||0,indexReuse:plan?.indexReuse||0,earlier:item.earlier??null,retained:item.retained??null};
+      if(study.meetingStudy){
+        row.sharedChars=plan?.policy?.items?.[0]?.sharedChars||0;
+        row.includedChars=plan?.policy?.sentChars||0;
+      }
       if(study.tableStudy){
         const queries=events.filter(m=>m.name==='query_table');
         row.tableCalls=queries.length;

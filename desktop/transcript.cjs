@@ -115,4 +115,36 @@ function selectTranscript({text,query,budget},index){
   const spans=ranges.map(({offset,end})=>({offset,text:text.slice(offset,end)}));
   return {spans,reason:'relevant',transcript:true};
 }
-module.exports={selectTranscript};
+
+// Receipts are offsets of passages actually sent on the preceding two
+// successful turns in this live conversation. An omitted passage never
+// refreshes its age. Identity and pinning are checked by the caller.
+function recentPassages(spans,history=[]){
+  const older=history.slice(-2),union=[];
+  for(const [lo,hi]of older.flat().sort((a,b)=>a[0]-b[0])){
+    const prev=union.at(-1);
+    if(prev&&lo<=prev[1])prev[1]=Math.max(prev[1],hi);
+    else union.push([lo,hi]);
+  }
+  const fresh=[],shared=[];
+  for(const {offset,text}of spans){
+    const end=offset+text.length;
+    let next=offset;
+    for(const [a,b]of union){
+      const lo=Math.max(a,next),hi=Math.min(b,end);
+      // One short repeated utterance can be cheaper than its reference.
+      if(hi-lo<320)continue;
+      shared.push([lo,hi]);
+      if(next<lo)fresh.push({offset:next,text:text.slice(next-offset,lo-offset)});
+      next=hi;
+    }
+    if(next<end)fresh.push({offset:next,text:text.slice(next-offset)});
+  }
+  const chars=shared.reduce((n,[a,b])=>n+b-a,0);
+  const reuse=chars>=640&&fresh.length<=16&&shared.length<=12&&
+    JSON.stringify({fresh,shared}).length+350<JSON.stringify(spans).length;
+  const send=reuse?fresh:spans;
+  const positions=send.map(s=>[s.offset,s.offset+s.text.length]);
+  return {spans:send,shared:reuse?shared:[],chars:reuse?chars:0,history:[...older.slice(-1),positions]};
+}
+module.exports={selectTranscript,recentPassages};
