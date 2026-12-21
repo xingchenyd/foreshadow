@@ -378,7 +378,7 @@ function articleResults(runs,draws,pinned){
   const follow=select(i=>i>0);
   const first=select(i=>i===0);
   const difficult=select((i,flags)=>flags[i]);
-  return Object.fromEntries((pinned?retained.providers:Object.keys(model)).map(provider=>{
+  return Object.fromEntries((pinned?retained.providers:Object.keys(model)).filter(p=>runs.some(r=>r.provider===p)).map(provider=>{
     const compare=(a,b)=>({
       ...breakdown(comparisons(runs,provider,false,a,b),draws),
       first:stats(comparisons(first,provider,false,a,b),draws),
@@ -419,7 +419,7 @@ function speechResults(runs,draws=10000){
   return {versusRank,versusOff,passed};
 }
 function chineseResults(runs,draws=10000){
-  return Object.fromEntries(chinese.providers.map(p=>{
+  return Object.fromEntries(chinese.providers.filter(p=>runs.some(r=>r.provider===p)).map(p=>{
     const paired=comparisons(runs,p);
     return [p,{all:stats(paired,draws),single:stats(paired.filter(t=>t.left.turns===1),draws),
       pinned:stats(paired.filter(t=>t.left.turns>1),draws)}];
@@ -474,6 +474,10 @@ function pilotSummary(base){
 function neighborDesign(data){
   return data.length===8?shortProbe:adjacent;
 }
+// Publication boundary for 0.12. Do not infer missing arms or let a
+// partially scored study contribute to any estimate or adoption decision.
+const complete=['codex'];
+const published=d=>({...d,providers:complete});
 function gather(base){
   const main=path.join(base,'bench'),anchors=path.join(base,'anchors');
   const dir=path.join(base,'adjacent');
@@ -488,14 +492,14 @@ function gather(base){
     navigationControls:controlsFor(path.join(base,'navigation'),navigation),
     navigation:readRuns(path.join(base,'navigation'),false,navigation),
     primary:readRuns(main,false,trials),
-    tableCheck:Object.fromEntries(Object.keys(model).map(p=>[p,readRuns(path.join(base,'databench'),false,tableStudy(p,true))])),
-    tables:Object.fromEntries(Object.keys(model).map(p=>[p,readRuns(path.join(base,'databench'),false,tableStudy(p))])),
+    tableCheck:Object.fromEntries(complete.map(p=>[p,readRuns(path.join(base,'databench'),false,tableStudy(p,true))])),
+    tables:Object.fromEntries(complete.map(p=>[p,readRuns(path.join(base,'databench'),false,tableStudy(p))])),
     briefs:readRuns(path.join(base,'briefs'),false,briefs),
     meetings:readRuns(path.join(base,'meetings'),false,speech),
-    chinese:readRuns(path.join(base,'chinese'),false,chinese),
-    reading:readRuns(path.join(base,'reading'),false,threads),
-    retained:readRuns(path.join(base,'retained'),false,retained),
-    shorter:readRuns(path.join(base,'shorter'),false,retained.additional),
+    chinese:readRuns(path.join(base,'chinese'),false,published(chinese)),
+    reading:readRuns(path.join(base,'reading'),false,published(threads)),
+    retained:readRuns(path.join(base,'retained'),false,published(retained)),
+    shorter:readRuns(path.join(base,'shorter'),false,published(retained.additional)),
     anchors:readRuns(anchors,false,repairs)};
 }
 
@@ -532,16 +536,16 @@ function validate(raw){
     assert(Object.values(pilot).every(n=>count(n)&&n>0));
   }
   validateRuns(raw.primary,trials);
-  assert.deepEqual(Object.keys(raw.tableCheck),Object.keys(model));
-  for(const p of Object.keys(model))validateRuns(raw.tableCheck[p],tableStudy(p,true));
-  assert.deepEqual(Object.keys(raw.tables),Object.keys(model));
-  for(const p of Object.keys(model))validateRuns(raw.tables[p],tableStudy(p));
+  assert.deepEqual(Object.keys(raw.tableCheck),complete);
+  for(const p of complete)validateRuns(raw.tableCheck[p],tableStudy(p,true));
+  assert.deepEqual(Object.keys(raw.tables),complete);
+  for(const p of complete)validateRuns(raw.tables[p],tableStudy(p));
   validateRuns(raw.briefs,briefs);
   validateRuns(raw.meetings,speech);
-  validateRuns(raw.chinese,chinese);
-  validateRuns(raw.reading,threads);
-  validateRuns(raw.retained,retained);
-  validateRuns(raw.shorter,retained.additional);
+  validateRuns(raw.chinese,published(chinese));
+  validateRuns(raw.reading,published(threads));
+  validateRuns(raw.retained,published(retained));
+  validateRuns(raw.shorter,published(retained.additional));
   validateRuns(raw.anchors,repairs);
   validateRuns(raw.navigation,navigation);
   validateControls(raw.navigationControls,raw.navigation,navigation);
@@ -562,15 +566,15 @@ function decisions(results) {
   const gates={};
   for(const p of Object.keys(model)){
     const priced=p==='codex';
-    const fields=results.tableCheck[p].all, pin=results.retained[p].ordinary.all;
+    const fields=results.tableCheck[p]?.all, pin=results.retained[p]?.ordinary.all;
     const news=results.briefs[p].all;
     const accurate=pair=>pair.right.correct>=pair.left.correct;
     const lower=(pair,key)=>pair.right[key]<pair.left[key];
     const fasterAndSmaller=pair=>accurate(pair)&&lower(pair,'ms')&&lower(pair,'tokens');
     const real=gates[p]={
       articles:accurate(news)&&news.right.tokens<=news.left.tokens,
-      pin:accurate(pin)&&lower(pin,'ms')&&lower(pin,priced?'credits':'tokens'),
-      tableCheck:fasterAndSmaller(fields)&&(!priced||fields.right.credits<=fields.left.credits)
+      ...(pin&&{pin:accurate(pin)&&lower(pin,'ms')&&lower(pin,priced?'credits':'tokens')}),
+      ...(fields&&{tableCheck:fasterAndSmaller(fields)&&(!priced||fields.right.credits<=fields.left.credits)})
     };
     if(priced){
       const query=results.queryTool.all, context=results.adjacent.all;
@@ -579,7 +583,7 @@ function decisions(results) {
       real.meeting=results.meetings.passed;
     } else {
       real.repair=fasterAndSmaller(results.anchors[p].all);
-      real.pinAll=fasterAndSmaller(results.pinAll);
+      if(results.pinAll)real.pinAll=fasterAndSmaller(results.pinAll);
     }
   }
   return gates;
@@ -592,8 +596,8 @@ function summary(raw,draws=10000){
   const results={
     sha256:hash(JSON.stringify(raw)+'\n'),draws,
     runs:all.length,turns:sum(all.map(r=>r.rows.length)),
-    tables:Object.fromEntries(Object.keys(model).map(p=>[p,breakdown(comparisons(raw.tables[p],p),draws)])),
-    tableCheck:Object.fromEntries(Object.keys(model).map(p=>[p,breakdown(comparisons(raw.tableCheck[p],p),draws)])),
+    tables:Object.fromEntries(complete.map(p=>[p,breakdown(comparisons(raw.tables[p],p),draws)])),
+    tableCheck:Object.fromEntries(complete.map(p=>[p,breakdown(comparisons(raw.tableCheck[p],p),draws)])),
     queryTool:breakdown(comparisons(raw.tables.codex,'codex',false,'plain','off'),draws),
     chinese:chineseResults(raw.chinese,draws),
     meetings:speechResults(raw.meetings,draws),
@@ -605,7 +609,7 @@ function summary(raw,draws=10000){
     retained:pinnedResults(raw.retained,draws),shorter:shorterResults(raw.shorter,draws),
     // The Google replication requires the aggregate across all ten articles.
     // Reuse the 20 existing off/on pairs. The rank-only arm stays separate.
-    pinAll:stats(comparisons([...raw.retained,...raw.shorter],'agy'),draws)
+    pinAll:complete.includes('agy')?stats(comparisons([...raw.retained,...raw.shorter],'agy'),draws):null
   };
   return {...results,gates:decisions(results)};
 }

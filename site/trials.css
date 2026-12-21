@@ -38,3 +38,38 @@
 .actions .cta,.actions .alt{box-shadow:inset 0 1px 1px #cae4ff42,0 8px 36px #1749a51a;border-radius:13px}
 @media(max-width:780px){#trialModels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.mac-block{padding:17px}.mac-links a{padding:10px;font-size:14px}.pitch .meta{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.mac-links a:hover{transform:none}}
+
+#trialMeasure{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:0 0 22px}
+#trialMeasure button{color:var(--dim);font-size:14px;line-height:1.45;font-weight:530;border:1px solid transparent;padding:7px 13px;border-radius:11px;transition:background .18s,color .18s,border-color .18s}
+#trialMeasure button:is(:hover,:focus-visible){color:var(--ink);background:var(--box)}
+#trialMeasure button[aria-pressed=true]{background:#4b82f91a;color:var(--blue);border-color:#5896ff47}
+#trialGist strong{font-size:clamp(56px,6.45vw,92px);overflow-wrap:anywhere}
+#trialBars div{grid-template-columns:78px minmax(32px,1fr) 110px}
+#trialTask{max-width:100%;min-width:0;border-radius:13px;padding-block:11px;font-family:var(--body);color:var(--ink);background-color:var(--box);transition:border-color .23s,box-shadow .23s}
+#trialTask:hover{border-color:#669aff75;box-shadow:0 4px 24px #0001}
+#trialTask optgroup,#trialTask option{color:var(--ink);background-color:var(--bg)}
+#trialTask option:checked{color:var(--blue);font-weight:550}
+.trial-metrics th:not(:first-child),.trial-metrics td{white-space:nowrap;font-variant-numeric:tabular-nums}
+.trial-metrics td,.trial-metrics th{padding-block:8px}
+#trials .trial-decision{color:var(--blue);font-weight:650;margin-inline-end:.8em;white-space:nowrap}
+#trials #trialRates{max-width:95ch;margin:10px 0 24px;font-size:14px;color:var(--dim);line-height:1.8}
+@media(max-width:960px){
+  .trial-body{gap:26px}
+  #trialBars div{gap:9px;grid-template-columns:64px minmax(24px,1fr) 103px}
+}
+@media(max-width:520px){
+  #trialMeasure{margin:6px 0 15px}
+  #trialBars{margin-top:20px}
+  #trialBars b{font-size:13px}
+  #trialBars p{margin-top:18px}
+  #trialMeasure button{padding:7px 10px;font-size:13px}
+  #trialGist strong{font-size:clamp(45px,15vw,62px)}
+  #trialGist span{font-size:14px}
+  #trialTask{padding-left:10px;font-size:14px}
+  .trial-metrics td{font-size:clamp(11px,3.3vw,14px);padding-left:6px}
+  .trial-metrics th{font-size:13px}
+  .trial-metrics th:first-child{max-width:30%}
+  #trials #trialRates{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){#trialTask,#trialMeasure button{transition:none}}
+#trialBars p small{display:block;margin-top:9px;font:inherit;overflow-wrap:anywhere;color:var(--ink)}

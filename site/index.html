@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Foreshadow · 预测式上下文与本地 Agent 底座</title>
-<meta name="description" content="连接 Codex、Antigravity 或兼容 API，提前准备材料、检索段落、计算表格统计、追踪引用和预测下一步工具。下载 Windows 或 macOS 版，也可单独使用 MCP。">
+<meta name="description" content="Foreshadow 是一款通用 Agent 应用。根据任务在本地提前准备文件、选取证据并复用已有材料。支持 Codex、Antigravity 和兼容 API，提供 Windows、macOS 与独立 MCP。">
 <link rel="icon" href="./mark.svg">
-<link rel="preload" href="./fonts/foreshadow-sc.woff2?v=11.0" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./styles.css?v=11.0">
-<link rel="stylesheet" href="./optics.css?v=11.0">
-<link rel="stylesheet" href="./trials.css?v=11.0">
-<link rel="stylesheet" href="./context-preview.css?v=10.0">
-<script src="./context-preview.js?v=10.0" defer></script>
-<script src="./trials-data.js?v=11.0" defer></script>
-<script src="./trials.js?v=11.0" defer></script>
-<script src="./app.js?v=11.0" defer></script>
-<script src="./motion.js?v=11.0" defer></script>
+<link rel="preload" href="./fonts/foreshadow-sc.woff2?v=12.0" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./styles.css?v=12.0">
+<link rel="stylesheet" href="./optics.css?v=12.0">
+<link rel="stylesheet" href="./trials.css?v=12.0">
+<link rel="stylesheet" href="./context-preview.css?v=12.0">
+<script src="./context-preview.js?v=12.0" defer></script>
+<script src="./trials-data.js?v=12.0" defer></script>
+<script src="./trials.js?v=12.0" defer></script>
+<script src="./app.js?v=12.0" defer></script>
+<script src="./motion.js?v=12.0" defer></script>
 <meta property="og:title" content="Foreshadow · An agent harness that reads ahead">
-<meta property="og:image" content="https://xingchenyd.github.io/foreshadow/screenshots/website.png">
+<meta property="og:image" content="https://xingchenyd.github.io/foreshadow/screenshots/workspace-012.png">
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" class="symbols"><defs>
@@ -49,11 +49,11 @@
 <main>
 <section class="hero" aria-labelledby="title"><canvas class="traces" aria-hidden="true"></canvas><div class="wrap hero-layout">
   <div class="pitch">
-    <p class="eyebrow"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="zh">本地 Agent 底座 · Agent Harness</span><span class="en">Local agent harness</span></p>
+    <p class="eyebrow"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="zh">预测式 Agent 底座</span><span class="en">Predictive agent harness</span></p>
     <h1 id="title"><span class="zh">你的 Agent，<br><em>提前读一步。</em></span><span class="en">An agent that<br><em>reads ahead.</em></span></h1>
-    <p class="intro"><span class="zh">接入你的模型，直接说目标。Foreshadow 预测下一步要用的工具，从授权材料中提前找出证据，随任务进展调整准备顺序。</span><span class="en">Bring your model and describe the goal. Foreshadow anticipates tools, gathers evidence from approved sources and adapts as the task unfolds.</span></p>
-    <div class="actions"><a class="cta" href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-win32-x64.zip"><svg class="ico" aria-hidden="true"><use href="#down"/></svg><span class="zh">下载 Windows 版</span><span class="en">Download for Windows</span></a><a class="alt" href="#demo"><svg class="ico" aria-hidden="true"><path d="M7 4l13 8-13 8Z" fill="currentColor"/></svg><span class="zh">看实机演示</span><span class="en">Watch demo</span><svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a></div>
-    <p class="meta"><span class="status-led"></span>Windows <i></i> <a href="#mac-downloads" class="mac-jump">macOS ↘</a> <i></i> v0.11.0 <span class="zh">预览版</span><span class="en">preview</span> <i></i> <span class="zh">开源 · MIT</span><span class="en">Open source · MIT</span> <a href="#trials" class="ctx-jump"><span class="zh">查看实测 ↓</span><span class="en">View results ↓</span></a></p>
+    <p class="intro"><span class="zh">说出目标，接入你选择的模型。Foreshadow 在本地预读可能用到的文件，从材料里找出相关段落，追问时沿用已经读过的内容。</span><span class="en">Bring your model and describe your goal. Foreshadow reads likely files ahead, finds relevant passages and reuses context as you follow up.</span></p>
+    <div class="actions"><a class="cta" href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-win32-x64.zip"><svg class="ico" aria-hidden="true"><use href="#down"/></svg><span class="zh">下载 Windows 版</span><span class="en">Download for Windows</span></a><a class="alt" href="#demo"><svg class="ico" aria-hidden="true"><path d="M7 4l13 8-13 8Z" fill="currentColor"/></svg><span class="zh">看实机演示</span><span class="en">Watch demo</span><svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a></div>
+    <p class="meta"><span class="status-led"></span>Windows <i></i> <a href="#mac-downloads" class="mac-jump">macOS ↘</a> <i></i> v0.12.0 <span class="zh">预览版</span><span class="en">preview</span> <i></i> <span class="zh">开源 · MIT</span><span class="en">Open source · MIT</span> <a href="#trials" class="ctx-jump"><span class="zh">查看实测 ↓</span><span class="en">View results ↓</span></a></p>
   </div>
   <div class="visual" data-phase="0">
    <div class="optic" aria-hidden="true">
@@ -158,92 +158,119 @@
   </div>
 </div></section>
 <section id="demo" class="chapter reel"><div class="wrap">
-  <div class="kicker">LIVE <b></b> <span class="zh">实机录屏 · 29 秒</span><span class="en">Screen recording · 29 s</span></div>
-  <h2><span class="zh">一份长纪要，查清两组交付安排。</span><span class="en">One long brief. Two deadlines.</span></h2>
+  <div class="kicker">LIVE <b></b> <span class="zh">Windows 实录 · 51 秒</span><span class="en">Windows recording · 51 s</span></div>
+  <h2><span class="zh">从一篇报道到一份选址备忘录。</span><span class="en">From one article to an office brief.</span></h2>
   <div class="player-grid">
-    <div class="film"><video id="recording" controls playsinline muted preload="metadata" width="1440" height="980" aria-label="Foreshadow Agent 0.10.0" poster="./screenshots/harness.png" src="./demos/agent-0.10.0.mp4"></video></div>
+    <div class="film"><video id="recording" controls playsinline muted preload="metadata" width="1520" height="1030" aria-label="Foreshadow Agent 0.12.0" poster="./screenshots/workspace-012.png" src="./demos/agent-0.12.0.mp4">
+      <track kind="captions" label="简体中文" srclang="zh-CN" src="./demos/agent-0.12.0.zh.vtt" default>
+      <track kind="captions" label="English" srclang="en" src="./demos/agent-0.12.0.en.vtt">
+    </video></div>
     <div class="chapters">
-      <div class="demo-head"><span>FORESHADOW 0.10.0</span><time id="clock">00:00</time></div>
-      <button data-seek="0" aria-pressed="true"><small>00:00</small><span><strong><span class="zh">选择模型</span><span class="en">Select the model</span></strong><span class="reel-detail"><span class="zh">使用 Codex，选择 Astra 极高。</span><span class="en">Choose Astra with XHigh effort in Codex.</span></span></span></button>
-      <button data-seek="3" aria-pressed="false"><small>00:03</small><span><strong><span class="zh">启用预测上下文</span><span class="en">Enable predictive context</span></strong><span class="reel-detail"><span class="zh">只在当前工作区开启。</span><span class="en">Enable it in this workspace.</span></span></span></button>
-      <button data-seek="6" aria-pressed="false"><small>00:06</small><span><strong><span class="zh">保留会议纪要</span><span class="en">Pin the notes</span></strong><span class="reel-detail"><span class="zh">保留文本快照，方便继续追问。</span><span class="en">Keep this snapshot for follow-up questions.</span></span></span></button>
-      <button data-seek="9" aria-pressed="false"><small>00:09</small><span><strong><span class="zh">查找交付安排</span><span class="en">Find a deadline</span></strong><span class="reel-detail"><span class="zh">查蓝鹭组的交付时间和负责人。</span><span class="en">Find the first team’s deadline and owner.</span></span></span></button>
-      <button data-seek="13" aria-pressed="false"><small>00:13</small><span><strong><span class="zh">核对选段</span><span class="en">Inspect the passages</span></strong><span class="reel-detail"><span class="zh">首轮带入 2,322 字符，另有一页预读未用。</span><span class="en">See the 2,322 characters selected and one unused page.</span></span></span></button>
-      <button data-seek="17" aria-pressed="false"><small>00:17</small><span><strong><span class="zh">追问并核对用量</span><span class="en">Follow up and check usage</span></strong><span class="reel-detail"><span class="zh">追加青杉组，合并为表格，再看缓存用量。</span><span class="en">Add a second team, compare both rows and check cache usage.</span></span></span></button>
-      <p><span class="zh">Windows 实录 · 自拟纪要，真实 Codex 两轮问答。已缩短等待片段，演示未计入对照实验。</span><span class="en">Two live Codex turns on synthetic notes, recorded on Windows. Waits shortened. Excluded from the timed trials.</span></p>
-      <a class="text-link" href="./demos/agent-0.10.0.mp4" download><span class="zh">下载录屏</span><span class="en">Download video</span> <svg class="ico" aria-hidden="true"><use href="#down"/></svg></a>
+      <div class="demo-head"><span>FORESHADOW 0.12.0</span><time id="clock">00:00</time></div>
+      <button data-seek="0" aria-pressed="true"><small>00:00</small><span><strong><span class="zh">选择推理强度</span><span class="en">Choose the effort</span></strong><span class="reel-detail"><span class="zh">使用 Astra 极高，查看本地预测会读取什么。</span><span class="en">Select Astra XHigh and check the scope of local preparation.</span></span></span></button>
+      <button data-seek="7.656" aria-pressed="false"><small>00:07</small><span><strong><span class="zh">把报道留在对话里</span><span class="en">Pin one article</span></strong><span class="reel-detail"><span class="zh">先问 Bulb 为什么选择共享办公室。</span><span class="en">Ask why Bulb chose a shared office.</span></span></span></button>
+      <button data-seek="17.37" aria-pressed="false"><small>00:17</small><span><strong><span class="zh">检查首轮选段</span><span class="en">Inspect the first turn</span></strong><span class="reel-detail"><span class="zh">核对实际带入的原文，看看哪一页预读了却没用。</span><span class="en">Check which passages were sent and which page went unused.</span></span></span></button>
+      <button data-seek="20.343" aria-pressed="false"><small>00:20</small><span><strong><span class="zh">比较价格，加入团队假设</span><span class="en">Compare two offers</span></strong><span class="reel-detail"><span class="zh">追问收费方式，再考虑八人团队扩员的情况。</span><span class="en">Compare the pricing models and plan for a team of eight to grow.</span></span></span></button>
+      <button data-seek="34.077" aria-pressed="false"><small>00:34</small><span><strong><span class="zh">导出 Word 备忘录</span><span class="en">Export a Word memo</span></strong><span class="reel-detail"><span class="zh">把报道中的事实、团队假设和签约前要核实的事项分开。</span><span class="en">Separate reported facts, assumptions and questions to check before signing.</span></span></span></button>
+      <button data-seek="43.524" aria-pressed="false"><small>00:43</small><span><strong><span class="zh">核对四轮用量</span><span class="en">Check all four turns</span></strong><span class="reel-detail"><span class="zh">最后一轮没有重发原文。看看模型仍然计入了多少输入。</span><span class="en">The last turn sends no new article text. Inspect how much input the model still counts.</span></span></span></button>
+      <p><span class="zh">脚本操作真实应用，Codex 连续作答四轮。只剪短了等待，演示不参与基准计时。</span><span class="en">Scripted controls in the real app. Four live Codex turns. Only waits were shortened. Excluded from benchmarks.</span></p>
+      <a class="text-link" href="./demos/agent-0.12.0.mp4" download><span class="zh">下载录屏</span><span class="en">Download video</span> <svg class="ico" aria-hidden="true"><use href="#down"/></svg></a>
     </div>
   </div>
+  <p class="film-source"><span class="zh">材料来源</span><span class="en">Article</span> · Geraldine Bedell, <a href="https://thelongandshort.org/spaces/coworking"><cite>New work order</cite></a>, The Long + Short, © Nesta 2016 · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.<br><span class="zh">根据 QuALITY 收录的文本翻译、概括。团队情况为假设，报价来自当年报道。</span><span class="en">Summarized and translated from the QuALITY text. The team is fictional. Prices date to 2016.</span> <a href="https://github.com/xingchenyd/foreshadow/blob/main/site/demos/README.md"><span class="zh">录制方法与字幕 ↗</span><span class="en">Recording notes and captions ↗</span></a></p>
 </div></section>
 <section id="context-preview" class="chapter tint" aria-labelledby="contextTitle"><div class="wrap">
-  <div class="kicker">0.11 <b></b> <span class="zh">上下文与复用</span><span class="en">Measurements</span></div>
+  <div class="kicker">CONTEXT <b></b> <span class="zh">材料与用量</span><span class="en">Evidence and usage</span></div>
   <div class="ctx-feature">
     <div>
-      <h2 id="contextTitle"><span class="zh">这轮，要带上哪些材料？</span><span class="en">What belongs in this turn?</span></h2>
-      <p><span class="zh">从一份会议纪要里查交付日期，可以只带相关原文。需要逐字核对时，先看材料是否完整。预测面板会显示选了多少、依据在哪，以及哪些准备没有用上。</span><span class="en">A deadline may need just one passage from a long meeting record. A line-by-line review calls for full coverage. Inspect what the agent selected, where it came from and which preparations went unused.</span></p>
-      <p class="ctx-annotation"><span class="zh">短材料优先完整保留。长材料按问题、预计复用次数与缓存单价选段。DeepSeek Harness 插件也能对本轮指定的文本附件使用同一套选段逻辑。</span><span class="en">Short sources stay intact when they fit. Longer ones are selected by question, expected reuse and cache price. The DeepSeek Harness plugin uses the same logic for text attachments you select this turn.</span></p>
+      <h2 id="contextTitle"><span class="zh">同一篇报道，<br>每轮都要重发吗？</span><span class="en">Send the whole article<br>on every turn?</span></h2>
+      <p><span class="zh">这篇报道有 23,186 个字符。保留附件后，前三轮分别送入不同段落。到第四轮，Word 备忘录可以沿用已有内容。需要核对原文时，模型仍可补读。</span><span class="en">The article spans 23,186 characters. With the attachment pinned, the first three turns introduced different sections. The fourth used that context to write the memo. The model could still request another passage.</span></p>
+      <p class="ctx-annotation"><span class="zh">预测面板能打开这轮用过的摘录。遇到逐字核对、材料不全或反复补读时，应用会保留常规读取路径。</span><span class="en">Inspect the excerpts in Forecast. For line-by-line reviews, incomplete sources or repeated rereads, the normal reading path remains available.</span></p>
       <div class="ctx-links">
         <a class="text-link" href="https://github.com/xingchenyd/foreshadow/tree/main/desktop"><span class="zh">桌面版源码 ↗</span><span class="en">Desktop source ↗</span></a>
         <a class="text-link" href="https://github.com/xingchenyd/foreshadow/tree/main/integrations/dsh"><span class="zh">DeepSeek Harness 插件 ↗</span><span class="en">DeepSeek Harness plugin ↗</span></a>
-        <a class="text-link" href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.10.0/dsh-foreshadow-0.1.0.tgz"><span class="zh">下载插件包 ↓</span><span class="en">Download plugin ↓</span></a>
+        <a class="text-link" href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/dsh-foreshadow-0.2.0.tgz"><span class="zh">下载插件 ↓</span><span class="en">Get the plugin ↓</span></a>
       </div>
     </div>
     <figure>
-      <a class="ctx-shot" href="./screenshots/context-010.png" target="_blank" rel="noopener" aria-label="放大预测路径截图 / Open full-size screenshot">
-        <img src="./screenshots/context-010.png" width="1509" height="980" loading="lazy" alt="预测路径面板 / Evidence selection in the desktop app">
+      <a id="ctxShot" class="ctx-shot" href="./screenshots/forecast4-012.png" target="_blank" rel="noopener" aria-label="放大预测面板截图 / Enlarge Forecast">
+        <img src="./screenshots/forecast4-012.png" width="1520" height="1030" loading="lazy" alt="最后一轮沿用已有材料 / Reusing the source on turn four">
         <svg class="ico" aria-hidden="true"><use href="#out"/></svg>
       </a>
-      <figcaption><span class="zh">实机截图 · 首轮从自拟纪要中选出 2,322 字符，预读的另一页未被使用。</span><span class="en">Live capture · 2,322 characters selected from synthetic notes for the first turn. One prefetched page went unused.</span></figcaption>
+      <figcaption><span class="zh">第四轮实机截图 · 未重发原文，也没有命中预读页。</span><span class="en">Live capture, turn four · No repeated source text and no prefetched page hits.</span></figcaption>
     </figure>
   </div>
   <div class="ctx-results">
     <article class="ctx-panel" id="context-data">
-      <div class="ctx-label">SCBENCH <b>·</b> 0.10 / ASTRA XHIGH</div>
-      <h3><span class="zh">首问和追问，分开看。</span><span class="en">First questions and follow-ups</span></h3>
-      <p><span class="zh">4 篇长文，每篇连续 4 问。每轮附上同一份原文，两组均答对 16 题。</span><span class="en">Four long texts, four questions each. The same source was attached at every turn. Both strategies scored 16/16.</span></p>
-      <div class="ctx-selector" role="group" aria-label="提问阶段 / Question phase">
-        <button type="button" data-period="all" aria-pressed="true"><span class="zh">全部 16 题</span><span class="en">All 16</span></button>
-        <button type="button" data-period="first" aria-pressed="false"><span class="zh">首问 4 题</span><span class="en">4 first turns</span></button>
-        <button type="button" data-period="later" aria-pressed="false"><span class="zh">追问 12 题</span><span class="en">12 follow-ups</span></button>
+      <div class="ctx-label">DEMO <b>·</b> ASTRA XHIGH</div>
+      <h3><span class="zh">少发的内容，怎么计费？</span><span class="en">What still counts as input?</span></h3>
+      <p><span class="zh">切换到录屏中的任意一轮。左边是本地算出的常规长度，右边是实际发出的首条消息长度。</span><span class="en">Pick a turn. Compare a standard message assembled locally with the initial message the app sent.</span></p>
+      <div class="ctx-selector" role="group" aria-label="演示轮次 / Recorded turn">
+        <button data-period="0" aria-pressed="false"><span class="zh">第 1 轮</span><span class="en">Turn 1</span></button>
+        <button data-period="1" aria-pressed="false"><span class="zh">第 2 轮</span><span class="en">Turn 2</span></button>
+        <button data-period="2" aria-pressed="false"><span class="zh">第 3 轮</span><span class="en">Turn 3</span></button>
+        <button data-period="3" aria-pressed="true"><span class="zh">第 4 轮</span><span class="en">Turn 4</span></button>
+        <button data-period="4" aria-pressed="false"><span class="zh">合计</span><span class="en">Total</span></button>
       </div>
-      <div class="ctx-measure" aria-live="polite" aria-atomic="true">
-        <div class="ctx-comparison"><span><span class="zh">总 Token</span><span class="en">Total tokens</span></span><strong data-measure="total">372,151 → 318,058</strong></div>
+      <div aria-live="polite">
+        <div class="ctx-comparison"><span><span class="zh">首发字符</span><span class="en">Message characters</span></span><strong data-measure="first">12,832 → 752</strong></div>
         <div class="ctx-rail" aria-hidden="true"><i></i></div>
-        <div class="ctx-comparison"><span><span class="zh">非缓存输入</span><span class="en">Uncached</span></span><strong data-measure="fresh">96,609 → 60,384</strong></div>
-        <div class="ctx-comparison"><span><span class="zh">缓存读取</span><span class="en">Cache reads</span></span><strong data-measure="cached">275,281 → 257,562</strong></div>
-        <div class="ctx-comparison"><span><span class="zh">输出</span><span class="en">Output</span></span><strong data-measure="output">261 → 112</strong></div>
-        <div class="ctx-comparison"><span><span class="zh">折算积分</span><span class="en">Est. credits</span></span><strong data-measure="credits">22.336 → 14.764</strong></div>
+        <div class="ctx-comparison"><span><span class="zh">其中新增原文字符</span><span class="en">New article characters</span></span><strong data-measure="article">0</strong></div>
+        <div class="ctx-comparison"><span><span class="zh">模型输入 Token</span><span class="en">Input tokens</span></span><strong data-measure="input">22,396</strong></div>
+        <div class="ctx-comparison"><span><span class="zh">其中缓存输入</span><span class="en">Cached input</span></span><strong data-measure="cached">21,881</strong></div>
+        <div class="ctx-comparison"><span><span class="zh">其中非缓存输入</span><span class="en">Uncached input</span></span><strong data-measure="fresh">515</strong></div>
+        <div class="ctx-comparison"><span><span class="zh">输出 Token</span><span class="en">Output tokens</span></span><strong data-measure="output">446</strong></div>
+        <div class="ctx-comparison"><span><span class="zh">缓存积分 / 总积分</span><span class="en">Cache / total credits</span></span><strong data-measure="estimate">0.21881 / 0.76781</strong></div>
+        <div class="ctx-comparison"><span><span class="zh">缓存占预估积分</span><span class="en">Cache share of cost</span></span><strong data-measure="share">28.5%</strong></div>
       </div>
-      <p class="ctx-note"><span class="zh">普通附件 → 预测选段。按 Standard 每百万非缓存输入、缓存读取、输出分别 200、10、1,000 积分折算。小样本受跨会话缓存命中影响，实际扣费未测。</span><span class="en">Standard attachment → predictive selection. Estimated at 200, 10 and 1,000 Standard credits per million uncached, cached and output tokens. Cross-session cache hits affect this small sample. Actual billing was not measured.</span></p>
-      <a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/CONTEXT_TRIALS.md"><span class="zh">查看上下文实验 ↗</span><span class="en">Context trial details ↗</span></a>
+      <p class="ctx-note"><span class="zh">按 Astra Standard 费率估算，历史输入即使命中缓存也会计费。左侧是本地对照，不能用字符差推算节省的额度。</span><span class="en">Estimated at Astra Standard rates. Earlier input can incur cache charges. Only the message on the right was sent. Character differences cannot establish quota savings.</span></p>
+      <a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/site/demos/README.md"><span class="zh">查看四轮明细 ↗</span><span class="en">Inspect all four turns ↗</span></a>
     </article>
     <article class="ctx-panel">
       <div class="ctx-label">SWE-BENCH VERIFIED <b>·</b> REPLAY</div>
-      <h3><span class="zh">预测对了，能快多少？</span><span class="en">How much time did we save?</span></h3>
-      <p><span class="zh">20 道留出题，211 次文件读取。左侧为 0.10，右侧为 0.11。两版各预取 18 次。</span><span class="en">211 reads across 20 held-out issues. Each version tried 18 prefetches. Compare 0.10 with 0.11.</span></p>
-      <div class="ctx-comparison"><span><span class="zh">预测命中</span><span class="en">Successful predictions</span></span><strong>4 → 6</strong></div>
-      <div class="ctx-comparison"><span><span class="zh">命中率</span><span class="en">Hit rate</span></span><strong>22.22% → 33.33%</strong></div>
-      <div class="ctx-comparison"><span><span class="zh">前台直接读取</span><span class="en">Direct reads</span></span><strong>88 → 65</strong></div>
-      <div class="ctx-comparison"><span><span class="zh">未用字节</span><span class="en">Unused bytes</span></span><strong>153,887 → 134,312</strong></div>
-      <div class="ctx-rail" aria-hidden="true"><i style="width:87.28%"></i></div>
-      <p><span class="zh">六轮回放的前台累计耗时中位数从 247.90 降至 227.73 毫秒。新版只开普通缓存为 226.08 毫秒，主要收益来自已读内容复用。</span><span class="en">Median foreground time across six replays fell from 247.90 to 227.73 ms. Ordinary caching alone took 226.08 ms and accounts for most of the gain.</span></p>
-      <p class="ctx-note"><span class="zh">仅测本机文件读取。新版的 6 次命中都在后续多步发生，下一步立即命中为 0。</span><span class="en">Local I/O only. All six hits came after intervening reads. None hit on the next read.</span></p>
-      <a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/PREDICTION_REAL.md"><span class="zh">查看分组与回放方法 ↗</span><span class="en">Replay method and splits ↗</span></a>
+      <h3><span class="zh">猜中下一次读取，能快多少？</span><span class="en">How much did prefetch help?</span></h3>
+      <p><span class="zh">335 道留出题，3,399 次文件读取。新版也参考题目里的路径。命中率只算预读后真正用上的文件，普通缓存另计。</span><span class="en">335 held-out issues and 3,399 views. The new version also sees paths in the issue. Precision excludes ordinary cache hits.</span></p>
+      <div class="ctx-split">
+        <div><strong>23.2%</strong><span>0.11 · 43/185</span></div>
+        <div><strong>48.6%</strong><span>0.12 · 107/220</span></div>
+      </div>
+      <div class="ctx-comparison"><span><span class="zh">紧接着下一步就用到</span><span class="en">Immediate hits</span></span><strong>11 → 63</strong></div>
+      <div class="ctx-comparison"><span><span class="zh">前台直接读取</span><span class="en">Direct reads</span></span><strong>1,104 → 1,040</strong></div>
+      <p class="ctx-note"><span class="zh">上方回放等待预读完成。另做八轮计时，每次读取前留 5 毫秒。累计耗时中位数从 4.270 秒降至 3.314 秒。新版只开普通缓存为 3.279 秒，比预读更快。这里只测本机文件操作。</span><span class="en">These counts allow prefetch to finish. In eight timed passes with a 5 ms lead, median foreground time fell from 4.270 to 3.314 seconds. Cache alone was faster at 3.279 seconds. This measures local file work only.</span></p>
+      <a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/scripts/verified/READS.md"><span class="zh">查看口径与 Lite 复测 ↗</span><span class="en">Protocol and Lite replay ↗</span></a>
     </article>
   </div>
 </div></section>
 <section id="trials" class="chapter"><div class="wrap">
-  <div class="kicker">A / B <b></b> <span class="zh">公开基准对照 · 0.11.0</span><span class="en">Public benchmark samples · 0.11.0</span></div>
-  <h2><span class="zh">提前准备，省下了什么？</span><span class="en">What did preparing ahead save?</span></h2>
-  <p class="trial-copy"><span class="zh">六项公开基准的 13 组样本。每个模型在两种设置下各跑两次，交换先后顺序。历史回查单列。时间包含客户端和模型等待。模型之间的计量方式不同，请在同一模型内对比。</span><span class="en">13 samples across six public benchmarks. Each model ran twice per setting in opposite orders. Memory is shown separately. Times include client and provider waits. Compare within a model, as accounting differs.</span></p>
-  <div class="trial-switch"><div id="trialModels" role="group" aria-label="模型 / Model"></div><select aria-label="任务 / Task" id="trialTask"></select></div>
-  <div class="trial-body"><div class="trial-graph"><div id="trialGist" aria-live="polite"></div><div id="trialBars"></div></div><div class="trial-metrics"><table><thead><tr><th><span class="zh">指标合计</span><span class="en">Totals</span></th><th><span class="zh">关闭</span><span class="en">Off</span></th><th><span class="zh">开启</span><span class="en">On</span></th></tr></thead><tbody id="trialRows"></tbody></table></div></div>
+  <div class="kicker">A / B <b></b> <span class="zh">公开基准抽样 · 0.12.0</span><span class="en">Public benchmark samples · 0.12.0</span></div>
+  <h2><span class="zh">哪些任务能省时间和用量？</span><span class="en">Where does it save time and tokens?</span></h2>
+  <p class="trial-copy"><span class="zh">初测覆盖五类任务、30 个样本。每个模型各做 60 对对照，两轮交换顺序。随后调整过的功能单独复测，初测结果保持原样。可按模型和任务查看耗时、用量与答题表现。</span><span class="en">The initial study covered 30 cases across five workloads, with two passes in reversed order for 60 pairs per model. Later changes were tested separately. Choose a model and task to inspect time, usage and quality.</span></p>
+  <div class="trial-switch">
+    <div id="trialModels" role="group" aria-label="模型 / Model"></div>
+    <select aria-label="任务 / Task" id="trialTask"></select>
+  </div>
+  <div class="trial-body">
+    <div class="trial-graph">
+      <div id="trialMeasure" role="group" aria-label="对比指标 / Compare by"></div>
+      <div id="trialGist" aria-live="polite"></div>
+      <div id="trialBars"></div>
+    </div>
+    <div class="trial-metrics"><table>
+      <thead><tr><th><span class="zh">合计</span><span class="en">Totals</span></th><th id="trialLeft"></th><th id="trialRight"></th></tr></thead><tbody id="trialRows"></tbody>
+    </table></div>
+  </div>
   <p id="trialNote" class="trial-copy"></p>
-  <div class="trial-links"><a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/PAIRED.md"><span class="zh">实验设计与局限 ↗</span><span class="en">Method and limits ↗</span></a><a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/paired-turns.json"><span class="zh">查看逐轮数据 ↗</span><span class="en">Per-turn data ↗</span></a></div>
+  <p id="trialRates"></p>
+  <div class="trial-links">
+    <a class="text-link" id="trialStudy" href="https://github.com/xingchenyd/foreshadow/blob/main/scripts/expanded/PROTOCOL.md"><span class="zh">实验方法 ↗</span><span class="en">Method ↗</span></a>
+    <a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/EXPANDED.md"><span class="zh">结果与局限 ↗</span><span class="en">Results and limits ↗</span></a>
+    <a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/expanded-turns.json"><span class="zh">逐轮数据 ↗</span><span class="en">Per-turn data ↗</span></a>
+    <a class="text-link" href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-0.12.0-results.zip"><span class="zh">离线复算包 ↓</span><span class="en">Offline recount ↓</span></a>
+  </div>
 </div></section>
 <section id="how" class="chapter"><div class="wrap">
   <div class="kicker">01 <b></b> <span class="zh">工作原理</span><span class="en">How it works</span></div>
-  <h2><span class="zh">从一行引用，到一次命中。</span><span class="en">Follow a single read.</span></h2>
+  <h2><span class="zh">文件预读如何命中？</span><span class="en">How does a prefetch hit work?</span></h2>
   <div class="two how-grid">
    <div class="steps">
     <button data-step="0" aria-pressed="true"><small>01</small><span><strong><span class="zh">从引用找到线索</span><span class="en">Spot a dependency</span></strong><span class="desc"><span class="zh">Agent 打开 cart.ts。Foreshadow 看到了它对 price 模块的引用。</span><span class="en">Your agent opens cart.ts. Foreshadow notices an import from the price module.</span></span></span></button>
@@ -264,34 +291,38 @@
   </div>
 </div></section>
 <section id="agent" class="chapter tint"><div class="wrap">
-  <div class="kicker">02 <b></b> Foreshadow Agent · 0.11.0</div>
-  <h2><span class="zh">一个入口，接手整个任务。</span><span class="en">One workspace for the whole task.</span></h2>
+  <div class="kicker">02 <b></b> Foreshadow Agent · 0.12.0</div>
+  <h2><span class="zh">沿着对话，把事情做完。</span><span class="en">Stay with the task, turn by turn.</span></h2>
   <div class="gallery">
-    <div class="choice"><button data-screen="5" aria-pressed="true"><strong><span class="zh">运行中追问</span><span class="en">Follow-ups</span></strong><span class="desc"><span class="zh">Enter 排队，点击修改或调整顺序。Codex 进行中可按 Ctrl / ⌘ + Enter 补充本轮要求。</span><span class="en">Enter queues a follow-up. Edit or reorder it, or steer a live Codex turn with Ctrl / ⌘ + Enter.</span></span></button>
-    <button data-screen="0" aria-pressed="false"><strong><span class="zh">通用工作台</span><span class="en">Workspace</span></strong><span class="desc"><span class="zh">直接说目标，拖入材料或用 @ 引用文件。用 Ctrl + K 查找命令，审查改动后再决定保留或撤销。</span><span class="en">Describe your goal, attach material or mention a file with @. Find actions with Ctrl + K. Keep or undo edits after review.</span></span></button>
-    <button data-screen="1" aria-pressed="false"><strong><span class="zh">预测上下文</span><span class="en">Predictive context</span></strong><span class="desc"><span class="zh">一个开关决定是否提前准备。查看工具评分、每份材料带入了多少内容、答案中的数字在哪些来源出现。</span><span class="en">Choose when to prepare evidence. Inspect tool scores, included text and sources for numbers in the response.</span></span></button>
-    <button data-screen="2" aria-pressed="false"><strong><span class="zh">任务队列</span><span class="en">Task queue</span></strong><span class="desc"><span class="zh">按 Ctrl + J 排队，最多同时运行两项。重启后暂停，手动续排。双 Agent 另需复核与汇总调用。</span><span class="en">Queue jobs with Ctrl + J. Run up to two at once. Resume manually after restart. Paired reviews add reviewer and synthesis calls.</span></span></button>
-    <button data-screen="3" aria-pressed="false"><strong><span class="zh">工作记忆</span><span class="en">Working memory</span></strong><span class="desc"><span class="zh">按需启用跨项目统计。至少三个任务出现相同的文件类型转移，才可能改变预读顺序。偏好文字需单独选中才会发给模型。</span><span class="en">Opt in to local learning. A file-type transition needs at least three tasks to influence ranking. Preferences are only included when you choose.</span></span></button>
-    <button data-screen="4" aria-pressed="false"><strong><span class="zh">模型与强度</span><span class="en">Models and effort</span></strong><span class="desc"><span class="zh">用官方 Codex 选择推理强度。通过本机 Antigravity 在可用的 Gemini 和 Claude 模型间切换，也可配置兼容 API。</span><span class="en">Choose Codex effort or use the official Antigravity CLI for available Gemini and Claude models. You can also configure an API.</span></span></button>
-    <p id="summary" aria-live="polite"></p>
-    <div class="guide"><a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/desktop/README.zh-CN.md"><span class="zh">中文指南</span><span class="en">中文指南</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a><a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/desktop/README.md"><span class="zh">English guide</span><span class="en">English guide</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a></div></div>
-    <figure><button id="preview" aria-label="放大截图 / Enlarge"><img src="./screenshots/harness.png" alt="Foreshadow workspace" loading="lazy"><svg class="ico" aria-hidden="true"><use href="#out"/></svg></button>
-    <figcaption><span data-image="follow-queue"><span class="zh">0.11 实机 · 预算核对时追加一项变更</span><span class="en">0.11 live capture · Queue a budget change</span></span><span data-image="harness" hidden><span class="zh">工作台 · 新任务</span><span class="en">Workspace · New task</span></span>
-    <span data-image="path" hidden><span class="zh">实机 · 预测路径与回复数字来源</span><span class="en">Live app · Predicted steps and numeric matches</span></span>
-    <span data-image="queue" hidden><span class="zh">示例用电记录 · 分析与复核同步执行</span><span class="en">Sample energy readings · Two concurrent sessions</span></span>
-    <span data-image="memory" hidden><span class="zh">本机加密 · 全局与工作区偏好</span><span class="en">Encrypted local preferences · Global and workspace</span></span>
-    <span data-image="connections" hidden><span class="zh">官方客户端 · 模型与推理强度</span><span class="en">Official clients · Models and effort</span></span></figcaption></figure>
+    <div class="choice">
+      <button data-screen="0" aria-pressed="true"><strong><span class="zh">直接说目标</span><span class="en">Start with a goal</span></strong><span class="desc"><span class="zh">拖入材料，用 @ 选择文件或选中几行。模型和推理强度就在输入框下。</span><span class="en">Drop a file, mention one with @ or select a line range. Pick the model and reasoning effort below your message.</span></span></button>
+      <button data-screen="1" aria-pressed="false"><strong><span class="zh">追问与交付</span><span class="en">Follow up and export</span></strong><span class="desc"><span class="zh">保留材料后继续提问。只读会话可排队追问同一份资料。选中一条回复就能导出 Word、Excel、PowerPoint 或 Markdown。</span><span class="en">Pin material for later questions or queue them in read-only conversations. Export a reply to Word, Excel, PowerPoint or Markdown.</span></span></button>
+      <button data-screen="2" aria-pressed="false"><strong><span class="zh">核对预测</span><span class="en">Inspect predictions</span></strong><span class="desc"><span class="zh">看看哪些段落已带入、哪次读取命中了预读、哪份准备没有用上。补读过多时，后续问题会调整材料范围。</span><span class="en">See which passages were included and which reads hit. Repeated rereads change how much context is sent next time.</span></span></button>
+      <button data-screen="3" aria-pressed="false"><strong><span class="zh">从任意一轮分支</span><span class="en">Branch at a turn</span></strong><span class="desc"><span class="zh">回到之前的提问或答复，选一段上下文换模型继续。新分支默认只读，原会话和工作区文件保持原样。</span><span class="en">Go back to a request or answer. Review the context and try another model. Branches start read-only. The parent chat and current files stay intact.</span></span></button>
+      <button data-screen="4" aria-pressed="false"><strong><span class="zh">看清每轮用量</span><span class="en">Check usage by turn</span></strong><span class="desc"><span class="zh">展开任务累计，看缓存占了多少输入、花了多少积分。Astra 按 Standard 费率估算，其他服务只显示能核实的用量。</span><span class="en">Expand task totals to compare cached input with its share of estimated Astra Standard credits. Other providers show available counters.</span></span></button>
+      <p id="summary" aria-live="polite"></p>
+      <div class="guide"><a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/desktop/README.zh-CN.md">中文指南 <svg class="ico" aria-hidden="true"><use href="#out"/></svg></a><a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/desktop/README.md">English guide <svg class="ico" aria-hidden="true"><use href="#out"/></svg></a></div>
+    </div>
+    <figure><button id="preview" aria-label="放大截图 / Enlarge"><img src="./screenshots/workspace-012.png" width="1520" height="1030" alt="Foreshadow workspace" loading="lazy"><svg class="ico" aria-hidden="true"><use href="#out"/></svg></button>
+      <figcaption>
+        <span data-image="workspace-012" data-english="workspace-en-012"><span class="zh">新任务 · 模型、权限与材料</span><span class="en">New task · Model, permissions and materials</span></span>
+        <span data-image="brief-012" data-english="brief-en-012" hidden><span class="zh">从报道提取的签约核对清单</span><span class="en">Pre-signing checklist based on the article</span></span>
+        <span data-image="forecast4-012" data-english="forecast4-en-012" hidden><span class="zh">第四轮 · 已覆盖的原文不再重发</span><span class="en">Turn four · Reusing sections already in context</span></span>
+        <span data-image="fork-012" hidden><span class="zh">分支前检查即将带入的对话</span><span class="en">Context review before branching · Chinese interface</span></span>
+        <span data-image="meter-012" data-english="meter-en-012" hidden><span class="zh">同一会话的四轮用量</span><span class="en">Four turns in one thread</span></span>
+      </figcaption>
+    </figure>
   </div>
- </div></section>
- <section id="configs" class="chapter tint"><div class="wrap two install">
+</div></section>
+<section id="configs" class="chapter tint"><div class="wrap two install">
  <div>
    <div class="kicker">03 <b></b> <span class="zh">开始使用</span><span class="en">Get started</span></div>
    <h2><span class="zh">选择你的工作方式。</span><span class="en">Choose your setup.</span></h2>
    <p><span class="zh">桌面版支持 Codex、Antigravity 和兼容 API。模型决定推理与工具调用能力。已有 Agent 也能单独接入预读 MCP，只有经它读取的文件才使用这份缓存。</span><span class="en">Choose Codex, Antigravity or a compatible API. Reasoning and tool use depend on your model. You can also connect just the MCP server to another agent. Only reads through it use its cache.</span></p>
-   <div class="actions"><a class="cta" href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-win32-x64.zip"><svg class="ico" aria-hidden="true"><use href="#down"/></svg><span class="zh">下载 Windows 版</span><span class="en">Download for Windows</span></a><a class="text-link" href="https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.11.0">SHA-256 <svg class="ico" aria-hidden="true"><use href="#out"/></svg></a></div>
+   <div class="actions"><a class="cta" href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-win32-x64.zip"><svg class="ico" aria-hidden="true"><use href="#down"/></svg><span class="zh">下载 Windows 版</span><span class="en">Download for Windows</span></a><a class="text-link" href="https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.0">SHA-256 <svg class="ico" aria-hidden="true"><use href="#out"/></svg></a></div>
     <div class="mac-block" id="mac-downloads">
       <strong>macOS <span class="zh">预览版</span><span class="en">preview</span></strong>
-      <div class="mac-links"><a href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-darwin-arm64.zip">Apple Silicon ↘</a><a href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.11.0/Foreshadow-Agent-0.11.0-darwin-x64.zip">Intel Mac ↘</a></div>
+      <div class="mac-links"><a href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-darwin-arm64.zip">Apple Silicon ↘</a><a href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.0/Foreshadow-Agent-0.12.0-darwin-x64.zip">Intel Mac ↘</a></div>
       <p><span class="zh">两种架构均通过原生自动化测试。临时签名，未经 Apple 公证。</span><span class="en">Tested on both architectures in native CI. Ad hoc signed, without Apple notarization.</span></p>
       <div class="trial-links"><a class="text-link" href="https://github.com/xingchenyd/foreshadow/blob/main/docs/MACOS.md"><span class="zh">安装说明 ↗</span><span class="en">Install guide ↗</span></a><a class="text-link" href="https://github.com/xingchenyd/foreshadow/issues/1"><span class="zh">参与稳定性测试与 PR ↗</span><span class="en">Report issues and contribute ↗</span></a></div>
     </div>
@@ -308,5 +339,5 @@
 <footer><div class="wrap"><a class="brand" href="#home"><img src="./mark.svg" width="29" height="29" alt="">Foreshadow</a>
  <a href="https://github.com/xingchenyd/foreshadow/blob/main/LICENSE">MIT License</a><a href="https://github.com/xingchenyd/foreshadow/issues"><span class="zh">反馈问题</span><span class="en">Issues</span><svg class="ico" aria-hidden="true"><use href="#out"/></svg></a><a href="https://github.com/xingchenyd/foreshadow"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 1.15a11 11 0 0 0-3.48 21.43c.55.1.75-.24.75-.53v-2.04c-3.06.66-3.7-1.3-3.7-1.3-.5-1.29-1.22-1.63-1.22-1.63-1-.68.08-.67.08-.67 1.1.08 1.68 1.13 1.68 1.13.98 1.68 2.57 1.2 3.2.91.1-.7.38-1.19.7-1.46-2.44-.28-5.02-1.22-5.02-5.45 0-1.2.43-2.18 1.14-2.95-.11-.28-.49-1.4.11-2.9 0 0 .93-.3 3.02 1.13a10.66 10.66 0 0 1 5.5 0c2.1-1.43 3.03-1.13 3.03-1.13.6 1.5.22 2.62.1 2.9.72.77 1.14 1.76 1.14 2.95 0 4.24-2.58 5.17-5.03 5.44.4.35.75 1.01.75 2.04v3.03c0 .3.2.64.76.53A11 11 0 0 0 12 1.15Z"/></svg>GitHub <svg class="ico" aria-hidden="true"><use href="#out"/></svg></a>
 </div></footer>
-<dialog id="zoom"><button aria-label="关闭 / Close">×</button><img alt="Foreshadow Agent" loading="lazy" src="./screenshots/harness.png"></dialog>
+<dialog id="zoom"><button aria-label="关闭 / Close">×</button><img alt="Foreshadow Agent" loading="lazy" src="./screenshots/workspace-012.png"></dialog>
 </body></html>

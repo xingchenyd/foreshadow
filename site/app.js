@@ -37,7 +37,11 @@ function language(en) {
     else url.searchParams.delete('lang');
     link.href = url.href;
   });
-  $('#recording').poster = './screenshots/harness'+(en?'-en':'')+'.png';
+  const still=name=>'./screenshots/'+name+(en?'-en':'')+'-012.png';
+  const player=$('#recording');
+  player.poster=still('workspace');
+  $('#ctxShot').href=$('#ctxShot img').src=still('forecast4');
+  for(const track of player.textTracks)track.mode=track.language===(en?'en':'zh-CN')?'showing':'disabled';
   renderCapture();
   window.renderTrials?.();
   selectStep(stage);
@@ -79,8 +83,8 @@ function switchPanel(trigger, target, show) {
 }
 function renderCapture() {
   const button = $('[data-screen][aria-pressed="true"]');
-  const name = $('[data-image]:not([hidden])').dataset.image;
-  const image = english && name === 'harness' ? name+'-en' : name;
+  const panel=$('[data-image]:not([hidden])').dataset;
+  const image=english&&panel.english||panel.image;
   $('#summary').textContent = button.querySelector('.desc .'+(english?'en':'zh')).textContent;
   for (const img of document.querySelectorAll('#preview img, #zoom img')) {
     img.src = './screenshots/'+image+'.png';
@@ -95,7 +99,7 @@ $('#zoom').onclick = () => $('#zoom').close();
 const args = ['/absolute/path/to/foreshadow/dist/cli.js','direct','--workspace','/absolute/path/to/project'];
 const direct = 'node '+args.join(' ');
 const configs = {
-  build:['git clone --branch agent-v0.11.0 https://github.com/xingchenyd/foreshadow.git','cd foreshadow','npm ci','npm run build'].join('\n'),
+  build:['git clone --branch agent-v0.12.0 https://github.com/xingchenyd/foreshadow.git','cd foreshadow','npm ci','npm run build'].join('\n'),
   direct,
   adaptive:direct+' --prefetch adaptive --task-type auto --stats',
   smart:direct+' --prefetch smart --task-type test --stats',
@@ -133,7 +137,7 @@ const chapters = Array.from(document.querySelectorAll('[data-seek]'));
 function showChapter(){
   const t = Math.floor(movie.currentTime);
   $('#clock').textContent = '00:'+String(t).padStart(2,'0');
-  const current = chapters.findLast(button=>Number(button.dataset.seek)<=t);
+  const current = chapters.findLast(button=>Number(button.dataset.seek)<=movie.currentTime+.005);
   for(const button of chapters)button.setAttribute('aria-pressed',String(button===current));
 }
 for (const button of chapters) button.onclick = () => {
@@ -142,3 +146,4 @@ for (const button of chapters) button.onclick = () => {
   movie.play().catch(()=>movie.focus());
 };
 movie.addEventListener('timeupdate',showChapter);
+movie.addEventListener('seeked',showChapter);

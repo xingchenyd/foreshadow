@@ -58,7 +58,7 @@ html[lang=en] h1{letter-spacing:-.064em;font-weight:665}
 h1 em{background-image:linear-gradient(113deg,#d0f5ff 0%,#7cc5ff 25%,#527eff 49%,#a1c8ff 69%,#9fdfff 86%,#d0f5ff);background-size:220% 100%;animation:iridescence 9s ease-in-out infinite alternate}
 [data-theme=light] h1 em{background-image:linear-gradient(112deg,#1736be,#2f68fa,#4675e3,#1e36d4,#0c319a)}
 @keyframes iridescence{to{background-position:100% 50%}}
-h1 .letter{display:inline-block;transition:transform .45s var(--ease),filter .45s var(--ease);transform-origin:50% 75%}
+h1 .letter{display:inline-block;white-space:pre;transition:transform .45s var(--ease),filter .45s var(--ease);transform-origin:50% 75%}
 h1 .letter:hover{transform:translateY(-.055em) scale(1.04);filter:drop-shadow(0 4px 20px #467dff66)}
 .intro{color:var(--dim);line-height:1.92;font-weight:390;letter-spacing:.012em;font-size:clamp(15px,1.18vw,18px);max-width:26em}
 html[lang=zh-CN] .intro{max-width:100%}
@@ -116,7 +116,7 @@ html:not(.stopped) .play,.stopped .pause{display:none}
 .track button:hover{color:var(--ink)}
 .track .zh{font-family:var(--body)}
 
-.chapter{position:relative}
+.chapter{position:relative;scroll-margin-top:clamp(-64px,-4.4vw,-20px)}
 .chapter.tint{background:radial-gradient(ellipse at 85% 38%,#295aec0c,transparent 56%),var(--tint)}
 .kicker{font-size:13px;font-weight:520;letter-spacing:.11em}
 .kicker b{width:42px;margin-inline:3px;background:linear-gradient(90deg,#3157ff,var(--blue))}

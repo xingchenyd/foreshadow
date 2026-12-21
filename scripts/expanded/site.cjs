@@ -21,6 +21,7 @@ function siteData(data,partial=false) {
     const all=data.results[p],{main}=all;
     const put=(key,pair)=>{
       if(partial&&!pair)return;
+      if(p==='agy'&&['pin','short','pinAll','tables','tableCheck','chinese','restart','focus'].includes(key)&&!pair)return;
       assert(pair?.pairs>0&&pair.cases>0,key+' '+p);
       (studies[key]??={})[p]=display(pair);
     };
