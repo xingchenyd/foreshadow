@@ -54,6 +54,9 @@ async function run() {
   await prompt.fill('梳理采购计划中各组的交付节点。');
   await click('#send');
   await until(s=>s.busy && calls.length===1);
+  await $('#turnClock').waitFor();
+  const started=await $('#turnClock').textContent();
+  assert.match(started,/^\d+:\d{2}$/);
   await $('#queueMessage').waitFor({state:'visible'});
   assert(await $('#steerMessage').isHidden());
   for (const [i,text] of ['将日期和负责人合并到表格中。','标记仍缺报价的采购项。','临时草稿'].entries()){
@@ -83,6 +86,7 @@ async function run() {
   assert(await $('#send').isVisible());
   if(process.env.FS_FOLLOW_SHOTS)await page.screenshot({path:path.join(process.env.FS_FOLLOW_SHOTS,'queued-small.png')});
   assert.equal(calls.length,1);
+  await page.waitForFunction(t=>document.querySelector('#turnClock').textContent!==t,started);
   release[0]();await until(s=>calls.length===2 && s.followUps.items.length===1);
   assert.equal(calls[1],checked.followUps.items[0].text);
   // The local server can observe the next request before the renderer receives
@@ -90,6 +94,7 @@ async function run() {
   await page.waitForFunction(()=>document.querySelectorAll('#followList li').length===1);
   await click('#send');
   await until(s=>!s.busy && s.followUps.reason==='stop');
+  await $('#turnClock').waitFor({state:'hidden'});
   await page.waitForFunction(()=>document.getElementById('followToggle').textContent.trim()==='Resume');
   assert.equal(calls.length,2);
   await click('#followToggle');

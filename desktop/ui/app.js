@@ -395,6 +395,7 @@
     $('welcome').hidden = !welcome;
     messages.hidden = welcome;
     $('progress').hidden = !state.busy;
+    showTime();
     if (changed) {
       previousMessages = [];
       messageNodes.length=0;
@@ -534,6 +535,31 @@
   const full=()=>!state?.busy&&state?.activeCount>=2;
   const busyHint=()=>t('已有两项任务运行，可先写草稿或打开任务队列');
 
+  // Show elapsed time for the active turn, including a task that was
+  // allowed to run in the background. No periodic IPC or model requests.
+  let timeId,started;
+  function showTime(){
+    const clock=$('turnClock');
+    const since=state.busy&&active?.status==='running'?active.updatedAt:null;
+    if(!Number.isFinite(since)){
+      clearInterval(timeId);
+      timeId=started=undefined;
+      clock.hidden=true;
+      return;
+    }
+    clock.title=document.documentElement.lang==='en'?'Elapsed this turn':'本轮已用时间';
+    if(started===since)return;
+    clearInterval(timeId);
+    started=since;
+    const tick=()=>{
+      const s=Math.max(0,Math.floor((Date.now()-started)/1000));
+      clock.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+    };
+    tick();
+    clock.hidden=false;
+    timeId=setInterval(tick,1000);
+  }
+
   function controls() {
     if (!state) return;
     if (!full() && $('warning').hasAttribute('data-capacity')) warn();
@@ -601,7 +627,7 @@
     review.sync(state, disabled);
     extensions.sync(state, disabled, fixed);
     const runningTool=state.messages.findLast(m=>m.role==='tool'&&m.status==='running');
-    $('progressText').textContent = stopping ? t('正在停止…') : runningTool ? runningTool.name+' · '+runningTool.detail : t('正在处理…');
+    $('progressText').textContent = stopping ? t('正在停止…') : runningTool ? [runningTool.name,runningTool.detail].filter(Boolean).join(' · ') : t('正在处理…');
     const send = $('send');
     send.disabled = state.busy ? stopping : disabled || full() || archived || tasks.loading() || (!local && !prompt.value.trim());
     send.classList.toggle('busy', state.busy);

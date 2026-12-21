@@ -118,7 +118,7 @@ function stage(dir,docs,turn,files){
 }
 class AgySession{
   constructor({agyPath=findAgy(),emit=()=>{},spawnImpl=spawn,execImpl=execute,
-    requestTimeout=45000,turnTimeout=600000}={}){
+    requestTimeout=45000,turnTimeout=900000}={}){
     if(!agyPath||!path.isAbsolute(agyPath))throw new Error('请先安装 Google 官方 Antigravity CLI (agy)。');
     Object.assign(this,{agyPath,emit,spawnImpl,execImpl,requestTimeout,turnTimeout});
     this.ready=false;

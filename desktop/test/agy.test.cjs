@@ -227,3 +227,20 @@ test('a catalog timeout cannot mask an authorization or rate error, or reveal ra
     assert.equal(n,count);
   }
 });
+
+test('a slow active turn has a finite deadline, closes and never retransmits',async t=>{
+  const {driver,cwd,calls,frames,events}=await mock(t,{turnTimeout:undefined});
+  assert.equal(driver.turnTimeout,900000);
+  await driver.start({cwd});
+  driver.turnTimeout=300;
+  const timeout=assert.rejects(driver.send('Review these materials'),/回合超时/);
+  await waitUntil(()=>frames.length===1);
+  const [child]=calls;
+  child.push({event:'step_update',step_update:{step_index:1,step_type:'tool',state:'ACTIVE',tool_name:'read_file'}});
+  await timeout;
+  assert(child.killed);
+  assert(!driver.active&&!driver.session);
+  assert.equal(frames.length,1);
+  assert.equal(calls.length,1);
+  assert(!events.some(e=>e.type==='delta'));
+});

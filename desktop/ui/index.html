@@ -157,8 +157,9 @@
         </div>
         <div id="messages" class="column" hidden></div>
         <div id="results" class="column" hidden></div>
-        <div id="progress" class="column" role="status" hidden>
-          <span class="spinner"></span><span id="progressText">正在处理…</span>
+        <div id="progress" class="column" hidden>
+          <span class="spinner"></span><span id="progressText" role="status">正在处理…</span>
+          <span id="turnClock" role="timer" aria-live="off" hidden></span>
         </div>
       </div>
       <button id="latest" class="icon-button" aria-label="跳到最新消息" title="跳到最新消息" hidden><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>

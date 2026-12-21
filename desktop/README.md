@@ -45,6 +45,8 @@ Foreshadow starts the official local [Codex App Server](https://developers.opena
 2. Select **Models → Google Antigravity → Check agy**. Return to the model picker below the composer. To use XHigh, choose `AGY · Gemini 4 Neon (XHigh)`, identified by `gemini-4-neon-xhigh`. If Google offers Claude, select its `AGY` entry. This route uses Antigravity permissions and quota. Model discovery alone cannot confirm a successful turn. Availability also depends on account, region and quota.
 3. Try a short, non-sensitive text task. **agy supports read-only text chat, queue jobs and two-agent runs.** Attach text or use supported `@` references. Run OCR on images first. This route excludes interactive browsing, project writes, terminal access and custom MCP tools.
 
+**Long turns.** The progress line shows the elapsed time for the current turn. Foreshadow waits up to 15 minutes for a single `agy` answer. You can stop earlier. A timeout closes the connection without resubmitting your question. Provider charges may still apply to work already done.
+
 **Data scope.** Foreshadow launches `agy` in a separate temporary directory. It stages supported references and text needed for further reading as snapshots. Explicit references can create snapshots even with prediction off. A completed turn removes the snapshots, and closing the session attempts to remove the directory. Follow-ups can retain conversation context. Review permissions and personal settings in the official CLI. A temporary folder and read-only tool rules alone cannot guarantee OS isolation. Foreshadow history, CLI sessions and provider records may retain input or output after snapshots are removed. [Inspect the adapter](agy.cjs).
 
 ### Other providers and the local demo
