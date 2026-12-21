@@ -113,10 +113,12 @@ async function run(){
   assert.equal(calls.length,2);
   await page.waitForFunction(async()=>!(await window.foreshadow.getState()).busy);
   await $('#stats').click();
+  assert(await $('#cacheCost').isHidden(),'Never display native client pricing for a configured API');
   await $('#turnUsage summary').click();
   await $('#meterTotals td').first().waitFor();
   assert.deepEqual(await $('#meterTotals td').allTextContents(),['402','240','32','434','2']);
   assert.equal(await $('#meterRows tr').count(),2);
+  assert(await $('#cacheCost').isHidden());
   if(process.env.METER_CAPTURE)await page.screenshot({path:process.env.METER_CAPTURE});
   await page.keyboard.press('Escape');
   const thread=calls[1].messages;

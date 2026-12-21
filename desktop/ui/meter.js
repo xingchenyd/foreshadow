@@ -1,12 +1,43 @@
 'use strict';
 // The native clients and configurable API expose different counters.
 // A blank total is preferable to silently counting only the easy turns.
+// Expanding the ledger switches both denominators to the whole task.
+// Token share is relative to the input. Credit share includes the output.
+function drawCacheCost({$,el},data,whole){
+  const panel=$('cacheCost');
+  const cost=whole?data?.sum:data?.turn;
+  panel.hidden=!cost;
+  if(!cost){panel.replaceChildren();return;}
+  const tr=(zh,en)=>document.documentElement.lang==='en'?en:zh;
+  const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:5});
+  const title=tr(whole?'任务缓存读取':'本轮缓存读取',whole?'Cache reads · task':'Cache reads · turn');
+  const tag=el('strong',null,title);
+  const amount=el('span',null,fmt(cost.share)+' / '+fmt(cost.total)+tr(' 预估积分',' est. credits'));
+  const head=el('div','cost-heading');
+  head.append(tag,amount);
+  function part(label,n,d){
+    const percent=n/d*100;
+    const ratio=percent>0&&percent<0.05?'<0.1%':n<d&&percent>=99.95?'>99.9%':percent.toFixed(1)+'%';
+    const row=el('div','cost-part');
+    const progress=el('progress');
+    progress.max=d;
+    progress.value=n;
+    progress.setAttribute('aria-hidden','true');
+    row.title=label+' · '+fmt(n)+' / '+fmt(d);
+    row.append(el('span',null,label),progress,el('span',null,ratio));
+    return row;
+  }
+  panel.replaceChildren(head,
+    part(tr('占输入 Token','Share of input tokens'),cost.cached,cost.input),
+    part(tr('占全部积分','Share of all credits'),cost.share,cost.total));
+}
 function renderMeter({$,el},state,active){
   const panel=$('turnUsage'),book=state.meter;
   const tr=(zh,en)=>document.documentElement.lang==='en'?en:zh;
   const number=n=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:5}):'—';
   panel.hidden=!book||book.turns<2;
   if(panel.hidden||panel.dataset.task!==active?.id)panel.open=false;
+  drawCacheCost({$,el},state.cacheCost,panel.open&&!panel.hidden);
   if(panel.hidden)return;
   panel.dataset.task=active.id;
   const sums=book.sums;

@@ -4,7 +4,7 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { runDemo } = require('./demo.cjs');
 const { beginReview } = require('./review.cjs');
-const {addUsage,finishUsage,standard}=require('./usage.cjs');
+const {addUsage,finishUsage,standard,cacheCost}=require('./usage.cjs');
 const {excerpt,rootBinding,apiBinding}=require('./branches.cjs');
 const { prepareTurn } = require('./deliverables.cjs');
 const { DEFAULT_PREFETCH, ranked, validPrefetch } = require('./prefetch.cjs');
@@ -102,6 +102,7 @@ class Workspace {
       messages:display.visible(t),
       usage:t?.usage || null,
       standardCredits:standard(t),
+      cacheCost:cacheCost(t),
       meter:t?.meter||null,
       canContinue:Boolean(t && (this.liveId === t.id || t.status === 'draft') && t.provider !== 'local')
     };

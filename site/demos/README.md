@@ -34,4 +34,8 @@ Foreshadow Agent 0.12 development build on Windows, recorded from [5cf0a7c](http
 
 All 23,186 source characters were introduced across turns 1–3. The fourth turn reused the thread and still consumed 22,396 input tokens including 515 uncached. No page reads or prefetch hits occurred. “Usual” is the length of an alternative first message assembled locally. Only one setting went to the provider here. Use the [paired experiments](../../scripts/expanded/PROTOCOL.md) for comparisons.
 
+[用量截图](../screenshots/meter-012.png)重新打开了录屏的本地记录，用新版界面展示同一笔用量。四轮共 82,009 个输入 Token，其中 74,452 个命中缓存。按 [Astra Standard 参考费率](https://help.openai.com/en/articles/12642688-chatgpt-rate-card-for-plus-pro-and-business)估算，缓存读取占 0.74452 / 3.79792 积分。实际以服务商账单为准。
+
+The [meter screenshot](../screenshots/meter-en-012.png) reopens the same recorded session in the updated app. Cache reads represented 90.8% of input tokens but only 19.6% of estimated Standard credits including output. The local client version shown when reopening can differ from the one used for the original turns.
+
 Video · H.264 · 1520 × 1030 · 30 fps · 50.9 s · SHA-256 `1dbb76c1cd2dbaf2c773ad0e2c21b4fd07978f5dae02c06e82363e6fec07805e`.

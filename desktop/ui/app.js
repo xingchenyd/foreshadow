@@ -457,7 +457,7 @@
       ...(active?.provider==='codex'&&Number.isFinite(usage?.cached)&&usage.input>=usage.cached?[
         [t('本轮非缓存输入 Token'),usage.input-usage.cached]
       ]:[]),
-      ...(Number.isFinite(state.standardCredits)?[[t('本轮折算积分'),state.standardCredits]]:[]),
+      ...(Number.isFinite(state.standardCredits)&&!state.cacheCost?.turn?[[t('本轮折算积分'),state.standardCredits]]:[]),
       ...(active?.provider==='agy'?[
         [t('已记录模型回复步骤'),usage?.responses],[t('思考 Token'),usage?.thinking],[t('服务报告总 Token'),usage?.total]
       ]:[]),
@@ -800,7 +800,7 @@
     $('metrics').showModal();
   };
   $('turnUsage').ontoggle = () => {
-    if ($('turnUsage').open) renderMeter({$,el},state,active);
+    if ($('metrics').open) renderMeter({$,el},state,active);
   };
   $('confirmDelete').onclick = () => {
     const id = deleteId;

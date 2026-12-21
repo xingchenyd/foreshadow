@@ -182,6 +182,8 @@ Before sending, use **Prefetch and task options** to choose Adaptive, Smart, Bal
 
 Open **Usage** to distinguish local tool reuse from model-reported tokens. A file hit can also come from a previous explicit read. Codex input tokens include cached input. For agy, use its reported total. Cache-read and thinking counters are reported separately and can overlap other counters. A response step does not establish a billable model request. Request bytes cannot be converted directly to tokens.
 
+The Astra meter compares the share of input tokens served from cache with the share of estimated credits spent on cache reads. It shows the latest turn by default. Expand **Task total** to switch to cumulative values. In the recorded four-turn example, 74,452 cached tokens made up 90.8% of the input. They accounted for 0.74452 of 3.79792 estimated credits, or 19.6%. Incomplete or inconsistently priced totals have no chart.
+
 ![Inspect usage this turn and for the conversation](../site/screenshots/meter-en-012.png)
 
 [Read-ahead, ordinary caching and timings](../docs/PREDICTION_REAL.md)

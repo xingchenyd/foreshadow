@@ -25,6 +25,21 @@ function addUsage(job,event){
 function standard(task){
   return task?.provider==='codex'&&task.model==='gpt-6.3-astra'&&task.status==='completed'?credits(task.usage):null;
 }
+// Compute each cache component with the same price function as the turn.
+// Never price a partial record or use another client's cache semantics.
+function cacheCost(task){
+  if(task?.provider!=='codex'||task.model!=='gpt-6.3-astra')return null;
+  function split(usage,total){
+    if(!(total>0)||!(usage?.input>0)||credits(usage)!==total)return null;
+    const {input,cached}=usage;
+    const share=credits({input:cached,cached,output:0});
+    return {input,cached,share,total};
+  }
+  const book=task.meter;
+  const turn=split(task.usage,standard(task));
+  const sum=book?.turns>1&&book.turns===book.reported?split(book.sums,book.sums.standard):null;
+  return turn||sum?{turn,sum}:null;
+}
 function finishUsage(job){
   const task=job.task;
   if(!['codex','agy','api'].includes(task.provider))return;
@@ -49,4 +64,4 @@ function finishUsage(job){
   book.rows.push(row);
   if(book.rows.length>KEEP)book.rows.shift();
 }
-module.exports={addUsage,finishUsage,standard};
+module.exports={addUsage,finishUsage,standard,cacheCost};
