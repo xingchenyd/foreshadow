@@ -39,6 +39,7 @@
   let previousMessages = [];
   const messageNodes=[];
   const groupReads=readGroups({el,icon});
+  const reading=readingPositions(stream,messageNodes);
   let deleteId = null;
   const drafts = new Map();
   const collapsed = new Set();
@@ -89,7 +90,7 @@
       chat.locate(hit.phrase,messageNodes[at]);
     }) });
   const trail = createReadTrail({ $, el, icon, openFile: panels.preview, reference: path => quick.reference(path) });
-  const chat = createChatTools({ $, el, icon, prompt, panels, warn, pause: () => { following=false; } });
+  const chat = createChatTools({ $, el, icon, prompt, panels, warn, pause: () => { reading.stop(); following=false; } });
 
   const answers=createAnswers({el,codeBlock,preview:panels.preview,browse:browserDesk.suggest,updated:updateScroll});
   function el(tag, className, text) {
@@ -384,6 +385,7 @@
 
   function updateScroll() {
     if (following) stream.scrollTop = stream.scrollHeight;
+    else reading.adjust(answers.rendering);
     $('latest').hidden = following || messages.hidden;
   }
 
@@ -611,10 +613,11 @@
 
   function render(next) {
     const before = state;
+    const changed = before?.activeId !== next.activeId;
+    if(changed)reading.leave(before,next,following);
     state = next;
     tasks.enter(state,before);
     active = state.sessions.find(item => item.id === state.activeId) || null;
-    const changed = before?.activeId !== state.activeId;
     if (changed || (before && before.cwd !== state.cwd)) {
       if (before && prompt.value) drafts.set(draftKey(before), prompt.value);
       const key = draftKey(state);
@@ -662,6 +665,7 @@
     renderMessages(changed);
     if(changed)branches.sync(state,locked());
     chat.sync(changed);
+    if(changed&&reading.enter(state))following=false;
     stats();
     updateScroll();
     if (!before || changed || (before.busy && !state.busy && document.activeElement === document.body)) focusPrompt();
@@ -899,10 +903,11 @@
   }
   prefetch.onchange = () => setStrategy(prefetch.checked ? lastStrategy : 'off', settings.taskType, settings.gitHistory);
   stream.onscroll = () => {
-    following = stream.scrollHeight - stream.scrollTop - stream.clientHeight <= 60;
+    following = !reading.restoring() && stream.scrollHeight - stream.scrollTop - stream.clientHeight <= 60;
     $('latest').hidden = following || messages.hidden;
   };
   $('latest').onclick = () => {
+    reading.stop();
     following = true;
     updateScroll();
   };

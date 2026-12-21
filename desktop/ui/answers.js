@@ -216,6 +216,7 @@ function createAnswers(options){
     // deltas that arrived faster than this window can paint.
     pending.delete(state);pending.add(state);schedule();
   }
-  return {set,text:node=>byMessage.get(node)?.text||''};
+  return {set,text:node=>byMessage.get(node)?.text||'',rendering:()=>
+    !!current?.state.body.isConnected||[...pending].some(part=>part.body.isConnected)};
 }
 if(typeof module!=='undefined')module.exports={answerTarget,readableEntities};

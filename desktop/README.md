@@ -157,6 +157,8 @@ API command requests accept a single visible line up to 800 characters. The manu
 
 ## Workspaces, history and privacy
 
+Scroll up in a long answer and switch tasks. When you return, the app restores the paragraph and the expanded reads where possible. Click **Jump to latest** to follow new replies again. Reading positions last only for this window and are discarded if older messages have rotated out of history.
+
 - **Folders** **New task** keeps the current directory. **New workspace** creates `Foreshadow\Workspaces\Task-…` under your system Documents folder. Sending without a selected directory creates one automatically. The OS determines the location of Documents.
 - **Switch and find** Open an independent project with Ctrl+O and start a second task. When both slots are busy you can still draft a new task, open history or queue a job. Press Ctrl+K and enter two or more characters to search retained questions and answers locally. For a single character, select **Tasks**. Open a match and use Ctrl+F to continue in that conversation. Search makes no model call. Rename or pin a task in the sidebar.
 - **Continue from an earlier turn** Branch at a completed answer or edit a past question. Choose a model and effort, find context by topic and review up to 5,000 characters. An edited question starts with the context preceding it. You choose when to send. The new branch defaults to read-only. Authorize edits separately. It shares the current directory, leaves files as they are and inherits no old attachments or temporary permissions.
