@@ -13,6 +13,7 @@
     "package:win": "node package.cjs win32",
     "package:mac": "node package.cjs darwin",
     "test:mac": "node scripts/smoke-macos.cjs",
+    "test:bundle": "node scripts/verify-bundle.cjs",
     "test:site": "node scripts/smoke-site.cjs",
     "test:ui": "node scripts/smoke-ui.cjs && node scripts/smoke-delivery.cjs && node scripts/smoke-jobs.cjs && node scripts/smoke-browser.cjs && node scripts/smoke-context.cjs && node scripts/smoke-answers.cjs && node scripts/smoke-followups.cjs"
   },

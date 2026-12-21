@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { _electron } = require('playwright-core');
-const executablePath = require('electron');
+const executablePath = process.argv[2] ? path.resolve(process.argv[2]) : require('electron');
 
 const desktop = path.resolve(__dirname, '..');
 const temp = fs.realpathSync.native(os.tmpdir());
@@ -73,7 +73,7 @@ async function smoke() {
   // A non-existent explicit executable disables Codex discovery, even on a signed-in machine.
   const env = { ...process.env, FORESHADOW_CODEX_PATH: path.join(root, 'absent'), NO_PROXY: '127.0.0.1' };
   delete env.ELECTRON_RUN_AS_NODE;
-  app = await _electron.launch({ executablePath, args: [desktop, '--user-data-dir=' + profile], env });
+  app = await _electron.launch({ executablePath, args: [...(process.argv[2] ? [] : [desktop]), '--user-data-dir=' + profile], env });
   const page = await app.firstWindow();
   const errors = [];
   page.on('pageerror', err => errors.push(err.message));

@@ -3,7 +3,6 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { Resvg } = require('@resvg/resvg-js');
 const manifest = require('./package.json');
 
 const appFiles = [
@@ -23,6 +22,7 @@ const workerFiles = [
 module.exports={appFiles,workerFiles};
 
 async function makeIcons(stage,source,mac) {
+  const { Resvg } = require('@resvg/resvg-js');
   const svg = fs.readFileSync(path.join(source,'ui','logo.svg'));
   const raster = value => new Resvg(svg,{fitTo:{mode:'width',value}}).render().asPng();
   fs.writeFileSync(path.join(source,'ui','logo.png'),raster(512));

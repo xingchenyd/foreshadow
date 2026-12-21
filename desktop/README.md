@@ -216,6 +216,6 @@ npm --prefix desktop run test:ui
 npm --prefix desktop start
 ```
 
-After closing the app, run `npm --prefix desktop run package:win`. The output folder is `desktop/dist/Foreshadow Agent-win32-x64`.
+After closing the app, run `npm --prefix desktop run package:win`. The output folder is `desktop/dist/Foreshadow Agent-win32-x64`. `npm --prefix desktop run test:bundle` verifies the packaged sources, worker, OCR resources and native bindings using the bundled Electron runtime. `python desktop/scripts/archive-win.py desktop/dist` creates a new ZIP and SHA-256 file and checks every archived file against the unpacked build. Use Python 3.10+ and a fresh output directory if the same version already exists.
 
 On a Mac, run `npm --prefix desktop run package:mac` to build for the current architecture. See [macOS build and verification](../docs/MACOS.md#english).

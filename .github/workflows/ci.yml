@@ -51,6 +51,14 @@ jobs:
         if: runner.os == 'Linux'
         run: npm --prefix desktop run test:site
 
+      - name: Build a native Windows release and check every ZIP entry
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          npm --prefix desktop run package:win
+          npm --prefix desktop run test:bundle
+          python desktop/scripts/archive-win.py desktop/dist
+
       - name: Check the native DSH hook and recount Workspace measurements
         shell: bash
         run: |

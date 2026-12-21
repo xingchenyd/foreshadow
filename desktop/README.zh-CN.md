@@ -216,6 +216,6 @@ npm --prefix desktop run test:ui
 npm --prefix desktop start
 ```
 
-退出后运行 `npm --prefix desktop run package:win`，输出目录为 `desktop/dist/Foreshadow Agent-win32-x64`。
+退出后运行 `npm --prefix desktop run package:win`，输出目录为 `desktop/dist/Foreshadow Agent-win32-x64`。执行 `npm --prefix desktop run test:bundle`，使用随包提供的 Electron 核对源码、后台线程、OCR 资源和本机依赖。用 Python 3.10 或更新版本执行 `python desktop/scripts/archive-win.py desktop/dist` 会生成 ZIP 和 SHA-256 文件，并逐一核对压缩包内的文件。如已有同版本文件，请另选输出目录。
 
 在 Mac 上使用 `npm --prefix desktop run package:mac` 生成当前架构的应用。参阅 [macOS 构建与验证](../docs/MACOS.md)。

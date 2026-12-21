@@ -71,6 +71,7 @@ jobs:
         run: |
           app="$RUNNER_TEMP/verify/Foreshadow Agent.app"
           exe="$app/Contents/MacOS/Foreshadow Agent"
+          npm --prefix desktop run test:bundle -- "$app"
           npm --prefix desktop run test:mac -- "$app"
           node desktop/scripts/smoke-delivery.cjs "$exe"
           node desktop/scripts/smoke-context.cjs "$exe"
