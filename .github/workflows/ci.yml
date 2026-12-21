@@ -34,15 +34,25 @@ jobs:
       - name: Run full unit, integration & adversarial regression suites
         run: npm test
 
-      - name: Validate paired evidence and check public trial totals offline
-        run: node scripts/paired/report.cjs --check
+      - name: Recount published results without the desktop dependencies
+        shell: bash
+        run: |
+          node scripts/paired/report.cjs --check
+          node --test scripts/expanded/report.test.cjs
+          node scripts/expanded/recount.cjs
 
       - name: Test agent backends, local demo and task history
+        shell: bash
         run: |
           npm --prefix desktop ci --ignore-scripts
           node --test "desktop/test/*.test.cjs"
 
+      - name: Check both site languages and compare all published trials in Chrome
+        if: runner.os == 'Linux'
+        run: npm --prefix desktop run test:site
+
       - name: Check the native DSH hook and recount Workspace measurements
+        shell: bash
         run: |
           npm --prefix integrations/dsh test
           python scripts/context-score.py
@@ -50,6 +60,7 @@ jobs:
         run: node scripts/replay-context.mjs > replay.json
 
       - name: Recount SWE-bench traces and verify session memory
+        shell: bash
         run: |
           python scripts/swe-check.py
           node --test scripts/longmem/eval.test.cjs
