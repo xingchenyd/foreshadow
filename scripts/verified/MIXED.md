@@ -35,3 +35,18 @@ node "$ROOT/scripts/verified/mini.cjs" --check
 ```
 
 The last command validates counters in the published files. Append the new output directory to that command to compare the replayed input and output digests per ID with both files.
+
+## Results on the 335 remaining issue IDs
+
+Both routes met the retention criteria in both submissions. All four modes delivered identical checked outputs on the same trace. Time is cumulative foreground seconds over eight rotations. The first-call column reports the change in time relative to the earlier implementation of **that same mode**. A positive change is slower.
+
+| Public trace | Mode | Earlier → current seconds | Reduction | First call | Faster median, mixed IDs |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [GPT](../../docs/mini-gpt.json), 3,275 actions including 782 searches | Cache | 33.7453 → 30.8412 | 8.61% | +0.57% | 194/223 |
+| GPT | Adaptive | 34.0694 → 30.3730 | 10.85% | +0.64% | 212/223 |
+| [Gemini](../../docs/mini-gemini.json), 3,863 actions including 1,234 searches | Cache | 71.5189 → 64.5780 | 9.71% | −1.40% | 225/268 |
+| Gemini | Adaptive | 71.5301 → 64.0935 | 10.40% | +2.41% | 239/268 |
+
+The improvement over the **new cache** is much smaller. Adaptive saved 1.52% on the GPT traces and 0.75% on Gemini. The largest gains came from reuse during search. In adaptive mode, total search time fell by 27.51% and 18.87% respectively. Total file-view time fell by 1.10% and 1.90%. First accesses can cost more.
+
+Across the eight rotations, 1,512 of 1,608 retained GPT sources and 2,256 of 3,312 Gemini sources were subsequently opened. Admitted prefetch bytes fell from 57,013,149 to 47,667,443 on GPT and 64,094,346 to 47,327,882 on Gemini. As reuse took over, fewer predictions resulted in a read-ahead hit. The earlier GPT path had 1,204 hits in 2,166 attempts and the new one had 638 in 1,556. On Gemini those counts were 1,274/2,553 and 630/1,580. We keep reuse because less work reached the foreground even with that lower precision. The trace names identify the public submissions. No model was queried during replay and these timings cannot measure end-to-end agent speed or model costs.
