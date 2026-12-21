@@ -305,6 +305,7 @@ function stats(pairs,draws=0){
   return {cases:new Set(pairs.map(p=>p.id)).size,pairs:pairs.length,...f1,
     faster:pairs.filter(p=>p.left.ms>p.right.ms).length,
     fewerTokens:pairs.filter(p=>p.left.tokens>p.right.tokens).length,
+    ...('credits' in a?{fewerCredits:pairs.filter(p=>round(p.left.credits)>round(p.right.credits)).length}:{}),
     improved:pairs.filter(p=>p.left.correct<p.right.correct).length,
     regressed:pairs.filter(p=>p.left.correct>p.right.correct).length,
     medianMsSaved:median(pairs.map(p=>p.left.ms-p.right.ms)),left:a,right:b,savings,sharedMix:sharedMix(pairs),
@@ -477,6 +478,29 @@ function gather(base){
     anchors:readRuns(anchors,false,repairs)};
 }
 
+function validateRouting(name,runs){
+  if(name==='navigation'||name==='adjacent')assert(comparisons(runs,'codex').every(p=>p.identical));
+  if(name==='briefs')for(const r of runs)assert(r.rows.every(q=>(q.policy===null)===(r.arm==='off')));
+  if(name==='reading')for(const r of runs){
+    assert(r.rows.every(q=>q.policy===null&&q.hits===0));
+    if(r.arm==='native'){
+      const restart=runs.find(b=>b.provider===r.provider&&b.id===r.id&&b.rep===r.rep&&b.arm==='restart');
+      assert.equal(r.rows[0].sha,restart.rows[0].sha);
+    }
+  }
+  if(name==='retained'||name==='shorter')for(const r of runs){
+    assert(Object.hasOwn(model,r.provider));
+    if(r.arm==='off')assert(r.rows.every(q=>q.policy===null));
+    if(r.arm==='rank')assert(r.rows.every(q=>q.reason!=='pinned'));
+    if(r.arm==='on')assert.equal(r.rows[0].reason,'pinned');
+  }
+  if(name==='anchors')for(const r of runs){
+    assert(repairs.providers.includes(r.provider)&&r.id.startsWith('W'));
+    if(r.arm==='off')assert(r.rows.every(q=>q.policy===null));
+  }
+  if(name==='primary'||name==='history')for(const r of runs)if(r.arm!=='on')assert(r.rows.every(q=>q.policy===null));
+}
+
 function validate(raw){
   assert.deepEqual(Object.keys(raw).sort(),['adjacent','adjacentControls','anchorControls','anchors','briefs','chinese','controls','excludedPilots','meetings','navigation','navigationControls','primary','reading','retained','revisions','shorter','tableCheck','tables']);
   assert.deepEqual(raw.revisions,revisions);
@@ -494,43 +518,20 @@ function validate(raw){
   validateRuns(raw.briefs,briefs);
   validateRuns(raw.meetings,speech);
   validateRuns(raw.chinese,chinese);
-  for(const run of raw.briefs){
-    if(run.arm==='off')assert(run.rows.every(q=>q.policy===null));
-    else assert(run.rows.every(q=>q.policy!==null));
-  }
   validateRuns(raw.reading,threads);
   validateRuns(raw.retained,retained);
   validateRuns(raw.shorter,retained.additional);
   validateRuns(raw.anchors,repairs);
   validateRuns(raw.navigation,navigation);
   validateControls(raw.navigationControls,raw.navigation,navigation);
-  assert(comparisons(raw.navigation,'codex').every(p=>p.identical));
   const which=neighborDesign(raw.adjacent);
   validateRuns(raw.adjacent,which);
   validateControls(raw.adjacentControls,raw.adjacent,which);
-  assert(comparisons(raw.adjacent,'codex').every(p=>p.identical));
   const used=raw.adjacent.some(r=>r.rep===1&&shortProbe.lines.includes(r.id)&&total(r).requested);
   assert.equal(used,which===adjacent);
   validateControls(raw.controls,raw.primary,trials);
   validateControls(raw.anchorControls,raw.anchors,repairs);
-  for(const r of raw.reading){
-    assert(r.rows.every(q=>q.policy===null&&q.hits===0));
-    if(r.arm==='native'){
-      const restart=raw.reading.find(b=>b.provider===r.provider&&b.id===r.id&&b.rep===r.rep&&b.arm==='restart');
-      assert.equal(r.rows[0].sha,restart.rows[0].sha);
-    }
-  }
-  for(const r of [...raw.retained,...raw.shorter]){
-    assert(Object.hasOwn(model,r.provider));
-    if(r.arm==='off')assert(r.rows.every(q=>q.policy===null));
-    if(r.arm==='rank')assert(r.rows.every(q=>q.reason!=='pinned'));
-    if(r.arm==='on')assert.equal(r.rows[0].reason,'pinned');
-  }
-  for(const r of raw.anchors){
-    assert(repairs.providers.includes(r.provider)&&r.id.startsWith('W'));
-    if(r.arm==='off')assert(r.rows.every(q=>q.policy===null));
-  }
-  for(const r of raw.primary)if(r.arm!=='on')assert(r.rows.every(q=>q.policy===null));
+  for(const name of ['primary','anchors','briefs','navigation','adjacent','reading','retained','shorter'])validateRouting(name,raw[name]);
 }
 
 // Apply the written comparisons to the complete pairs, including failures.
@@ -608,5 +609,5 @@ function main(){
   show(data.primary);
 }
 if(require.main===module)main();
-module.exports={readRuns,sanitize,decisions,speechResults,chineseResults,overview,stats,comparisons,total,show,summary,sharedMix,readingResults,pinnedResults,shorterResults,repairResults,
+module.exports={validateRouting,shortProbe,readRuns,sanitize,decisions,speechResults,chineseResults,overview,stats,comparisons,total,show,summary,sharedMix,readingResults,pinnedResults,shorterResults,repairResults,
   validateRuns,validateControls,controlsFor,pilotSummary,gather,validate,breakdown,intervals};

@@ -12,7 +12,7 @@ FILES = ['LICENSE', 'scripts/swe-views.json', 'desktop/context-policy.cjs',
          'desktop/linked-passages.cjs', 'site/trials-data.js', 'docs/EXPANDED.md']
 # Explicit lists keep private data, paths and locally generated fixtures out.
 for folder, ext, names in [
-    ('scripts/expanded', 'cjs', '''recount report report.test overview site live threads adjacent repair-study
+    ('scripts/expanded', 'cjs', '''recount report report.test compare overview site live threads adjacent repair-study
         retained briefs chinese speech navigation tables history recall preparation grounding
         checklists meetings han news linked'''),
     ('scripts/expanded', 'json', 'selection quality quality-additional tables tables-next repairs'),

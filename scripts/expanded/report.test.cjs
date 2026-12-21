@@ -61,6 +61,13 @@ test('aggregate paired times, not percentages, keep repeated trials together in 
   assert.equal(summary.left.ms,8000);
   assert.equal(summary.right.ms,4000);
   assert.equal(summary.savings.ms,50);
+  assert.equal(summary.faster,2);
+  assert.equal(summary.fewerTokens,0);
+  assert.equal(summary.fewerCredits,0);
+  const priced=pairs.map(p=>structuredClone(p));
+  priced[0].left.credits+=.00001;
+  priced[1].left.credits+=Number.EPSILON;
+  assert.equal(stats(priced).fewerCredits,1);
   assert.deepEqual(summary.interval.ms,[50,50]);
   assert.deepEqual(summary.interval.qualityPoints,[0,0]);
   assert.equal(summary.sharedMix.saving,0);
@@ -259,4 +266,27 @@ test('Markdown recount retains regressions and distinguishes F1 from passed chec
   assert.throws(()=>score({...row,left:{checks:31}}));
   assert.throws(()=>reduction(row,'credits'));
   assert.throws(()=>reduction({...row,left:{ms:0}},'ms'));
+});
+
+test('single-study checks keep all repetitions without a pilot or another provider',()=>{
+  const {choose}=require('./compare.cjs');
+  const {validateRouting}=require('./report.cjs');
+  const primary=choose('primary','agy');
+  const history=choose('history','codex');
+  assert.equal(primary.lines.length,30);
+  assert.equal(history.lines.length,22);
+  assert.deepEqual(primary.providers,['agy']);
+  assert.equal(choose('tables','codex').pair('U015').length,6);
+  assert.equal(choose('tableCheck','codex').pair('V015').length,4);
+  assert.equal(choose('tables','agy').pair('U015').length,4);
+  for(const name of ['meetings','navigation','adjacent'])assert.throws(()=>choose(name,'agy'));
+  assert.throws(()=>choose('unknown','codex'));
+  assert.throws(()=>choose('toString','codex'));
+  assert.throws(()=>choose('reading','unknown'));
+  const native={id:'Q1',arm:'native',provider:'codex',rep:1,rows:[{sha:'x',hits:0,policy:null}]};
+  const restart={...native,arm:'restart'};
+  validateRouting('reading',[native,restart]);
+  assert.throws(()=>validateRouting('reading',[native,{...restart,rows:[{...native.rows[0],sha:'y'}]}]));
+  assert.throws(()=>validateRouting('primary',[{arm:'off',rows:[{policy:'ranked'}]}]));
+  assert.throws(()=>validateRouting('retained',[{arm:'on',rows:[{reason:'not-pinned'}]}]));
 });

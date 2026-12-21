@@ -3,7 +3,8 @@
 // provider transcripts, account metadata, source documents or customer records.
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const root=path.resolve(__dirname,'../..');
-const files=['docs/paired-turns.json','site/trials-data.js','docs/paired-totals.csv'].map(f=>path.join(root,f));
+// This frozen 0.11 archive no longer controls the public 0.12 study.
+const files=['docs/paired-turns.json','docs/paired-totals.csv'].map(f=>path.join(root,f));
 const check=process.argv[2]==='--check';
 if(!check)assert(process.argv[2],'pass a private experiment directory or --check');
 const models={codex:'gpt-6.3-astra',agy:'gemini-4-neon-xhigh'};
@@ -11,7 +12,7 @@ const sets={SCBench:['S36','S40'],ConvFinQA:['F12'],LongMemEval:['L0','L70','L23
 const ids=Object.values(sets).flat(),count={S:4,F:7,L:1,T:3,G:2,W:2};
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
 const original=check?read(files[0]):null;
-const rows=[],summaries=[],csv=['model,benchmark,arm,pairs,turns,passed,checks,ms,input,cache_read,output,total,standard_credits,cold_first_turn_credits'];
+const rows=[],csv=['model,benchmark,arm,pairs,turns,passed,checks,ms,input,cache_read,output,total,standard_credits,cold_first_turn_credits'];
 const sum=(a,f)=>a.reduce((v,x)=>v+f(x),0);
 const median=a=>{a=[...a].sort((a,b)=>a-b);return (a[Math.floor(a.length/2)]+a[Math.floor((a.length-1)/2)])/2;};
 const n=x=>{assert(Number.isSafeInteger(x)&&x>=0,'invalid count '+x);return x;};
@@ -56,10 +57,9 @@ for(const [provider,model] of Object.entries(models)){
    const data=tasks[bench]={...arms,pairs:paired.length,median:median(paired.map(x=>x.delta)),faster:paired.filter(x=>x.delta>0).length,bothPassed:paired.filter(x=>x.both).length,reductionPct:Object.fromEntries(['ms','total','credits','cold'].map(k=>[k,reduce(k)]))};
    console.log(provider,bench,data.off.passed,data.on.passed,data.on.checks,data.off.ms,data.on.ms,'change',data.reductionPct.ms,data.reductionPct.total,data.reductionPct.credits);
  }
- summaries.push({provider,model,tasks});
 }
 assert.equal(rows.length,104);assert.equal(sum(rows,r=>r.rows.length),256);
-const data=[JSON.stringify(rows,null,1)+'\n','window.trialData = '+JSON.stringify(summaries)+';\n',csv.join('\n')+'\n'];
+const data=[JSON.stringify(rows,null,1)+'\n',csv.join('\n')+'\n'];
 for(const [i,f] of files.entries()){
  if(check)assert.equal(fs.readFileSync(f,'utf8').replaceAll('\r',''),data[i],path.basename(f));
  else fs.writeFileSync(f,data[i]);
