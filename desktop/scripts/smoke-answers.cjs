@@ -65,15 +65,21 @@ async function main(){
   assert.equal(await $('#fileBody .source').textContent(),source);
   assert.equal(await $('#fileBody mark').textContent(),'二月确认 12 份\n三月确认 15 份\n');
   await shot('lines');
+  // Below 1100px the inspector occupies the chat area. Follow the same
+  // close and reopen path as a user on a small display.
+  const narrow=await page.evaluate(()=>matchMedia('(max-width: 1099px)').matches);
+  if(narrow)await $('#closeInspector').click();
   await $('.answer-link').last().click();
   assert.equal(await $('#browseUrl').inputValue(),'https://example.org/reference');
   await page.keyboard.press('Escape');
   await $('#themeToggle').click();
   await $('#languageToggle').click();
   await $('.chat-table').waitFor();
+  if(narrow)await $('.answer-link').first().click();
   await $('#fileBody mark').waitFor();
   assert.equal(await $('#fileBody .source').getAttribute('data-range'),'#L2-L3');
   await shot('light');
+  if(narrow)await $('#closeInspector').click();
   const open=id=>page.evaluate(id=>window.foreshadow.openTask(id),id);
   const end=()=>page.evaluate(()=>{const e=document.getElementById('stream');return e.scrollHeight-e.scrollTop-e.clientHeight<2;});
   await open('long-reply');
