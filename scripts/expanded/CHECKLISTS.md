@@ -9,3 +9,7 @@ For every question, count any annotated paragraph, and separately every paragrap
 At each of 3,200 and 5,880 units require more questions with a complete evidence set, no decrease in any-evidence questions or fully covered papers, and at most one percent more text overall. If the larger budget fails, do not ship. If only the smaller one fails, keep the old behavior below 5,880. Keep the comparison even if the result is negative.
 
 Use the input from [grounding.py](grounding.py) and the two modules `context-policy.cjs` and `linked-passages.cjs` from the control in one folder outside the checkout. Run `node /path/to/scripts/expanded/checklists.cjs --held held.json /control/context-policy.cjs checklists.json` in the private data directory. Recount the published data with `node scripts/expanded/checklists.cjs --check`.
+
+## Outcome
+
+On 211 eligible papers and 697 questions, the grouped selector changed 160 selections at each budget. At 3,200 units, questions with a complete set rose from 171 to 179 and fully covered lists rose from 10 to 11. At 5,880 they went from 291 to 300 and 27 to 32. The respective character totals changed by −0.04% and −0.28%. Both passed. This still leaves 397 questions without a complete set at 5,880, so the agent keeps a reader for the rest. [Per-paper counts](../../docs/checklists.json) include every eligible paper.
