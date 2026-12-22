@@ -2,6 +2,12 @@
 
 [桌面指南](../desktop/README.zh-CN.md) · [Desktop guide](../desktop/README.md) · [配对实验 / Trials](EXPANDED.md) · [文件回放 / Replay](PREDICTION_REAL.md)
 
+## 两种架构 / Two architectures
+
+- [0.12.0 预测式上下文 / Predictive context](EXPANDED.md) 在本地准备文件、选取片段、跨轮复用原文。The harness stages files locally, selects relevant passages and reuses source material on follow-ups.
+- [0.12.2 自适应执行 / Adaptive execution](SCHEDULING.md) 保留原有能力，按项目、模型、任务和反馈调整策略。它使用现有的工作记忆、执行和计量路径，无需额外插件。The existing workspace, memory and metering code evaluates each strategy within a project, model and task profile. Learning is opt-in.
+- [0.12.1 首轮试验 / Initial pilot](LEARNING.md) 保留首次试验、回退和历史回放。The initial trials and their fallback decisions remain available.
+
 ## 模型负责推理，运行环境负责交付证据
 
 例如，用户在第二轮问「上一轮的收费方式放到八个人的团队，要准备多少预算？」Foreshadow 在用户保留的文章中定位报价和限制条件，核对同一会话已经见过哪些段落，准备新的摘录。模型负责理解假设、选择工具、计算并解释结论。即使本轮没有新增原文，服务仍可能对历史输入计费。用户可以打开「预测路径」检查来源，在「用量」核对实际输入。见[四轮实机例子](../site/demos/README.md)。

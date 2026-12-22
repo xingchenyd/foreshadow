@@ -1,4 +1,4 @@
-@font-face{font-family:ForeshadowSC;font-weight:350 700;src:url("./fonts/foreshadow-sc.woff2?v=12.1") format("woff2");font-display:swap;unicode-range:U+3000-FFFF}
+@font-face{font-family:ForeshadowSC;font-weight:350 700;src:url("./fonts/foreshadow-sc.woff2?v=12.2") format("woff2");font-display:swap;unicode-range:U+3000-FFFF}
 *{box-sizing:border-box}
 :root{color-scheme:dark;--bg:#070a12;--nav:rgba(7,10,18,.89);--ink:#f6f8ff;--dim:#a4afc6;--soft:#8995b1;--line:#202838;--tint:#0b101c;--box:#0d1423;--blue:#85acff;--btn:#496cff;--glint:#c5e1ff;--glow:rgba(29,67,191,.21);--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;--body:"ForeshadowSC","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei UI","Noto Sans CJK SC",Arial,sans-serif}
 :root[data-theme=light]{color-scheme:light;--bg:#fff;--nav:rgba(255,255,255,.92);--ink:#101830;--dim:#465370;--soft:#536382;--line:#dce4f1;--tint:#f6f8fe;--box:#fafbff;--btn:#304fe9;--blue:#254cdf;--glint:#4c8dff;--glow:rgba(93,145,255,.19)}

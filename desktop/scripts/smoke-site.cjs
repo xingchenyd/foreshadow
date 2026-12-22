@@ -49,6 +49,25 @@ async function inspect(page){
       await page.waitForFunction(()=>document.querySelector('#preview img').naturalWidth>0);
     }
     assert.equal(await $('#highlights button').count(),4);
+    for(const version of ['0.12.0','0.12.2']){
+      assert.equal(await $('#architectures a[href$="agent-v'+version+'"]').count(),1);
+    }
+    assert.equal(await $('#architectures .route-links a[href^="#"]').count(),2);
+    assert.equal(await $('a[href*="/download/agent-v0.12.2/"][href$=".zip"]').count(),4);
+    assert.equal(await $('#learning a[href$="agent-v0.12.1"]').count(),1);
+    assert.equal(await $('#scheduleRows article').count(),2);
+    for(const [selection,values] of [['1',['+16.74%','25.828 s → 19.423 s']],['0',['11.230 s → 9.095 s','18,397 → 16,597']],['total',['−5.30%','−22.35%','−10.13%','34,958 → 32,911']]]){
+      const button=$('[data-queue="'+selection+'"]');
+      await button.click();
+      assert.equal(await button.getAttribute('aria-pressed'),'true');
+      const body=await $('#scheduleRows').innerText();
+      for(const v of values)assert(body.includes(v),v);
+      assert(body.includes('11.934 s')&&body.includes('18.105 s'));
+      assert(body.includes(lang==='en'?'Case 3':'第三题'));
+      assert.deepEqual(await $('.paths article,#adaptive article,#queueChoice,.queue-measure,.route-links').evaluateAll(nodes=>
+        nodes.filter(el=>el.scrollWidth>el.clientWidth+2).map(el=>el.className)),[]);
+    }
+    if(!await $('#learning').evaluate(el=>el.open))await $('#learning summary').click();
     assert.equal(await $('#learningRows > div').count(),2);
     assert.match(await $('#learningRows').innerText(),/31,900 → 31,709/);
     assert.match(await $('#learningRows').innerText(),/26\.547 s → 24\.096 s/);

@@ -99,7 +99,7 @@ $('#zoom').onclick = () => $('#zoom').close();
 const args = ['/absolute/path/to/foreshadow/dist/cli.js','direct','--workspace','/absolute/path/to/project'];
 const direct = 'node '+args.join(' ');
 const configs = {
-  build:['git clone --branch agent-v0.12.0 https://github.com/xingchenyd/foreshadow.git','cd foreshadow','npm ci','npm run build'].join('\n'),
+  build:['git clone --branch agent-v0.12.2 https://github.com/xingchenyd/foreshadow.git','cd foreshadow','npm ci','npm run build'].join('\n'),
   direct,
   adaptive:direct+' --prefetch adaptive --task-type auto --stats',
   smart:direct+' --prefetch smart --task-type test --stats',

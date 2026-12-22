@@ -6,13 +6,15 @@
 
 Foreshadow is a general-purpose desktop agent harness. Choose a workspace and a model, then describe the outcome and how to check it. The model plans the work. Foreshadow manages tool permissions, queued tasks and workspace memory, records what happened, and prepares relevant passages, table statistics and likely next files on your machine.
 
-**[Download Agent 0.12.1 for Windows x64](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-win32-x64.zip.sha256) · [Release notes](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.1) · [Watch the demo](https://xingchenyd.github.io/foreshadow/#demo) · [Recording (MP4)](site/demos/agent-0.12.0.mp4) · [Live trials](https://xingchenyd.github.io/foreshadow/?lang=en#trials)
+**[Download Agent 0.12.2 for Windows x64](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.2/Foreshadow-Agent-0.12.2-win32-x64.zip)** · [SHA-256](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.2/Foreshadow-Agent-0.12.2-win32-x64.zip.sha256) · [Release notes](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.2) · [Watch the demo](https://xingchenyd.github.io/foreshadow/#demo) · [Recording (MP4)](site/demos/agent-0.12.0.mp4) · [Live trials](https://xingchenyd.github.io/foreshadow/?lang=en#trials)
 
-[macOS · Apple Silicon](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-darwin-arm64.zip) · [macOS · Intel](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.1/Foreshadow-Agent-0.12.1-darwin-x64.zip) · [Mac installation](docs/MACOS.md) · [Stability tests and PRs welcome](https://github.com/xingchenyd/foreshadow/issues/1)
+[macOS · Apple Silicon](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.2/Foreshadow-Agent-0.12.2-darwin-arm64.zip) · [macOS · Intel](https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.2/Foreshadow-Agent-0.12.2-darwin-x64.zip) · [Mac installation](docs/MACOS.md) · [Stability tests and PRs welcome](https://github.com/xingchenyd/foreshadow/issues/1)
 
 The Windows preview is unsigned. Mac builds use ad hoc signing without Apple notarization. [Native packaging and smoke tests](https://github.com/xingchenyd/foreshadow/actions/workflows/macos.yml) · Use ⌘ for the Mac shortcuts.
 
-### Two releases and their evidence
+### [Two architectures and their results](https://xingchenyd.github.io/foreshadow/?lang=en#architectures)
+
+[Predictive context · 0.12.0](https://xingchenyd.github.io/foreshadow/?lang=en#trials) prefetches locally and reuses sources. [Adaptive execution · 0.12.2](https://xingchenyd.github.io/foreshadow/?lang=en#adaptive) keeps those capabilities and learns which settings work for a model and task. Compare each study against its own controls. The workloads differ.
 
 **[0.12.0 baseline and downloads](https://github.com/xingchenyd/foreshadow/releases/tag/agent-v0.12.0)** preserves the original prediction policy and studies from its development. These four follow-ups used Astra at xhigh. Each percentage is a reduction in the total relative to its own control.
 
@@ -24,6 +26,15 @@ The Windows preview is unsigned. Mac builds use ad hoc signing without Apple not
 | MultiHop-RAG, answer and sources | 65 → 67 / 72 | **41.78%** | 35.34% | 47.18% |
 
 The repair sample used eight issues twice. Its time interval crosses zero. Across five primary workloads, Astra stayed at 162/174 with 16.99% fewer tokens and 3.86% more time. The ungraded Neon DataBench group stopped at 11/12 pairs and is excluded. [All results, revisions and intervals](docs/EXPANDED.md)
+
+**[0.12.2 adaptive execution and turn data](docs/SCHEDULING.md)** compared repeated records with shared field names on two simulated build queues. Both real models passed every check across eight paired responses.
+
+| Model | Total time | Total tokens | Automatic choice on a third case |
+| --- | ---: | ---: | --- |
+| Astra | 18.219 → 17.254 s (−5.30%) | 34,958 → 32,911 (−5.86%) | Kept defaults after a 16.74% slowdown on case two. Passed. |
+| Neon | 49.505 → 38.443 s (−22.35%) | 36,994 → 33,248 (−10.13%) | Reused shared fields. Passed. |
+
+Case three checked only the selected strategy. Replaying five archived workloads reduced time slightly but increased token use for both models. Sustained gains on both measures remain open. Separate offline tests cover concurrent independent reads and failed tool loops on the compatible API path.
 
 **[0.12.1 strategy and pilot](docs/LEARNING.md)** adds optional learning by model and task in Workspace memory. Both models passed both new repair cases with default and compact context. Astra used 0.65% less time and 0.60% fewer tokens. Neon used 9.23% less time and 1.11% fewer tokens. Neither cleared the 5% threshold on both measures, so each used defaults on the next case. Sustained savings remain unproven. Different workloads preclude ranking the releases by these percentages.
 
@@ -87,11 +98,11 @@ Foreshadow communicates with the official Codex App Server or Antigravity CLI ov
 The preview is unsigned. Download the ZIP and matching checksum to the same folder. Open PowerShell there to check SHA-256 before extracting into a new folder.
 
 ```powershell
-$zip = '.\Foreshadow-Agent-0.12.1-win32-x64.zip'
+$zip = '.\Foreshadow-Agent-0.12.2-win32-x64.zip'
 $expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw).Trim() -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash -ne $expected) { throw 'SHA-256 mismatch' }
-Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.12.1
-& ".\Foreshadow-0.12.1\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
+Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.12.2
+& ".\Foreshadow-0.12.2\Foreshadow Agent-win32-x64\Foreshadow Agent.exe"
 ```
 
 ## Install the standalone MCP server
@@ -99,7 +110,7 @@ Expand-Archive -LiteralPath $zip -DestinationPath .\Foreshadow-0.12.1
 Use Git and Node.js 22 or newer. Build from the tagged source.
 
 ```sh
-git clone --branch agent-v0.12.1 https://github.com/xingchenyd/foreshadow.git
+git clone --branch agent-v0.12.2 https://github.com/xingchenyd/foreshadow.git
 cd foreshadow
 npm ci
 npm run build

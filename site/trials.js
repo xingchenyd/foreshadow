@@ -117,11 +117,49 @@
     note.append(outcome);
     lines.append(note);
   }
+  let queueCase='total';
+  function scheduleView(){
+    const schedule=window.learningData?.schedule,rows=$('scheduleRows');
+    if(!schedule||!rows)return;
+    for(const button of $('queueChoice').children){
+      button.setAttribute('aria-pressed',String(queueCase===button.dataset.queue));
+      button.onclick=()=>{queueCase=button.dataset.queue;scheduleView();};
+    }
+    rows.replaceChildren();
+    for(const [p,name] of [['codex','Astra'],['agy','Neon']]){
+      const data=schedule[p],view=queueCase==='total'?data:data.pairs[queueCase];
+      const block=node('article'),head=node('h3',name);
+      block.dataset.provider=p;
+      block.append(head);
+      for(const key of ['ms','tokens']){
+        const a=view.default[key],b=view.columns[key],line=node('div');
+        const format=v=>key==='ms'?number(v/1000,3)+' s':number(v);
+        line.className='queue-measure';
+        line.append(node('span',key==='ms'?t('耗时','Time'):'Tokens'),
+          node('b',format(a)+' → '+format(b)),node('em',percent(100*(b/a-1))));
+        if(b>a)line.classList.add('increase');
+        block.append(line);
+      }
+      const {next}=data,accepted=next.action==='columns';
+      const decision=node('div');
+      decision.className='queue-choice';
+      decision.append(node('strong',accepted?t('第三题 · 自动沿用共享字段名','Case 3 · shared fields retained'):t('第三题 · 保留默认记录','Case 3 · stayed with defaults')));
+      const pair=data.pairs[1],delta=percent(100*(pair.columns.ms/pair.default.ms-1));
+      decision.append(node('p',accepted?
+        t('两题用时都缩短，Token 消耗也都降低。','Both cases took less time and used fewer tokens.'):
+        t('第二题耗时 '+delta+'，超过单题 10% 的上限。','Case 2 took '+delta+' longer, above the 10% limit.')));
+      const result=next.pass?t('通过','Passed'):t('未通过','Failed');
+      decision.append(node('small',result+' · '+number(next.ms/1000,3)+' s · '+number(next.tokens)+' tokens'));
+      block.append(decision);
+      rows.append(block);
+    }
+  }
   function evidence(){
     const h=$('highlights'),rows=$('learningRows');
     const lang=document.documentElement.lang;
     if(h.dataset.lang===lang)return;
     h.dataset.lang=lang;
+    scheduleView();
     h.replaceChildren();rows.replaceChildren();
     for(const [id,name] of [['repair','SWE-bench'],['tableCheck','DataBench'],['pin','QuALITY'],['articles','MultiHop-RAG']]){
       const {left,right}=studies[id].codex;
