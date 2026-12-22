@@ -10,6 +10,8 @@ const { prepareTurn } = require('./deliverables.cjs');
 const { DEFAULT_PREFETCH, ranked, validPrefetch } = require('./prefetch.cjs');
 
 const display=require('./stream.cjs');
+const execution=require('./execution.cjs');
+const delivery=require('./delivery.cjs');
 const {saveHistory,saveProgress,recoverProgress,retain}=require('./history.cjs');
 const {addTask,RECENT,MAX_PINS}=require('./task-list.cjs');
 const MAX_TEXT = 200000;
@@ -97,7 +99,8 @@ class Workspace {
       requests:t?.requests??null,
       elapsedMs:t?.elapsedMs ?? null,
       checkpointActive:t && this.review?.taskId === t.id ? this.review.checkpointId || null : null,
-      sessions: this.history.tasks.map(({messages,usage,meter,anticipation,apiBinding,rootBinding,...info}) => info),
+      execution:t?.execution?{...t.execution,rateable:!!t.execution.id&&this.memory?.executions?.get(t)?.id===t.execution.id}:null,
+      sessions: this.history.tasks.map(({messages,usage,meter,anticipation,apiBinding,rootBinding,execution,...info}) => info),
       activeId: t?.id || null,
       messages:display.visible(t),
       usage:t?.usage || null,
@@ -324,6 +327,7 @@ class Workspace {
     if(job.trial&&job.submitted&&job.trial.firstMs===undefined&&['tool','delta','plan','preview'].includes(e.type))
       job.trial.firstMs=Math.round(performance.now()-job.submitted);
     if (e.type === 'delta') {
+      if(job.holdAnswer)return;
       const text = hide(e.text);
       let last = task.messages.at(-1);
       if (last?.role !== 'assistant') {
@@ -342,6 +346,7 @@ class Workspace {
       if (existing) Object.assign(existing,info);
       else task.messages.push(info);
       if(e.status==='done')job.planner?.observe(info);
+      job.monitor?.observe({...info,type:'tool'});
       if(job.trial&&e.status==='done'&&!wasDone){
         job.trial.tools++;
         if(Number.isFinite(info.waitMs))job.trial.toolMs=(job.trial.toolMs||0)+info.waitMs;
@@ -352,6 +357,7 @@ class Workspace {
     } else if (e.type==='plan' && Array.isArray(e.steps)) {
       const steps=e.steps.filter(item=>item && typeof item.step==='string' && ['completed','inProgress','pending'].includes(item.status))
         .slice(0,24).map(item=>({step:hide(item.step).slice(0,280),status:item.status}));
+      job.monitor?.observe({type:'plan',steps});
       if(steps.length){
         const info={role:'plan',id:job.key,steps,text:steps.map(item=>item.status+' '+item.step).join('\n')};
         const old=task.messages.find(m=>m.role==='plan'&&m.id===job.key);
@@ -360,7 +366,7 @@ class Workspace {
     } else if (e.type === 'context') {
       task.context = Object.fromEntries(Object.entries(e).filter(([,v])=>Number.isFinite(v)));
       if(provider==='api'&&Number.isSafeInteger(e.requests)){
-        task.requests=e.requests;
+        task.requests=(job.previousRequests||0)+e.requests;
         if(task.anticipation)task.anticipation.requests=e.requests;
       }
     } else if (e.type === 'usage') {
@@ -368,6 +374,7 @@ class Workspace {
     } else if (e.type === 'notice' || e.type === 'fatal') {
       task.messages.push({role:e.type === 'notice' ? 'notice' : 'error',text:hide(e.text).slice(0,1200)});
     }
+    if(job.monitor&&['tool','usage','plan'].includes(e.type))this.trace(job);
     if(this.history.tasks.includes(task)&&Date.now()-(job.savedAt||0)>3500){
       job.savedAt=Date.now();
       try{this.saveProgress();}catch{/* The final save reports any persistent failure. */}
@@ -381,6 +388,15 @@ class Workspace {
     addTask(this.history.tasks,task,id=>id===options.branchOf||id===options.resumedFrom||this.keepTask?.(id));
     this.activeId = task.id;
     return task;
+  }
+
+  trace(job){
+    const {task,monitor,policy}=job;
+    const ms=Math.round(performance.now()-job.started);
+    const usage=task.usage;
+    const state=monitor.snapshot(ms,usage?.total??((usage?.input||0)+(usage?.output||0)));
+    task.execution=execution.summary(policy,state);
+    return state;
   }
 
   run(request) {
@@ -420,6 +436,7 @@ class Workspace {
       apiOrigin:provider==='api'? new URL(this.api.endpoint).origin : undefined,model:provider === 'api' ? this.api.model : model || '',
       ...(effort?{effort}:{})};
     const format = request.format || '';
+    const config=execution.settings(request.execution,mode,format,request.browserTicket);
     const tables=provider!=='codex'||!resume||draft||this.codex.tablesAvailable!==false;
     const inputs = prepareTurn(request.materials,format,provider,this.api?.apiKey,text,request.anticipate===true,tables);
     if(mode==='read-only'&&request.pinSlots){
@@ -443,6 +460,19 @@ class Workspace {
     if ((!resume||draft) && provider==='api' && mode==='workspace-write' && this.approveApiWrite?.(cwd,options.apiOrigin)!==true) {
       throw new Error('尚未授权写入。可选择只读或重新发送。');
     }
+    let policy;
+    if(config){
+      const groups=this.memory?.executionGroups?.();
+      const p=execution.plan({...options,id:resume?.id},config,text,groups);
+      const extra=execution.guidance(p,config.files,config.fields);
+      if(this.api?.apiKey&&extra.includes(this.api.apiKey))throw Error('请勿在交付清单中包含 API 密钥。');
+      if(prompt.length+extra.length>(provider==='api'?12000:64000)){
+        if(config.files.length)throw Error('文件清单和消息超过本轮限制，请缩短正文。');
+      }else{
+        prompt+=extra;
+        policy={...p,learn:!!groups,epoch:this.memory?.epoch,model:options.model,attempts:0};
+      }
+    }
     const browsePage=request.browserTicket?this.bindBrowser?.(request.browserTicket,cwd):undefined;
     if(request.browserTicket&&!browsePage)throw new Error('请重新授权当前网页。');
     const task = resume || this.makeTask(options, text);
@@ -451,7 +481,8 @@ class Workspace {
     if(!resume && provider==='api' && mode==='workspace-write' && request.commandApproval===true) task.commandApproval=true;
     task.messages.push({role:'user',text,...(inputs.attachments.length?{attachments:inputs.attachments}:{}),...(format?{format}:{})});
     const cacheRatio=Number.isFinite(request.cacheRatio)&&request.cacheRatio>=0&&request.cacheRatio<=1?request.cacheRatio:undefined;
-    this.begin(task, !resume || draft, prompt,{...inputs,format,browsePage,cacheRatio,habits:prefs.habits,query:text,
+    if(policy)policy.session=execution.sessionKey(task.id);
+    this.begin(task, !resume || draft, prompt,{...inputs,format,browsePage,cacheRatio,policy,config,habits:prefs.habits,query:text,
       referenceQuery:this.originalQuestion??text,pinned:request.pinned===true,
       ...(provider==='agy'?{temporaryMaterials:request.materials||[]}:{})});
   }
@@ -479,6 +510,12 @@ class Workspace {
     const job = {key:randomUUID(),task,cancelled:false,streamed:false,signal:new AbortController()};
     if(inputs.pinProof)job.pin={...inputs.pinProof,anticipate:!!inputs.pool,ratio:inputs.cacheRatio};
     job.started=performance.now();
+    delete task.execution;
+    if(inputs.policy){
+      job.policy=inputs.policy;
+      job.monitor=new execution.Progress(execution.limits[job.policy.level]);
+      this.trace(job);
+    }
     const fullInputs=inputs.pool&&((!inputs.attachments.length&&require('./anticipation.cjs').references(inputs.referenceQuery).length)||
       (fresh&&inputs.attachments.length===1&&inputs.attachments[0].chars===inputs.attachments[0].included));
     if(fullInputs&&this.memory?.data?.adapt){
@@ -582,9 +619,21 @@ class Workspace {
           job.trial.promptChars=text.length;
           job.trial.setupMs=Math.round(job.submitted-job.started);
         }
-        result = await engine.send(text,task.provider==='agy'?
+        const args=task.provider==='agy'?
           {query:inputs.referenceQuery,attachments:inputs.attachments,materials:inputs.temporaryMaterials,secret:this.api?.apiKey,readMaterial:inputs.readMaterial}
-          :{...(task.provider==='api'?{query:inputs.referenceQuery,predictHistory:!!inputs.pool}:{}),readMaterial:inputs.readMaterial,queryTable:inputs.queryTable,pictures:inputs.pictures,finalOnly:!!inputs.format,runApproved,browsePage:inputs.browsePage?(arg,signal)=>inputs.browsePage(arg,signal||job.signal.signal):undefined});
+          :{...(task.provider==='api'?{query:inputs.referenceQuery,predictHistory:!!inputs.pool,
+              recoveryHint:job.policy?.trained.includes('read'),monitorReads:!!job.policy}:{}),readMaterial:inputs.readMaterial,queryTable:inputs.queryTable,
+              pictures:inputs.pictures,finalOnly:!!inputs.format,runApproved,
+              browsePage:inputs.browsePage?(arg,signal)=>inputs.browsePage(arg,signal||job.signal.signal):undefined};
+        if(job.policy)job.policy.attempts++;
+        const files=inputs.config?.files;
+        job.holdAnswer=!!(job.policy&&files?.length);
+        if(job.holdAnswer)args.finalOnly=true;
+        result=await engine.send(text,args);
+        if(job.holdAnswer&&!job.cancelled&&result.status==='completed'){
+          result=await this.checkDelivery(job,result,inputs.config);
+        }
+        job.holdAnswer=false;
       }
       if(job.trial&&job.submitted){
         job.trial.sendMs=Math.round(performance.now()-job.submitted);
@@ -636,6 +685,18 @@ class Workspace {
       task.messages=retain(task.messages);
       task.elapsedMs = Math.max(0,Date.now()-task.updatedAt);
       finishUsage(job);
+      if(job.partialUsage)task.usage=null;
+      if(job.policy){
+        const p=job.policy;
+        p.ms=Math.round(performance.now()-job.started);
+        p.tokens=task.meter?.rows.at(-1)?.total??null;
+        if(task.context?.failedReadGroups&&p.trained.includes('read'))p.used='read';
+        if(task.context?.recovered&&task.context?.failedReadGroups&&!task.context?.stalled&&!p.recovery)p.recovery='read';
+        this.memory?.offerExecution?.(task,p);
+        this.trace(job);
+        // A recovery send is a different intervention from a context trial.
+        if(job.trial&&p.attempts>1)job.trial.skipped=true;
+      }
       this.memory?.finishTurn?.(job.trial,task);
       job.planner?.finish();
       if(!this.closed&&task.status==='completed'&&job.planner?.excerpts?.some(Boolean)){
@@ -649,6 +710,37 @@ class Workspace {
       catch { task.messages.push({role:'error',text:'本地任务记录保存失败，请检查磁盘空间和目录权限。'}); }
       this.notify();
     }
+  }
+
+  async checkDelivery(job,result,config){
+    const {task,policy:p}=job;
+    const files=config.files;
+    const check=r=>delivery.inspect(r.finalText||r.text,files,config.fields);
+    let inspected=check(result);
+    p.checks=files.length;
+    p.validOutput=inspected.valid;
+    const {signal}=this.trace(job);
+    if(!inspected.valid&&config.repair&&task.mode==='read-only'&&!job.cancelled){
+      if(signal==='budget'||result.noRepair||!result.text||job.steering||this.closed||
+         task.provider==='codex'&&this.storage?.servers?.some(s=>s.enabled)){
+        p.blocked=true;
+      }else{
+        job.signal.signal.throwIfAborted();
+        p.attempts++;
+        p.recovery=execution.reason(inspected.issues);
+        job.previousRequests=task.requests;
+        task.messages.push({role:'notice',text:'交付格式未通过检查，按本轮设置进行一次只读修正。'});
+        this.trace(job);
+        this.notify();
+        const reports=job.reports||0;
+        result=await job.engine.send(execution.correction(inspected,files,p,config.fields),{finalOnly:true});
+        if((job.reports||0)===reports||!reports)job.partialUsage=true;
+        inspected=check(result);
+        p.fixed=p.validOutput=inspected.valid&&result.status==='completed';
+      }
+    }
+    if(!p.validOutput&&!job.cancelled)task.messages.push({role:'notice',text:'交付结构仍需核对，请检查文件清单及格式。'});
+    return {...result,text:result.finalText||result.text};
   }
 
   async stop() {

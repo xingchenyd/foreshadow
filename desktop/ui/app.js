@@ -799,6 +799,7 @@
       const {data,clear}=tasks.collect();
       data.browserTicket=browserDesk.ticket();
       data.useNotes=harness.useNotes();
+      data.execution=harness.execution();
       data.anticipate=anticipation.enabled();
       data.cacheRatio=extensions.cacheRatio();
       const autoFolder=!state.cwd;

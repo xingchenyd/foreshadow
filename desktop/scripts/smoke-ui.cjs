@@ -31,6 +31,8 @@ const server = http.createServer(async (req, res) => {
   else if (calls.length === 2) read('src/price.ts');
   // Keep the task busy until the next draft has survived a project switch.
   else if (calls.length === 3) release = () => answer({ content: 'Both files read.' });
+  else if (calls.length === 5) answer({ content:'<<<FILE review.json>>>\n{bad}' });
+  else if (calls.length === 6) answer({ content:'<<<FILE review.json>>>\n{"ok":true}' });
   else answer({ content: 'Follow-up received.' });
 });
 
@@ -258,6 +260,8 @@ async function smoke() {
   if(canLearn){
     assert((await state()).strategy?.rateable);
     await click('#stats');
+    await click('#executionPass');
+    await view(s=>s.execution?.pass===true);
     await click('#turnPass');
     await view(s=>s.strategy?.pass===true);
     await press('Escape');
@@ -284,6 +288,27 @@ async function smoke() {
   await click('.reuse-question');
   await draft('Explore the repo. Read the two files.');
   assert.equal(calls.length, 4);
+  await click('#executionOpen');
+  await click('#executionPanel [data-level="heavy"]');
+  await $('#executionFiles').fill('review.json(ok)');
+  await $('#executionRepair').check();
+  await click('#executionApply');
+  await prompt.fill('Review the result and return a JSON object.');
+  await click('#send');
+  await view(s=>!s.busy&&s.execution?.fixed===true);
+  const graded=await state();
+  assert.equal(graded.execution.level,'heavy');
+  assert.equal(graded.execution.attempts,2);
+  assert.equal(graded.meter.rows.at(-1).total,830);
+  assert.equal(graded.meter.rows.at(-1).requests,2);
+  assert.equal(calls.length,6);
+  assert.match(calls[5].messages.at(-1).content,/invalid JSON review.json/);
+  assert.match(calls[5].messages.at(-1).content,/required top-level keys: ok/);
+  await click('#executionOpen');
+  assert.equal(await $('#executionFiles').inputValue(),'');
+  assert(!(await $('#executionRepair').isChecked()));
+  await press('Escape');
+  console.log('2.0 execution settings, verified correction and metering passed.');
   assert.deepEqual(errors, []);
   console.log('UI smoke passed: search, file mentions, project drafts, local demo and loopback follow-up.');
 }

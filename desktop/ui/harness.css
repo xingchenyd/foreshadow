@@ -40,3 +40,16 @@ main:has(#welcome:not([hidden])) #stream{display:flex;align-items:flex-end}
 @media(max-height:740px){main:has(#welcome:not([hidden])) .dock{margin-bottom:5vh}.harness-tips{margin-top:10px}}
 @media(max-height:620px){main:has(#welcome:not([hidden])) .dock{margin-bottom:0}#welcome .spectrum{height:110px}.harness-tips{margin-top:2px}}
 @container desk (max-width:525px){.harness-tips{gap:7px;font-size:11px}.harness-tips button{gap:5px}}
+
+.execution-control{font:inherit;flex:none;border:1px solid var(--stroke);border-radius:7px;padding:3px 7px;color:var(--tone);background:var(--well)}
+.execution-control:hover:enabled{border-color:var(--blue);color:var(--blue)}
+.execution-modes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--well);padding:4px;gap:3px;border-radius:12px;margin:18px 0 10px}
+.execution-modes button{font-size:12px;padding:8px 2px;border-radius:8px;color:var(--muted)}
+.execution-modes button[aria-pressed=true]{background:var(--panel);color:var(--blue);box-shadow:0 1px 4px #15276820;font-weight:600}
+.execution-panel #executionFiles{margin:8px 0 0;width:100%;padding:10px 12px;font-size:13px;background:var(--well);color:var(--ink);border:1px solid var(--stroke);border-radius:9px}
+#executionFiles:disabled{opacity:.5}
+#executionTrace p{font-size:12px;color:var(--muted);line-height:1.6;margin-top:5px}
+#executionTrace .execution-error{color:var(--amber)}
+#executionTrace .actions{justify-content:flex-start}
+.footnote:has(#executionOpen:not([hidden])) #scope{min-width:0;flex:1}
+@container(max-width:640px){.footnote:has(#executionOpen:not([hidden])) #keys{display:none}}

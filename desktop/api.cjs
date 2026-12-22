@@ -464,7 +464,7 @@ class ApiSession {
     }
   }
 
-  async send(text, { query = text, readMaterial, queryTable, runApproved, browsePage, predictHistory=false } = {}) {
+  async send(text, { query = text, readMaterial, queryTable, runApproved, browsePage, predictHistory=false, recoveryHint=false, monitorReads=false } = {}) {
     if (!this.config || this.#closed) throw new Error('请先启动 API 会话。');
     if (this.starting || this.#turn) throw new Error('请等待当前任务完成。');
     if (typeof text !== 'string' || !text.trim() || text.length > MAX_PROMPT) throw new Error('提问长度需在 1 到 12000 字符之间。');
@@ -494,6 +494,7 @@ class ApiSession {
       },
     };
     let remaining = writable ? MAX_WRITE_CALLS : MAX_CALLS;
+    let previousRead='',repeated=0;
     // A single endpoint and identity per turn. Reuse a connection across
     // adjacent tool steps, never a global pool or an earlier turn. Do not
     // silently retry a POST, even when the server closes a reused socket.
@@ -533,13 +534,27 @@ class ApiSession {
           remaining -= calls.length;
           context.current.push({ role: 'assistant', content: null, tool_calls: calls });
           await this.#batch(calls, context, turn.signal, access);
-          if(group&&context.current.slice(-calls.length).every(m=>m.role==='tool'&&m.failed)){
+          const batch=context.current.slice(-calls.length);
+          if(monitorReads&&group&&batch.every(m=>m.role==='tool'&&!m.failed)){
+            // Compare actual results AFTER a fresh read. A changed result
+            // cancels the alert, including changes made by another program.
+            const signature=JSON.stringify([group,...batch.map(m=>m.content)]);
+            repeated=signature===previousRead?repeated+1:1;
+            previousRead=signature;
+            if(repeated>=3){
+              context.stats.repeatedReads=(context.stats.repeatedReads||0)+1;
+              context.current.at(-1).content+=' This identical read has returned the same result three times. Use the existing evidence or a different source.';
+            }
+          }else{previousRead='';repeated=0;}
+          if(group&&batch.every(m=>m.role==='tool'&&m.failed)){
             failures=group===failedGroup?failures+1:1;
             failedGroup=group;
             context.stats.failedReadGroups=(context.stats.failedReadGroups||0)+1;
             // Preserve the call/result protocol and tell the model exactly
             // which recovery paths are still available.
-            context.current.at(-1).content+=' Check the path or use a different read. Do not repeat this failed batch.';
+            context.current.at(-1).content+=recoveryHint
+              ? ' Use an exact path from a successful listing or previous read. If unavailable report the missing source. Do not repeat this failed batch.'
+              : ' Check the path or use a different read. Do not repeat this failed batch.';
           }else{
             if(failures)context.stats.recovered=(context.stats.recovered||0)+1;
             failedGroup='';failures=0;
@@ -558,7 +573,7 @@ class ApiSession {
           if (oversized) this.emit({ type: 'notice', text: '本轮问答超出会话暂存上限，请在后续提问中引用所需段落。' });
         }
         this.emit({ type: 'delta', text: answer });
-        return { text: answer, status: 'completed' };
+        return { text: answer, status: 'completed', ...(message.refusal||incomplete?{noRepair:true}:{}) };
       }
     } catch (error) {
       if (turn.signal.aborted) return { text: '', status: 'interrupted' };

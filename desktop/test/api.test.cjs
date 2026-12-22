@@ -655,3 +655,21 @@ test('a failed read can be corrected, identical failed groups stop before a four
     assert.match(calls[1].payload.messages.at(-1).content,/different read/);
   }
 });
+
+test('an unchanged successful read produces a bounded in-band hint with no extra request',async t=>{
+  const {session,calls,events}=await setup(t,(res,i)=>reply(res,i<=3?{
+    tool_calls:[call('r'+i,'read_file',{path:'main.ts'})]
+  }:{content:'done'}));
+  assert.equal((await session.send('check files',{monitorReads:true})).text,'done');
+  assert.equal(calls.length,4);
+  assert.match(calls[3].payload.messages.at(-1).content,/identical read/);
+  assert.equal(events.at(-1).repeatedReads,1);
+});
+test('verified read recovery uses a hint only after failure and preserves the stop guard',async t=>{
+  const {session,calls}=await setup(t,(res,i)=>reply(res,{
+    tool_calls:[call('r'+i,'read_file',{path:'absent.ts'})]
+  }));
+  await assert.rejects(session.send('check files',{recoveryHint:true}),/连续两轮/);
+  assert.equal(calls.length,3);
+  assert.match(calls[1].payload.messages.at(-1).content,/exact path/);
+});

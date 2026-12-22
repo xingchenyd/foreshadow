@@ -49,7 +49,7 @@ function finishUsage(job){
   // API request attempts are independent of usage events. The native
   // clients do not provide an equivalent exact request counter.
   const api=task.provider==='api';
-  const reported=success&&valid(input)&&valid(output)&&(!api||job.reports===task.requests);
+  const reported=success&&!job.partialUsage&&valid(input)&&valid(output)&&(!api||job.reports===task.requests);
   const row={n:++book.turns,status:task.status,elapsed:count(task.elapsedMs),
     input:reported?input:null,cached:reported?count(cached):null,output:reported?output:null,
     total:!reported?null:task.provider==='agy'?count(total):count(input+output),

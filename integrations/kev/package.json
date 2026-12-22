@@ -1,0 +1,7 @@
+{
+  "name": "foreshadow-kev-evaluation",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": { "open-jev": "0.1.2", "@huggingface/transformers": "4.3.2" }
+}

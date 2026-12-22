@@ -26,6 +26,7 @@ function profile(tasks,after=0,excluded=[]){
 class Memory {
   constructor(root,vault){
     this.vault=vault;
+    this.executions=new WeakMap();
     this.tickets=new WeakMap();
     this.pending=new Set();
     this.epoch=0;
@@ -45,12 +46,13 @@ class Memory {
     if(input.action==='inspect'){
       const {counts,used}=profile(tasks,since,this.data.excluded);
       const profiles=Object.values(this.data.profiles||{});
-      return {learn,adapt:!!this.data.adapt,adaptError:!!this.fault,groups:profiles.length,
+      return {learn,executions:Object.keys(this.data.executions||{}).length,adapt:!!this.data.adapt,adaptError:!!this.fault,groups:profiles.length,
         active:profiles.filter(g=>g.active).length,withdrawn:profiles.filter(g=>g.hold).length,available:!this.locked&&this.vault.isEncryptionAvailable(),used,counts,
         global:notes.all||'',project:cwd?notes[key(cwd)]||'':'',cwd:cwd||''};
     }
     if(this.locked||!this.vault.isEncryptionAvailable())throw new Error('本机加密存储不可用，未更改记忆。');
     if(input.cwd!==(cwd||''))throw new Error('工作区已切换，请重新打开记忆。');
+    if(input.action==='reviewExecution')return this.reviewExecution(task,input.id,input.pass);
     if(input.action==='grade')return this.grade(task,input.id,input.pass);
     const updated={...this.data,notes:{...notes}};
     if(input.action==='save'){
@@ -71,8 +73,9 @@ class Memory {
       updated.learn=false;updated.notes={};
     }else throw new Error('无效的记忆操作。');
     const invalidate=updated.adapt!==this.data.adapt||['reset','clearPerformance'].includes(input.action);
+    if(['reset','clearPerformance'].includes(input.action))delete updated.executions;
     this.persist(updated);
-    if(invalidate){this.epoch++;this.tickets=new WeakMap();this.fault=false;}
+    if(invalidate){this.executions=new WeakMap();this.epoch++;this.tickets=new WeakMap();this.fault=false;}
     return this.action({action:'inspect'},cwd,tasks);
   }
   persist(updated){
@@ -86,6 +89,38 @@ class Memory {
   }
   // Share the encrypted preference transaction. Retain no source text, paths,
   // tool arguments, prompts, replies or provider identifiers in the profiles.
+  executionGroups(){
+    try{
+      if(!this.locked&&!this.fault&&this.data.adapt&&this.vault.isEncryptionAvailable())return this.data.executions||{};
+    }catch{this.fault=true;}
+  }
+  offerExecution(task,p){
+    this.executions.delete(task);
+    if(p.epoch!==this.epoch||!p.learn||!this.executionGroups()||p.repeat||p.model!==task.model||
+       task.status!=='completed')return;
+    if(p.validOutput===false){
+      // A failed structural check is negative evidence. A pass never
+      // constitutes positive evidence without an explicit user rating.
+      try{
+        const groups=structuredClone(this.executionGroups());
+        if(require('./execution.cjs').record(groups,p,false))this.persist({...this.data,executions:groups});
+      }catch{this.fault=true;}
+      return;
+    }
+    p.rateable=true;
+    this.executions.set(task,p);
+  }
+  reviewExecution(task,id,pass){
+    const p=this.executions.get(task);
+    const groups=structuredClone(this.executionGroups());
+    if(!p||!groups||p.id!==id||task?.execution?.id!==id||task.status!=='completed'||typeof pass!=='boolean'||
+       !require('./execution.cjs').record(groups,p,pass))throw Error('本轮反馈已失效。');
+    this.persist({...this.data,executions:groups});
+    this.executions.delete(task);
+    task.execution.rateable=false;
+    task.execution.pass=pass;
+    return task.execution;
+  }
   startTurn(task,inputs,fresh){
     this.tickets.delete(task);
     if(this.locked||this.fault||!this.data.adapt)return;

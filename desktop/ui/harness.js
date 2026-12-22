@@ -1,5 +1,6 @@
 'use strict';
 function createHarness({$,el,icon,bridge,warn,errorText,focusPrompt}){
+  const execution=createExecution({$,el,icon,bridge,errorText,focusPrompt});
   const tr=(zh,en)=>document.documentElement.lang==='en'?en:zh;
   const tray=el('dialog','recall-panel');tray.id='memoryDialog';
   document.body.append(tray);
@@ -48,8 +49,8 @@ function createHarness({$,el,icon,bridge,warn,errorText,focusPrompt}){
     headingLearn.textContent=tr('按模型和任务学习执行策略','Learn execution strategies by model and task');
     detail.textContent=tr('在正常任务中比较耗时和总 Token，不追加请求。在「用量」评价结果后才可能采用新策略。取消勾选可暂停并保留经验。','Compare time and total tokens on regular tasks with no extra requests. Rate results in Usage before adoption. Uncheck to pause and keep history.');
     counts.textContent=data.adaptError?tr('学习已暂停，请检查本机存储。','Learning paused. Check local storage.'):
-      [tr('本机分组','Local profiles')+' '+data.groups,tr('试行','Provisional')+' '+data.active,tr('已回退','Withdrawn')+' '+data.withdrawn].join('  ·  ');
-    clearPerformance.hidden=!data.groups&&!data.adaptError;
+      [tr('执行记录组','Execution groups')+' '+(data.executions||0),tr('上下文分组','Context groups')+' '+data.groups,tr('试行','Provisional')+' '+data.active,tr('已回退','Withdrawn')+' '+data.withdrawn].join('  ·  ');
+    clearPerformance.hidden=!data.groups&&!data.executions&&!data.adaptError;
     clearPerformance.textContent=tr('清空所有项目的性能记录','Clear performance records for all projects');
     clearPerformance.armed=false;
     intro.textContent=tr('从最近 40 项任务中统计文件类型与工具的先后关系。至少 3 个已完成任务重复出现的关系才可能影响预测排序。','Learn file-type and tool transitions from 40 recent tasks. Only patterns seen across at least three completed tasks may affect ranking.');
@@ -157,6 +158,7 @@ function createHarness({$,el,icon,bridge,warn,errorText,focusPrompt}){
     };
   }
   function sync(next,choice){
+    execution.sync(next,choice);
     draw(next.strategy);
     if(state && (next.activeId!==state.activeId || next.cwd!==state.cwd))clear();
     state=next;
@@ -165,5 +167,5 @@ function createHarness({$,el,icon,bridge,warn,errorText,focusPrompt}){
     queue.textContent=tr('任务队列','Queue');
     tips.hidden=!!state.activeId||choice.provider==='local';
   }
-  return {sync,useNotes:()=>use,sent:clear};
+  return {sync,execution:execution.config,useNotes:()=>use,sent(){clear();execution.clear();}};
 }
