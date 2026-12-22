@@ -1,0 +1,509 @@
+{
+  "turns": [
+    {
+      "provider": "codex",
+      "model": "gpt-6.3-astra",
+      "kind": "schedule",
+      "i": 0,
+      "phase": "calibrate",
+      "action": "default",
+      "reason": "cold",
+      "status": "completed",
+      "pass": true,
+      "stage": "learning",
+      "ms": 11230,
+      "elapsed": 11212,
+      "chars": 8873,
+      "tokens": 17481,
+      "input": 17432,
+      "output": 49,
+      "cached": 0,
+      "credits": 3.5354,
+      "tools": 0,
+      "reads": 0,
+      "setupMs": 555,
+      "clientMs": 10657,
+      "original": 8873,
+      "alternative": 2386
+    },
+    {
+      "provider": "codex",
+      "model": "gpt-6.3-astra",
+      "kind": "schedule",
+      "i": 0,
+      "phase": "calibrate",
+      "action": "columns",
+      "reason": "probe",
+      "status": "completed",
+      "pass": true,
+      "stage": "learning",
+      "ms": 9095,
+      "elapsed": 9083,
+      "chars": 2386,
+      "tokens": 16452,
+      "input": 16415,
+      "output": 37,
+      "cached": 0,
+      "credits": 3.32,
+      "tools": 0,
+      "reads": 0,
+      "setupMs": 272,
+      "clientMs": 8811,
+      "original": 8873,
+      "alternative": 2386
+    },
+    {
+      "provider": "codex",
+      "model": "gpt-6.3-astra",
+      "kind": "schedule",
+      "i": 1,
+      "phase": "calibrate",
+      "action": "columns",
+      "reason": "probe",
+      "status": "completed",
+      "pass": true,
+      "stage": "learning",
+      "ms": 8159,
+      "elapsed": 8149,
+      "chars": 2386,
+      "tokens": 16459,
+      "input": 16415,
+      "output": 44,
+      "cached": 0,
+      "credits": 3.327,
+      "tools": 0,
+      "reads": 0,
+      "setupMs": 269,
+      "clientMs": 7879,
+      "original": 8873,
+      "alternative": 2386
+    },
+    {
+      "provider": "codex",
+      "model": "gpt-6.3-astra",
+      "kind": "schedule",
+      "i": 1,
+      "phase": "calibrate",
+      "action": "default",
+      "reason": "review",
+      "status": "completed",
+      "pass": true,
+      "stage": "regression",
+      "ms": 6989,
+      "elapsed": 6979,
+      "chars": 8873,
+      "tokens": 17477,
+      "input": 17432,
+      "output": 45,
+      "cached": 0,
+      "credits": 3.5314,
+      "tools": 0,
+      "reads": 0,
+      "setupMs": 273,
+      "clientMs": 6706,
+      "original": 8873,
+      "alternative": 2386
+    },
+    {
+      "provider": "codex",
+      "model": "gpt-6.3-astra",
+      "kind": "schedule",
+      "i": 2,
+      "phase": "holdout",
+      "action": "default",
+      "reason": "withdrawn",
+      "status": "completed",
+      "pass": true,
+      "stage": "regression",
+      "ms": 11934,
+      "elapsed": 11925,
+      "chars": 8873,
+      "tokens": 17477,
+      "input": 17432,
+      "output": 45,
+      "cached": 0,
+      "credits": 3.5314,
+      "tools": 0,
+      "reads": 0,
+      "setupMs": 305,
+      "clientMs": 11619,
+      "original": 8873,
+      "alternative": 2386
+    },
+    {
+      "provider": "agy",
+      "model": "gemini-4-neon-xhigh",
+      "kind": "schedule",
+      "i": 0,
+      "phase": "calibrate",
+      "action": "default",
+      "reason": "cold",
+      "status": "completed",
+      "pass": true,
+      "stage": "learning",
+      "ms": 23677,
+      "elapsed": 23661,
+      "chars": 8873,
+      "tokens": 18397,
+      "input": 16258,
+      "output": 2139,
+      "thinking": 2120,
+      "cached": 0,
+      "credits": null,
+      "tools": 0,
+      "reads": 0,
+      "setupMs": 19,
+      "clientMs": 23641,
+      "original": 8873,
+      "alternative": 2386
+    },
+    {
+      "provider": "agy",
+      "model": "gemini-4-neon-xhigh",
+      "kind": "schedule",
+      "i": 0,
+      "phase": "calibrate",
+      "action": "columns",
+      "reason": "probe",
+      "status": "completed",
+      "pass": true,
+      "stage": "learning",
+      "ms": 19020,
+      "elapsed": 19009,
+      "chars": 2386,
+      "tokens": 16597,
+      "input": 15203,
+      "output": 1394,
+      "thinking": 1375,
+      "cached": 0,
+      "credits": null,
+      "tools": 0,
+      "reads": 0,
+      "setupMs": 13,
+      "clientMs": 18997,
+      "original": 8873,
+      "alternative": 2386
+    },
+    {
+      "provider": "agy",
+      "model": "gemini-4-neon-xhigh",
+      "kind": "schedule",
+      "i": 1,
+      "phase": "calibrate",
+      "action": "columns",
+      "reason": "probe",
+      "status": "completed",
+      "pass": true,
+      "stage": "learning",
+      "ms": 19423,
+      "elapsed": 19415,
+      "chars": 2386,
+      "tokens": 16651,
+      "input": 15208,
+      "output": 1443,
+      "thinking": 1424,
+      "cached": 0,
+      "credits": null,
+      "tools": 0,
+      "reads": 0,
+      "setupMs": 9,
+      "clientMs": 19405,
+      "original": 8873,
+      "alternative": 2386
+    },
+    {
+      "provider": "agy",
+      "model": "gemini-4-neon-xhigh",
+      "kind": "schedule",
+      "i": 1,
+      "phase": "calibrate",
+      "action": "default",
+      "reason": "review",
+      "status": "completed",
+      "pass": true,
+      "stage": "active",
+      "ms": 25828,
+      "elapsed": 25818,
+      "chars": 8873,
+      "tokens": 18597,
+      "input": 16263,
+      "output": 2334,
+      "thinking": 2315,
+      "cached": 0,
+      "credits": null,
+      "tools": 0,
+      "reads": 0,
+      "setupMs": 11,
+      "clientMs": 25807,
+      "original": 8873,
+      "alternative": 2386
+    },
+    {
+      "provider": "agy",
+      "model": "gemini-4-neon-xhigh",
+      "kind": "schedule",
+      "i": 2,
+      "phase": "holdout",
+      "action": "columns",
+      "reason": "learned",
+      "status": "completed",
+      "pass": true,
+      "stage": "active",
+      "ms": 18105,
+      "elapsed": 18095,
+      "chars": 2386,
+      "tokens": 16659,
+      "input": 15210,
+      "output": 1449,
+      "thinking": 1430,
+      "cached": 0,
+      "credits": null,
+      "tools": 0,
+      "reads": 0,
+      "setupMs": 10,
+      "clientMs": 18086,
+      "original": 8873,
+      "alternative": 2386
+    }
+  ],
+  "replayed": [
+    {
+      "provider": "codex",
+      "pairs": 60,
+      "fixed": {
+        "ms": 1316858,
+        "tokens": 4296236,
+        "correct": 162,
+        "checks": 174
+      },
+      "off": {
+        "ms": 1267868,
+        "tokens": 5175749,
+        "correct": 162,
+        "checks": 174
+      },
+      "simulated": {
+        "ms": 1263230,
+        "tokens": 4443878,
+        "correct": 162,
+        "checks": 174
+      },
+      "families": [
+        {
+          "name": "SCBench",
+          "pairs": 20,
+          "samePrompt": 0,
+          "probes": 1,
+          "learned": 0,
+          "fixed": {
+            "ms": 216127,
+            "tokens": 1539580,
+            "correct": 78,
+            "checks": 78
+          },
+          "simulated": {
+            "ms": 229975,
+            "tokens": 1614662,
+            "correct": 78,
+            "checks": 78
+          }
+        },
+        {
+          "name": "ConvFinQA",
+          "pairs": 12,
+          "samePrompt": 12,
+          "probes": 2,
+          "learned": 0,
+          "fixed": {
+            "ms": 242111,
+            "tokens": 1160249,
+            "correct": 56,
+            "checks": 68
+          },
+          "simulated": {
+            "ms": 246700,
+            "tokens": 1160278,
+            "correct": 56,
+            "checks": 68
+          }
+        },
+        {
+          "name": "tau2 retail",
+          "pairs": 12,
+          "samePrompt": 0,
+          "probes": 2,
+          "learned": 0,
+          "fixed": {
+            "ms": 179355,
+            "tokens": 705927,
+            "correct": 12,
+            "checks": 12
+          },
+          "simulated": {
+            "ms": 174749,
+            "tokens": 705611,
+            "correct": 12,
+            "checks": 12
+          }
+        },
+        {
+          "name": "GDPval",
+          "pairs": 8,
+          "samePrompt": 4,
+          "probes": 2,
+          "learned": 0,
+          "fixed": {
+            "ms": 214044,
+            "tokens": 288154,
+            "correct": 8,
+            "checks": 8
+          },
+          "simulated": {
+            "ms": 221715,
+            "tokens": 288403,
+            "correct": 8,
+            "checks": 8
+          }
+        },
+        {
+          "name": "SWE-bench",
+          "pairs": 8,
+          "samePrompt": 0,
+          "probes": 1,
+          "learned": 0,
+          "fixed": {
+            "ms": 465221,
+            "tokens": 602326,
+            "correct": 8,
+            "checks": 8
+          },
+          "simulated": {
+            "ms": 390091,
+            "tokens": 674924,
+            "correct": 8,
+            "checks": 8
+          }
+        }
+      ]
+    },
+    {
+      "provider": "agy",
+      "pairs": 60,
+      "fixed": {
+        "ms": 7656625,
+        "tokens": 4221661,
+        "correct": 165,
+        "checks": 174
+      },
+      "off": {
+        "ms": 7698916,
+        "tokens": 4644954,
+        "correct": 167,
+        "checks": 174
+      },
+      "simulated": {
+        "ms": 7572905,
+        "tokens": 4268842,
+        "correct": 165,
+        "checks": 174
+      },
+      "families": [
+        {
+          "name": "SCBench",
+          "pairs": 20,
+          "samePrompt": 0,
+          "probes": 1,
+          "learned": 0,
+          "fixed": {
+            "ms": 1304105,
+            "tokens": 1545842,
+            "correct": 78,
+            "checks": 78
+          },
+          "simulated": {
+            "ms": 1315869,
+            "tokens": 1615443,
+            "correct": 78,
+            "checks": 78
+          }
+        },
+        {
+          "name": "ConvFinQA",
+          "pairs": 12,
+          "samePrompt": 12,
+          "probes": 2,
+          "learned": 0,
+          "fixed": {
+            "ms": 2544312,
+            "tokens": 974167,
+            "correct": 60,
+            "checks": 68
+          },
+          "simulated": {
+            "ms": 2569365,
+            "tokens": 980178,
+            "correct": 60,
+            "checks": 68
+          }
+        },
+        {
+          "name": "tau2 retail",
+          "pairs": 12,
+          "samePrompt": 0,
+          "probes": 1,
+          "learned": 0,
+          "fixed": {
+            "ms": 669602,
+            "tokens": 377412,
+            "correct": 12,
+            "checks": 12
+          },
+          "simulated": {
+            "ms": 674953,
+            "tokens": 397596,
+            "correct": 12,
+            "checks": 12
+          }
+        },
+        {
+          "name": "GDPval",
+          "pairs": 8,
+          "samePrompt": 4,
+          "probes": 2,
+          "learned": 0,
+          "fixed": {
+            "ms": 937513,
+            "tokens": 417542,
+            "correct": 7,
+            "checks": 8
+          },
+          "simulated": {
+            "ms": 948270,
+            "tokens": 400091,
+            "correct": 7,
+            "checks": 8
+          }
+        },
+        {
+          "name": "SWE-bench",
+          "pairs": 8,
+          "samePrompt": 0,
+          "probes": 2,
+          "learned": 4,
+          "fixed": {
+            "ms": 2201093,
+            "tokens": 906698,
+            "correct": 8,
+            "checks": 8
+          },
+          "simulated": {
+            "ms": 2064448,
+            "tokens": 875534,
+            "correct": 8,
+            "checks": 8
+          }
+        }
+      ]
+    }
+  ]
+}

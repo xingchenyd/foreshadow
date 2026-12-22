@@ -618,3 +618,40 @@ test('Gemini uses only the explicitly supplied streaming address and keeps whole
   assert.doesNotMatch(JSON.stringify([events,calls]),/internal/);
   assert.throws(()=>validateApi({endpoint:'https://example.test/models/sample-model:streamGenerateContent',model,apiKey,protocol:'gemini'}),/alt=sse/);
 });
+
+test('read-only groups overlap files, preserve IDs and measure schema bytes',async t=>{
+  const {session,events,calls}=await setup(t,(res,i)=>reply(res,i===1?{tool_calls:[
+    call('a','read_file',{path:'main.ts'}),call('b','read_file',{path:'rate.ts'}),
+    call('c','read_file',{path:'rate.ts'}),call('d','list_dir',{path:'.'})
+  ]}:{content:'done'}));
+  await session.send('Check these modules');
+  const results=calls[1].payload.messages.filter(m=>m.role==='tool');
+  assert.deepEqual(results.map(m=>m.tool_call_id),['a','b','c','d']);
+  assert.match(results[0].content,/import/);
+  assert.match(results[1].content,/Duplicate/);
+  assert.match(results[2].content,/101/);
+  assert.deepEqual(events.filter(e=>e.type==='tool').slice(0,2).map(e=>e.status),['running','running']);
+  const summary=events.at(-1);
+  assert.equal(summary.parallelReads,2);
+  assert.equal(summary.schemaBytes,calls.reduce((n,r)=>n+Buffer.byteLength(JSON.stringify(r.payload.tools)),0));
+  assert.equal(summary.payloadBytes,calls.reduce((n,r)=>n+r.bytes,0));
+});
+test('a failed read can be corrected, identical failed groups stop before a fourth response',async t=>{
+  for(const repeated of [false,true]){
+    const {session,events,calls}=await setup(t,(res,i)=>reply(res,i<=3?{
+      tool_calls:[call('step'+i,'read_file',{path:i===3&&!repeated?'main.ts':'absent.ts'})]
+    }:{content:'recovered'}));
+    if(repeated){
+      await assert.rejects(session.send('Explore files'),/连续两轮/);
+      assert.equal(calls.length,3);
+      assert.equal(events.at(-1).stalled,1);
+      assert.equal(events.filter(e=>e.type==='tool'&&e.status==='error').length,2);
+    }else{
+      assert.equal((await session.send('Explore files')).text,'recovered');
+      assert.equal(calls.length,4);
+      assert.equal(events.at(-1).recovered,1);
+    }
+    assert.equal(events.at(-1).failedReadGroups,2);
+    assert.match(calls[1].payload.messages.at(-1).content,/different read/);
+  }
+});

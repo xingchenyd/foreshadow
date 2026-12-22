@@ -112,6 +112,9 @@ class Memory {
         ms:row.elapsed,tokens:row.total,credits:row.standard,input:row.input,output:row.output,
         cached:row.cached,thinking:task.usage?.thinking??null,tools:t.tools,reads:t.reads,hits:t.hits};
       const profiles=structuredClone(this.data.profiles||{});
+      for(const field of ['promptChars','normalChars','candidateChars','setupMs','sendMs','firstMs','toolMs','errors','parallel','repeats','schemaBytes','payloadBytes']){
+        if(Number.isSafeInteger(t[field])&&t[field]>=0)record[field]=t[field];
+      }
       recordTurn(profiles,plan,record);
       this.persist({...this.data,profiles});
       this.tickets.set(task,{key:plan.key,id});
@@ -128,8 +131,11 @@ class Memory {
       const avg=k=>Math.round(rows.reduce((s,x)=>s+x[k],0)/rows.length);
       return {n:rows.length,ms:avg('ms'),tokens:avg('tokens'),rated:rows.filter(x=>x.pass===true).length};
     };
-    return {id:r.id,action:r.action,reason:r.reason,ms:r.ms,tokens:r.tokens,count:g.count,
+    return {id:r.id,action:r.action,reason:r.reason,ms:r.ms,tokens:r.tokens,count:g.count,blocker:g.blocker,
       normal:stats(false),candidate:stats(true),
+      measures:{prompt:r.promptChars,original:r.normalChars,alternative:r.candidateChars,setup:r.setupMs,send:r.sendMs,first:r.firstMs,
+        input:r.input,output:r.output,cached:r.cached,reads:r.reads,tools:r.tools,errors:r.errors,toolMs:r.toolMs,
+        parallel:r.parallel,repeats:r.repeats,schemaBytes:r.schemaBytes,payloadBytes:r.payloadBytes},
       pass:r.pass,rateable:usable(r)&&r.pass===undefined,stage:g.hold||(g.active?'active':'learning')};
   }
   grade(task,id,pass){

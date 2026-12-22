@@ -466,6 +466,10 @@
       ]:[]),
       ...(context ? [
         [t('模型请求次数'), context.requests], [t('请求正文总字节数'), context.payloadBytes], [t('单次正文字数峰值'), context.peakChars],
+        ...(Number.isFinite(context.schemaBytes)?[[t('工具定义累计字节数'),context.schemaBytes]]:[]),
+        ...(context.parallelReads?[[t('并行读取文件次数'),context.parallelReads]]:[]),
+        ...(context.failedReadGroups?[[t('整组读取失败次数'),context.failedReadGroups]]:[]),
+        ...(context.recovered?[[t('工具恢复次数'),context.recovered]]:[]),
         ...(Number.isFinite(context.historyPairs)?[
           [t('活跃问答对'),context.historyPairs],[t('可恢复问答对'),context.archivedPairs],
           [t('已移除问答对'),context.historyEvicted],[t('按需恢复字符'),context.recalledChars],

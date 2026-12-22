@@ -105,6 +105,7 @@ function createHarness({$,el,icon,bridge,warn,errorText,focusPrompt}){
     progress.hidden=!r;
     if(!r)return;
     const label={
+      columns:tr('复用记录字段','Shared record columns'),
       compact:tr('精简文件信息','Compact file metadata'),default:tr('默认策略','Default strategy'),
       balanced:tr('均衡预读','Balanced prefetch'),preview:tr('常规预览','Standard preview')
     };
@@ -121,11 +122,26 @@ function createHarness({$,el,icon,bridge,warn,errorText,focusPrompt}){
     const why={
       quality:tr('结果或工具执行未通过检查','Quality or tool check failed'),
       tail:tr('耗时或用量超过参考均值的 1.5 倍','Time or tokens exceeded 1.5× baseline'),
+      pairTime:tr('一组配对耗时增加超过 10%，保留默认策略','One pair took over 10% longer. Kept defaults.'),
+      pairTokens:tr('一组配对用量增加超过 10%，保留默认策略','One pair used over 10% more tokens. Kept defaults.'),
+      credits:tr('可比的预估积分增加，保留默认策略','Estimated credits increased. Kept defaults.'),
       regression:tr('未同时达到耗时和用量目标','Combined time and usage targets missed'),
       drift:tr('近期收益下降','Recent performance declined'),
+      missing:tr('上轮缺少完整计量，恢复默认','Missing usage, restored defaults'),
       stale:tr('缺少近期已确认的对照','No recent rated controls')
     };
-    comparison.append(el('p',null,why[r.stage]||tr('同组最近记录的平均值，含尝试成本。','Recent profile averages include trial costs.')));
+    if(r.reason==='margin')comparison.append(el('p',null,tr('可精简的内容占以往总用量很少，跳过试探。','The estimated reduction is small relative to previous token totals. Skipping the trial.')));
+    const m=r.measures;
+    if(m&&Number.isFinite(m.prompt)){
+      const n=x=>x.toLocaleString('en-US');
+      const pair=m.original&&m.alternative?tr('默认 / 候选字符 ','Default / candidate chars ')+n(m.original)+' / '+n(m.alternative)+' · ':'';
+      comparison.append(el('p',null,pair+tr('本轮交给客户端 ','Submitted to client ')+n(m.prompt)+tr(' 字符',' chars')));
+      if(Number.isFinite(m.setup)&&Number.isFinite(m.send)){
+        const sec=x=>(x/1000).toFixed(2)+' s';
+        comparison.append(el('p',null,tr('发送前 ','Setup ')+sec(m.setup)+' · '+tr('客户端 ','Client ')+sec(m.send)+' · '+tr('工具完成 ','Completed tools ')+m.tools));
+      }
+    }
+    comparison.append(el('p',null,why[r.blocker]||why[r.stage]||tr('同组最近记录的平均值，含尝试成本。','Recent profile averages include trial costs.')));
     grade.hidden=!r.rateable;
     yes.textContent=tr('符合要求','Meets requirements');
     no.textContent=tr('未达要求','Needs correction');

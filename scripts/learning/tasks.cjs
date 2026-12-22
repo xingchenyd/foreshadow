@@ -69,3 +69,39 @@ function make(kind,index){
   return (kind==='repair'?repair:dispatch)(index);
 }
 module.exports={make};
+
+// A held-out seed changes the IDs, durations and queue positions. The
+// checker applies only parsed IDs, never code or instructions from a model.
+function schedule(seed=0){
+  assert(Number.isSafeInteger(seed)&&seed>=0&&seed<=999);
+  const jobs=Array.from({length:36},(_,i)=>({
+    jobIdentifier:'J'+(100+(seed*41+i*73)%899),
+    requestedWorkerPool:['linux','mac','windows'][(i*5+seed)%3],
+    currentExecutionState:(i+seed)%5===0?'blocked':'waiting',
+    previousAttemptCount:(seed+3*i)%4,
+    estimatedRuntimeMinutes:3+(i*7+seed*11)%17,
+    originatingServiceName:['calendar','catalog','invoices','reports'][(seed+i)%4],
+    requiresOperatorReview:(i+2*seed)%7===1
+  }));
+  const raw=jobs.map(j=>JSON.stringify(j)).join('\n');
+  const pending=jobs.filter(j=>j.requestedWorkerPool==='linux'&&j.currentExecutionState==='waiting'&&!j.requiresOperatorReview);
+  const expected=pending.slice(0,3).map(j=>j.jobIdentifier);
+  assert.equal(expected.length,3);
+  return {materials:[{name:'queue.log',text:raw}],expected:JSON.stringify(expected),
+    text:'Schedule three jobs from the attached build queue. Only waiting jobs for the linux pool with requiresOperatorReview false qualify. Take the first three eligible jobs in file order. Use only the supplied data. Do not call tools. Return only a JSON array of the three jobIdentifier strings, in order.',
+    check(answer){
+      try{
+        const ids=JSON.parse(answer);
+        if(!Array.isArray(ids)||ids.length!==3||!ids.every(id=>typeof id==='string')||new Set(ids).size!==3)return false;
+        const queue=jobs.slice();
+        for(const id of ids){
+          const slot=queue.findIndex(j=>j.currentExecutionState==='waiting'&&j.requestedWorkerPool==='linux'&&j.requiresOperatorReview===false);
+          if(slot<0||queue[slot].jobIdentifier!==id)return false;
+          queue.splice(slot,1);
+        }
+        return queue.length===jobs.length-3;
+      }catch{return false;}
+    }
+  };
+}
+module.exports.schedule=schedule;

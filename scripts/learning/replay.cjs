@@ -9,7 +9,7 @@ const {recordTurn,turnPlan}=require('../../desktop/utility.cjs');
 const families={S:'SCBench',F:'ConvFinQA',T:'tau2 retail',G:'GDPval',W:'SWE-bench'};
 const sum=rows=>Object.fromEntries(['ms','tokens','correct','checks'].map(k=>
   [k,rows.reduce((s,r)=>s+r[k],0)]));
-function replay(runs,provider){
+function replay(runs,provider,{legacy=false}={}){
   const pairs=comparisons(runs.filter(r=>families[r.id[0]]),provider);
   assert.equal(pairs.length,60);
   const selected=[],base=[],alternatives=[],familiesOut=[];
@@ -26,6 +26,11 @@ function replay(runs,provider){
       const r=plan.action==='preview'?pair.left:pair.right;
       recordTurn(groups,plan,{session:pair.id+'-'+pair.rep,ms:r.ms,tokens:r.tokens,
         credits:r.credits,ok:true,pass:!!r.passed,reads:r.reads},n);
+      // Reproduce the archived 0.12.1 reset only in its historical report.
+      if(legacy){
+        const rows=groups[plan.key].rows;
+        if(rows.length===16&&rows.every(r=>r.action==='default'))delete groups[plan.key];
+      }
       out.push({action:plan.action,reason:plan.reason,identical:pair.identical,row:r});
       selected.push(r);base.push(pair.right);alternatives.push(pair.left);
     }

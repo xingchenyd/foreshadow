@@ -87,6 +87,36 @@ function feedback(state,reads) {
   state.debt=Math.min(2,Math.max(0,(state.debt||0)+(reads?1:-1)));
 }
 
+// Reversible representation for repetitive logs. Accept only flat canonical
+// JSON values. Verify the reconstruction against the exact source, including
+// key order, escaping, numeric spelling, duplicate keys and line endings.
+function recordTable(text,query=''){
+  if(typeof text!=='string'||text.length<800||text.length>20000||!text.isWellFormed()||
+    needsCoverage(query)||/逐|原文|行号|字节|格式|缩进|偏移|正则|逐行|原始|全文|\b(raw|exact text|quote|offsets?|formatting|bytes?|indentation|line numbers?|regex|verbatim|whitespace|diff|patch)\b/i.test(query))return;
+  try{
+    const array=text.startsWith('['),eol=text.includes('\r\n')?'\r\n':'\n';
+    const end=text.endsWith(eol);
+    const body=end?text.slice(0,-eol.length):text;
+    const values=array?JSON.parse(body):body.split(eol).map(line=>JSON.parse(line));
+    if(!Array.isArray(values)||values.length<4||values.length>400)return;
+    const columns=Object.keys(values[0]);
+    if(columns.length<2||columns.length>32)return;
+    const rows=[];
+    for(const value of values){
+      if(!value||Object.getPrototypeOf(value)!==Object.prototype)return;
+      const row=columns.map(k=>Object.hasOwn(value,k)?value[k]:undefined);
+      if(row.some(v=>!(v===null||typeof v==='boolean'||typeof v==='string'&&v.isWellFormed()||Number.isSafeInteger(v))))return;
+      rows.push(row);
+    }
+    const rebuilt=rows.map(row=>Object.fromEntries(columns.map((k,i)=>[k,row[i]])));
+    const raw=array?JSON.stringify(rebuilt):rebuilt.map(r=>JSON.stringify(r)).join(eol);
+    if(raw+(end?eol:'')!==text)return;
+    const compact={format:array?'json-array':'json-lines',eol,finalNewline:end,columns,rows};
+    if(JSON.stringify(compact).length>text.length*.78)return;
+    return compact;
+  }catch{return;}
+}
+
 // Learn only among existing host operations. Keep direct instructions, tool
 // permissions, model choice, reasoning effort and full-coverage paths intact.
 function executionProfile(task,inputs,fresh){
@@ -97,7 +127,9 @@ function executionProfile(task,inputs,fresh){
   const refs=references(q);
   const a=inputs.attachments||[];
   if(a.some(s=>s.truncated||s.image)||refs.some(s=>s.end))return;
-  if(a.length&&a.every(s=>s.included===s.chars))return;
+  const variant=inputs.variant;
+  if(a.length&&a.every(s=>s.included===s.chars)&&variant?.action!=='columns')return;
+  if(variant?.action==='columns'&&(!fresh||inputs.pinned||!inputs.pool))return;
   const family=task.taskType&&task.taskType!=='auto'?task.taskType:
     /修复|调试|报错|\b(debug|fix|bug|repair|traceback)\b/i.test(q)?'debug':
     /编写测试|测试用例|\b(tests?|specs?)\b/i.test(q)?'test':
@@ -107,7 +139,14 @@ function executionProfile(task,inputs,fresh){
     a.some(s=>/\.(?:csv|tsv|xlsx)$/i.test(s.name))?'table':'other';
   const c={family,fresh,references:refs.length,attachments:a.length,predict:!!inputs.pool,
     adaptive:task.prefetch==='adaptive',workspaceTools:task.provider!=='agy',pinned:!!inputs.pinned};
-  const chars=a.reduce((s,x)=>s+x.chars,0);
+  // Only size buckets enter the profile. Do not retain the names of fields,
+  // identifiers or a fingerprint of the records themselves.
+  const chars=variant?.sourceChars??a.reduce((s,x)=>s+x.chars,0);
+  if(variant){
+    c.variant=variant.action;
+    c.saving=Math.min(4,Math.floor(variant.units/500));
+    c.fields=Math.min(4,Math.floor((variant.fields||0)/4));
+  }
   const size=chars<4000?'small':chars<24000?'medium':'large';
   c.key=require('node:crypto').createHash('sha256').update(JSON.stringify([task.rootBinding,task.provider,task.apiBinding,task.model,task.effort,task.mode,
     task.prefetch,task.gitHistory,c,size,Math.min(3,Math.floor(q.length/600)),inputs.cacheRatio,!!inputs.habits])).digest('hex');
@@ -122,7 +161,8 @@ function turnPlan(task,inputs,fresh,groups,now=Date.now()){
   const c=executionProfile(task,inputs,fresh);
   if(!c)return;
   let action;
-  if(c.references&&!c.attachments&&c.predict)action='compact';
+  if(c.variant==='columns')action='columns';
+  else if(c.references&&!c.attachments&&c.predict)action='compact';
   else if(c.attachments&&!c.references&&c.predict&&!c.pinned)action='preview';
   else if(!c.references&&!c.attachments&&c.workspaceTools&&c.adaptive&&fresh&&!task.gitHistory&&!inputs.habits&&
       ['debug','test','explore','edit'].includes(c.family))action='balanced';
@@ -131,6 +171,12 @@ function turnPlan(task,inputs,fresh,groups,now=Date.now()){
   const base=reason=>({key:c.key,action:'default',reason});
   if(!g||now<g.updated||now-g.created>lifetime)return base('cold');
   if(g.hold)return base('withdrawn');
+  // Compare the size of this local change with observed end-to-end usage.
+  // A rough character estimate is a reason to skip a tiny trial, never proof
+  // of savings. Leave a factor of two for variation in tokenization.
+  const prior=g.rows.filter(r=>r.action==='default'&&accepted(r)).slice(-3);
+  if(inputs.variant&&prior.length&&2*inputs.variant.units<.05*mean(prior,'tokens')&&
+      !prior.some(r=>r.reads))return base('margin');
   if(g.active)return g.since>=8?base('control'):{key:c.key,action,reason:'learned'};
   // Counterbalance B T T B, with no extra calls. Unrated trials cannot
   // promote, and a short, cheap baseline alone cannot trigger exploration.
@@ -155,6 +201,7 @@ function assess(g){
     latest[k]>1.5*mean(baseline,k)))return halt('tail');
   if(!controls.length)return;
   if(g.active){
+    if(latest.action!=='default'&&!usable(latest))return halt('missing');
     const recent=trials.filter(usable).slice(-3);
     const measures=['ms','tokens'];
     if([...recent,...controls].every(r=>Number.isFinite(r.credits)))measures.push('credits');
@@ -167,10 +214,14 @@ function assess(g){
   if(!a[0]||!a[1]||new Set([...a,...b].map(r=>r.session)).size<4)return;
   // Provisional, never a statistical claim. Require a margin on BOTH
   // end-to-end measures and reject a bad pair even if the average looks good.
-  const good=['ms','tokens'].every(k=>mean(b,k)<=.95*mean(a,k)&&
-    b.every((r,i)=>r[k]<=1.10*a[i][k]));
+  const meetsMean=['ms','tokens'].every(k=>mean(b,k)<=.95*mean(a,k));
+  const slowPair=b.some((r,i)=>r.ms>1.10*a[i].ms);
+  const costlyPair=b.some((r,i)=>r.tokens>1.10*a[i].tokens);
   const creditOk=![...a,...b].every(r=>Number.isFinite(r.credits))||mean(b,'credits')<=mean(a,'credits');
-  if(!good||!creditOk)return halt('regression');
+  if(!meetsMean||slowPair||costlyPair||!creditOk){
+    g.blocker=slowPair?'pairTime':costlyPair?'pairTokens':!creditOk?'credits':'mean';
+    return halt('regression');
+  }
   g.active=true;g.since=0;
 }
 function recordTurn(groups,plan,row,now=Date.now()){
@@ -191,6 +242,7 @@ function recordTurn(groups,plan,row,now=Date.now()){
   assess(g);
   // Retire an unverified policy instead of running indefinitely on stale data.
   if(g.active&&!g.rows.some(r=>r.action==='default'&&accepted(r))){g.active=false;g.hold='stale';}
-  if(g.rows.length===16&&g.rows.every(r=>r.action==='default'))delete groups[key];
+  // Keep the latest default rateable even when the last probe has aged
+  // out. The group remains bounded by its 16 observations and 30-day TTL.
 }
-module.exports={planSource,admission,feedback,editSource,turnPlan,recordTurn,assess,usable};
+module.exports={recordTable,planSource,admission,feedback,editSource,turnPlan,recordTurn,assess,usable};

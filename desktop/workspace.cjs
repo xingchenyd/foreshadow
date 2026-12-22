@@ -321,6 +321,8 @@ class Workspace {
       }
       display.preview(task);
     }
+    if(job.trial&&job.submitted&&job.trial.firstMs===undefined&&['tool','delta','plan','preview'].includes(e.type))
+      job.trial.firstMs=Math.round(performance.now()-job.submitted);
     if (e.type === 'delta') {
       const text = hide(e.text);
       let last = task.messages.at(-1);
@@ -342,6 +344,7 @@ class Workspace {
       if(e.status==='done')job.planner?.observe(info);
       if(job.trial&&e.status==='done'&&!wasDone){
         job.trial.tools++;
+        if(Number.isFinite(info.waitMs))job.trial.toolMs=(job.trial.toolMs||0)+info.waitMs;
         if(['swan_completed_hit','swan_inflight_coalesced'].includes(info.source))job.trial.hits++;
         if(['read_file','read_material'].includes(info.name))job.trial.reads++;
       }
@@ -475,7 +478,24 @@ class Workspace {
     this.draftWork=null;
     const job = {key:randomUUID(),task,cancelled:false,streamed:false,signal:new AbortController()};
     if(inputs.pinProof)job.pin={...inputs.pinProof,anticipate:!!inputs.pool,ratio:inputs.cacheRatio};
-    job.trial=this.memory?.startTurn?.(task,inputs,fresh);
+    job.started=performance.now();
+    const fullInputs=inputs.pool&&((!inputs.attachments.length&&require('./anticipation.cjs').references(inputs.referenceQuery).length)||
+      (fresh&&inputs.attachments.length===1&&inputs.attachments[0].chars===inputs.attachments[0].included));
+    if(fullInputs&&this.memory?.data?.adapt){
+      const epoch=this.memory.epoch;
+      inputs.chooseEnvelope=(action,normal,candidate,sourceChars,fields)=>{
+        if(epoch!==this.memory.epoch||job.trial||job.cancelled)return false;
+        const {estimate}=require('./context-policy.cjs');
+        const units=Math.max(0,estimate(normal)-estimate(candidate));
+        const trial=this.memory.startTurn?.(task,{...inputs,variant:{action,sourceChars,fields,units}},fresh);
+        if(!trial)return false;
+        job.trial=trial;
+        trial.start=job.started;
+        trial.normalChars=normal.length;
+        trial.candidateChars=candidate.length;
+        return trial.plan.action===action;
+      };
+    }else job.trial=this.memory?.startTurn?.(task,inputs,fresh);
     this.pending = job;
     // Record the user request before a long provider wait. On restart a
     // running record becomes interrupted, never an automatically replayed turn.
@@ -557,9 +577,21 @@ class Workspace {
         }
         const runApproved = task.provider==='api' && task.mode==='workspace-write' && task.commandApproval && this.runApproved
           ? (command,signal)=>this.runApproved(task,command,signal || job.signal.signal) : undefined;
+        job.submitted=performance.now();
+        if(job.trial){
+          job.trial.promptChars=text.length;
+          job.trial.setupMs=Math.round(job.submitted-job.started);
+        }
         result = await engine.send(text,task.provider==='agy'?
           {query:inputs.referenceQuery,attachments:inputs.attachments,materials:inputs.temporaryMaterials,secret:this.api?.apiKey,readMaterial:inputs.readMaterial}
           :{...(task.provider==='api'?{query:inputs.referenceQuery,predictHistory:!!inputs.pool}:{}),readMaterial:inputs.readMaterial,queryTable:inputs.queryTable,pictures:inputs.pictures,finalOnly:!!inputs.format,runApproved,browsePage:inputs.browsePage?(arg,signal)=>inputs.browsePage(arg,signal||job.signal.signal):undefined});
+      }
+      if(job.trial&&job.submitted){
+        job.trial.sendMs=Math.round(performance.now()-job.submitted);
+        if(task.provider==='api'){
+          const c=task.context||{};
+          Object.assign(job.trial,{parallel:c.parallelReads,repeats:c.deduplicated,schemaBytes:c.schemaBytes,payloadBytes:c.payloadBytes});
+        }
       }
       task.status = job.cancelled || result.status === 'interrupted' ? 'interrupted' : 'completed';
       if (result.text && !job.streamed && !job.cancelled) emit({type:'delta',text:result.text});

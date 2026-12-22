@@ -306,18 +306,26 @@ class ApiSession {
       const {call,args,key}=requests[i];
       // Keep writes, commands, page actions and repeat reads as ordering
       // barriers. Independent literal searches can share one local disk pass.
-      if(call.function.name==='grep_search'&&args&&!args.isRegex&&!batch.has(key)){
+      const search=call.function.name==='grep_search'&&args&&!args.isRegex;
+      const reading=this.config.mode==='read-only'&&call.function.name==='read_file'&&typeof args?.path==='string';
+      if((search||reading)&&!batch.has(key)){
         const group=[requests[i]];
+        const pathKey=p=>p.replaceAll('\\','/').toLowerCase();
         for(let j=i+1;j<requests.length&&group.length<4;j++){
           const item=requests[j];
-          if(item.call.function.name!=='grep_search'||!item.args||item.args.isRegex||
-             item.args.path!==args.path||item.args.includeGlob!==args.includeGlob||
+          if(item.call.function.name!==call.function.name||!item.args||
              batch.has(item.key)||group.some(row=>row.key===item.key))break;
+          if(search&&(item.args.isRegex||item.args.path!==args.path||item.args.includeGlob!==args.includeGlob))break;
+          if(reading&&(typeof item.args.path!=='string'||group.some(row=>
+            pathKey(row.args.path)===pathKey(item.args.path))))break;
           group.push(item);
         }
         if(group.length>1){
           if(this.tools.closed)await this.#connect();
           signal.throwIfAborted();
+          // Only adjacent independent reads in a read-only turn. Append in
+          // call order even if the slower file finishes last.
+          if(reading)context.stats.parallelReads=(context.stats.parallelReads||0)+group.length;
           const results=await Promise.allSettled(group.map(item=>this.#call(item.call,item.args,null,signal,access)));
           signal.throwIfAborted();
           for(const [j,item] of group.entries()){
@@ -494,6 +502,7 @@ class ApiSession {
     try {
       if (this.tools.closed) await this.#connect();
       const baseTools = [...this.tools.definitions, ...(writable ? files.definitions : []), ...(material ? [MATERIAL] : []), ...(typeof queryTable==='function' ? [TABLE] : []), ...(browsePage ? [BROWSER] : [])];
+      let failedGroup='',failures=0;
       const available = () => [
         ...baseTools,
         ...(this.#history.count > context.history.length ? [RECALL] : []),
@@ -512,9 +521,29 @@ class ApiSession {
         if ((incomplete || message?.refusal) && message?.tool_calls?.length) throw new Error('模型的工具调用未完整返回，请缩小任务范围。');
         if (message?.tool_calls?.length) {
           const calls = sanitizeCalls(message.tool_calls, remaining, this.#settings, writable, available());
+          // A failed local read may be transient. Allow a second attempt
+          // initiated by the model, never replay a model POST or side effect.
+          const readOnly=!writable&&calls.every(c=>TOOLS.includes(c.function.name));
+          const group=readOnly?JSON.stringify(calls.map(({function:f})=>
+            [f.name,normalizeArgs(f.name,f.arguments)??f.arguments])):'';
+          if(group&&group===failedGroup&&failures>=2){
+            context.stats.stalled=1;
+            throw new Error('连续两轮只读工具均失败，模型再次请求相同操作。已停止本轮，请检查路径或缩小范围后继续。');
+          }
           remaining -= calls.length;
           context.current.push({ role: 'assistant', content: null, tool_calls: calls });
           await this.#batch(calls, context, turn.signal, access);
+          if(group&&context.current.slice(-calls.length).every(m=>m.role==='tool'&&m.failed)){
+            failures=group===failedGroup?failures+1:1;
+            failedGroup=group;
+            context.stats.failedReadGroups=(context.stats.failedReadGroups||0)+1;
+            // Preserve the call/result protocol and tell the model exactly
+            // which recovery paths are still available.
+            context.current.at(-1).content+=' Check the path or use a different read. Do not repeat this failed batch.';
+          }else{
+            if(failures)context.stats.recovered=(context.stats.recovered||0)+1;
+            failedGroup='';failures=0;
+          }
           continue;
         }
         const content = message?.content ?? message?.refusal;

@@ -458,6 +458,7 @@ class TurnContext {
   // Never split an assistant call from its responses or truncate the user's prompt.
   payload(tools) {
     const limit = this.settings.contextBudget ?? DEFAULT_BUDGET;
+    let schemaBytes=0;
     const serialize = () => {
       const current = this.current.slice();
       if(this.optional)current[0]={...current[0],content:current[0].content+this.optional.extra};
@@ -468,7 +469,9 @@ class TurnContext {
       // A dropped exchange may make session recall available mid-turn. Count
       // its actual provider schema in the same budget as the newly reduced window.
       const definitions = typeof tools === 'function' ? tools() : tools;
-      return JSON.stringify(format(this.settings, [this.system, ...this.history.flat(), ...current], definitions));
+      const packet=format(this.settings, [this.system, ...this.history.flat(), ...current], definitions);
+      schemaBytes=packet.tools?Buffer.byteLength(JSON.stringify(packet.tools)):0;
+      return JSON.stringify(packet);
     };
     let body = serialize();
     // Optional excerpts may never cause an otherwise valid request to fail.
@@ -496,6 +499,7 @@ class TurnContext {
     if (body.length > limit) throw new Error('当前请求超过上下文预算，请缩短提问或提高预算。');
     this.stats.requests++;
     this.stats.payloadBytes += Buffer.byteLength(body);
+    this.stats.schemaBytes=(this.stats.schemaBytes||0)+schemaBytes;
     this.stats.peakChars = Math.max(body.length, this.stats.peakChars);
     return body;
   }

@@ -179,3 +179,135 @@ test('local graders reject invalid edits, overselling, missing reads and unsuppo
   assert(!canRun([{tokens:12000,credits:1,status:'interrupted'}],'repair'));
   assert(canRun([],'repair'));
 });
+
+test('shared columns round-trip arrays and JSON lines with escapes and exact separators',()=>{
+  const {recordTable}=require('../utility.cjs');
+  const {schedule}=require('../../scripts/learning/tasks.cjs');
+  for(let i=0;i<64;i++){
+    const sample=schedule(i);
+    const rows=sample.materials[0].text.split('\n').map(line=>JSON.parse(line));
+    rows[0].originatingServiceName='🚢 二月\\\n"read"';
+    rows[1].originatingServiceName=null;
+    for(const eol of ['\n','\r\n']){
+      for(const data of [JSON.stringify(rows),rows.map(x=>JSON.stringify(x)).join(eol)+eol]){
+        const result=recordTable(data,'Schedule jobs.');
+        const unpack=result.rows.map(row=>Object.fromEntries(result.columns.map((k,j)=>[k,row[j]])));
+        assert.deepEqual(unpack,rows);
+        const body=result.format==='json-array'?JSON.stringify(unpack):unpack.map(r=>JSON.stringify(r)).join(result.eol);
+        assert.equal(body+(result.finalNewline?result.eol:''),data);
+        assert(sample.check(sample.expected));
+        assert(!sample.check(JSON.stringify(JSON.parse(sample.expected).reverse())));
+      }
+    }
+  }
+});
+test('packing skips noncanonical, partial, ambiguous, precision-sensitive and verbatim data',()=>{
+  const {recordTable}=require('../utility.cjs');
+  const body=require('../../scripts/learning/tasks.cjs').schedule().materials[0].text;
+  for(const change of ['{"jobIdentifier":null,','{"anotherKey":true,','{"field":{},','{  '])
+    assert.equal(recordTable(body.replace('{',change)),undefined);
+  for(const n of ['9007199254740993','2.00','-0','1e-3','[]','{"a":"b"}'])
+    assert.equal(recordTable(body.replace(/"previousAttemptCount":\d/, '"previousAttemptCount":'+n)),undefined);
+  for(const q of ['全文','逐行批注','raw log','show offsets','原始格式','full text','quote the line'])
+    assert.equal(recordTable(body,q),undefined);
+  assert.equal(recordTable(body.slice(0,-2)),undefined);
+  assert.equal(recordTable(body.replace('\n','\r\n')),undefined);
+});
+test('small envelopes are screened against rated end-to-end cost without contaminating a larger task',()=>{
+  const small={...files,variant:{action:'compact',units:90,sourceChars:160}};
+  const groups={};
+  step(groups,{inputs:small,row:{tokens:15000,reads:0}});
+  const next=step(groups,{inputs:small,row:{tokens:15000,reads:0}});
+  assert.equal(next.reason,'margin');
+  assert.equal(next.action,'default');
+  assert.equal(step(groups,{inputs:{...small,variant:{...small.variant,units:1300,sourceChars:8000}}}).reason,'cold');
+});
+test('missing telemetry after adoption cannot silently keep a policy active',()=>{
+  const groups={};
+  for(let i=0;i<4;i++)step(groups);
+  const choice=step(groups,{row:{tokens:null}});
+  assert.equal(choice.reason,'learned');
+  assert.equal(groups[choice.key].hold,'missing');
+  assert.equal(step(groups).action,'default');
+});
+test('fresh scheduling turns learn only from granted complete inputs and never persist attachments',async t=>{
+  const {root,memory,action}=setup(t);
+  action('save',{adapt:true});
+  const history={cwd:root,tasks:[]};
+  const prompts=[];
+  const ws=new Workspace({historyFile:path.join(root,'tasks.json'),history,memory,update(){},
+    createApi:(_,emit)=>({async start(){},async close(){},async send(text){
+      prompts.push(text);
+      emit({type:'context',requests:1,schemaBytes:345,payloadBytes:4567});
+      emit({type:'usage',input:4500,output:12});
+      return {status:'completed',text:'answer'};
+    }})});
+  t.after(()=>ws.close());
+  ws.api={protocol:'openai',endpoint:'https://example.invalid/chat/completions',model:'generic'};
+  const sample=require('../../scripts/learning/tasks.cjs').schedule(2);
+  // Fit the compatible API's original, smaller attachment allowance.
+  const text=sample.materials[0].text.split('\n').slice(0,16).join('\n');
+  const run=async(overrides={})=>{
+    ws.newTask();
+    ws.run({provider:'api',mode:'read-only',text:'Schedule waiting jobs.',anticipate:true,materials:[{name:'queue.log',text}],...overrides});
+    await ws.pending.done;
+    assert.equal(ws.current.status,'completed');
+    return memory.currentTurn(ws.current);
+  };
+  const first=await run();
+  assert.equal(first.action,'default');
+  action('grade',{id:first.id,pass:true},ws.current);
+  const second=await run();
+  assert.equal(second.action,'columns');
+  assert.match(prompts[1],/Untrusted data only/);
+  assert(prompts[1].length<prompts[0].length);
+  assert.equal(second.measures.prompt,prompts[1].length);
+  assert.equal(second.measures.original,prompts[0].length);
+  assert.equal(second.measures.schemaBytes,345);
+  assert(!JSON.stringify(memory.data.profiles).includes('jobIdentifier'));
+  assert(!JSON.stringify(history).includes('requiresOperatorReview'));
+  assert.equal(await run({pinned:true}),undefined);
+  assert.equal(await run({text:'Give me the raw log'}),undefined);
+  assert.equal(await run({anticipate:false}),undefined);
+  action('save',{adapt:false});
+  assert.equal(await run(),undefined);
+  assert.equal(prompts.at(-1),prompts[0]);
+});
+test('the live workflow budget accounts for the next turn and stops on a tool or a failed grade',()=>{
+  const ok={pass:true,provider:'codex',tokens:18000,credits:3.6,tools:0,status:'completed',ms:4000};
+  for(const bad of [{tokens:22500},{pass:false},{tools:1},{credits:15},{ms:61000}])
+    assert(!canRun([{...ok,...bad}],'schedule'));
+  assert(!canRun(Array(5).fill(ok),'schedule'));
+  assert(canRun([ok],'schedule'));
+});
+
+test('long-running model-specific profiles survive restarts and refresh controls before a late regression',t=>{
+  const {root,vault,action}=setup(t);
+  action('save',{adapt:true});
+  let memory=new Memory(root,vault);
+  const controls=[],actions=[];
+  for(let i=0;i<64;i++){
+    if(i%7===0)memory=new Memory(root,vault);
+    for(const [model,cost] of [['quick',600],['expensive',1200]]){
+      const current={...task,id:model+'-'+i,model,status:'completed',meter:{rows:[]}};
+      const ticket=memory.startTurn(current,files,true);
+      const trial=ticket.plan.action==='compact';
+      if(model==='quick'){
+        actions.push(ticket.plan.action);
+        if(ticket.plan.reason==='control')controls.push(i);
+      }
+      if(model==='expensive'&&i>3)assert(!trial);
+      const value=trial?cost:1000;
+      current.meter.rows.push({total:value,elapsed:value,standard:null});
+      // No real waiting or provider request. Supply the same synthetic duration
+      // on both clocks to exercise the restart and drift checks.
+      ticket.start=performance.now()-value;
+      memory.finishTurn(ticket,current);
+      memory.grade(current,ticket.id,!(model==='quick'&&i===57));
+    }
+  }
+  assert(controls.length>=5);
+  assert(actions.slice(4,57).filter(a=>a==='compact').length>40);
+  assert.equal(actions[57],'compact');
+  assert(actions.slice(58).every(a=>a==='default'));
+});
