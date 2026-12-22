@@ -49,6 +49,15 @@ async function inspect(page){
       await page.waitForFunction(()=>document.querySelector('#preview img').naturalWidth>0);
     }
     assert.equal(await $('#highlights button').count(),4);
+    // The language switch must leave this as an in-page jump. Reloading
+    // would discard the selected comparison and reset the visitor's position.
+    const archLink=$('#nav a[href="#architectures"]');
+    assert.equal(await archLink.count(),1);
+    const before=await page.evaluate(()=>[location.search,performance.timeOrigin]);
+    if(await $('#navToggle').isVisible())await $('#navToggle').click();
+    await archLink.click();
+    await page.waitForURL(url=>url.hash==='#architectures');
+    assert.deepEqual(await page.evaluate(()=>[location.search,performance.timeOrigin]),before);
     for(const version of ['0.12.0','0.12.2']){
       assert.equal(await $('#architectures a[href$="agent-v'+version+'"]').count(),1);
     }

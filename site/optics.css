@@ -32,7 +32,7 @@ header::after{content:"";position:absolute;bottom:0;height:1px;background:linear
 #langToggleBtn{font-size:13px;font-weight:560}
 .repo .ico{width:13px;color:var(--soft)}
 a .ico,button .ico{transition:transform .4s var(--ease)}
-a:is(.text-link,.repo,.lab):hover .ico{transform:translate(2px,-2px)}
+a:is(.text-link,.repo):hover .ico{transform:translate(2px,-2px)}
 a,button{transition:color .24s,background-color .26s,border-color .3s,box-shadow .32s,transform .35s var(--ease);-webkit-tap-highlight-color:transparent}
 button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 :is(button,.actions a,.repo):active{transform:scale(.96)}

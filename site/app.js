@@ -31,12 +31,6 @@ function language(en) {
   document.title = en ? 'Foreshadow · An agent harness that reads ahead' : 'Foreshadow · 预测式上下文与本地 Agent 底座';
   $('#themeToggleBtn').ariaLabel = en ? 'Toggle theme' : '切换配色';
   $('#navToggle').ariaLabel = en ? 'Menu' : '菜单';
-  document.querySelectorAll('a.lab').forEach(link => {
-    const url = new URL(link.href);
-    if (en) url.searchParams.set('lang','en');
-    else url.searchParams.delete('lang');
-    link.href = url.href;
-  });
   const still=name=>'./screenshots/'+name+(en?'-en':'')+'-012.png';
   const player=$('#recording');
   player.poster=still('workspace');

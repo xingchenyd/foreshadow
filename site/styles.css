@@ -20,7 +20,6 @@ header{position:relative;z-index:4}
 .brand img{filter:brightness(1.36)}
 nav{gap:clamp(24px,3.1vw,54px);font-size:14px;color:var(--dim)}
 nav .ico,.repo .ico,footer .ico{width:14px}
-nav .lab{gap:4px}
 .util{gap:16px;font-size:14px;font-weight:550}
 .util button{width:30px;height:38px}
 #themeToggleBtn{font-size:17px;gap:0}
