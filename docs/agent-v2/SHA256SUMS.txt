@@ -1,0 +1,3 @@
+03b292c921f3350c8734f992a8e679496739034ed4fcec94153b431e7a7c4126  Foreshadow-Agent-2.0.0-win32-x64.zip
+fb0d9cda02697423cc3770d1107f6c40ba734ebe8ba555beb6504d0867e932ac  Foreshadow-Agent-2.0.0-darwin-x64.zip
+d7348c8ae39bbc1e1c6cb7170cb21a7b613065e26cf5ac21091ee2b651157554  Foreshadow-Agent-2.0.0-darwin-arm64.zip

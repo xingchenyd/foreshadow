@@ -95,6 +95,8 @@ Neon 在引用题重新拿到满分，但用了 377.87 秒和 76,477 Token，比
 
 ![回环测试中一次失败后修正的用量面板](agent-v2/receipt.png)
 
-[构建与原生测试](https://github.com/xingchenyd/foreshadow/actions/runs/51273856462) · [Windows 与 Linux 复现方法](../scripts/bench/README.md) · [本地 Kev 比较](../integrations/kev/README.md) · [此前 Astra 已知源码修复对照](EXPANDED.md)
+[三个构建的 SHA-256](agent-v2/SHA256SUMS.txt) · [Intel Mac 原生测试](https://github.com/xingchenyd/foreshadow/actions/runs/51273856462/job/158384885093) · [Apple 芯片 Mac 原生测试](https://github.com/xingchenyd/foreshadow/actions/runs/51279209405/job/158402455772) · [Windows 与 Linux 复现方法](../scripts/bench/README.md) · [本地 Kev 比较](../integrations/kev/README.md) · [此前 Astra 已知源码修复对照](EXPANDED.md)
+
+Windows 和 Intel Mac 对应 e9782d1。Apple 芯片的 macOS 15 任务两次因托管运行器容量不足而取消，改用 macOS 26 单独补建，对应 b776744。两次构建的软件源文件与运行依赖一致，差异只涉及工作流、独立的网页测试、报告与文档。
 
 设计参考 [Pathlayer](https://github.com/PathlayerLabs/pathlayer)、[Sentry](https://github.com/nuglifeleoji/Sentry)、[AutoSaddler](https://github.com/microsoft/AutoSaddler)、[Meta-Harness](https://github.com/stanford-iris-lab/meta-harness) 与 [HarnessPro](https://github.com/pzs19/HarnessPro)。本版在现有执行器中独立实现相应机制，未移植这些框架的完整运行时或引用它们的成绩作为产品指标。
