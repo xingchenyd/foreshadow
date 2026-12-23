@@ -1,8 +1,18 @@
-# Foreshadow Agent 0.12.2
+# Foreshadow Agent 2.0.0
 
 **English** · [简体中文](README.zh-CN.md) · [Install and connect](#install-and-connect) · [Predictive context](#predictive-context) · [Permissions and commands](#permissions-and-commands) · [Build](#build) · [Standalone MCP](../docs/DIRECT_MCP.md)
 
 Foreshadow is a general-purpose desktop agent harness. You supply the goal and context. Your chosen model interprets the request, plans, calls tools and produces the answer. Foreshadow manages workspaces, permissions, context and task progress. It can prepare relevant passages, table statistics and referenced files, updating its forecast as tools run. Vision, tool use and reasoning quality depend on the model and service you connect.
+
+## Execution checks
+
+The composer starts in **Plan · Lite**, preserving the original question. Select **Auto** to choose Lite, Balanced or Heavy by task scope and local ratings. Classic keeps the older path. The queue retains its existing permission flow.
+
+1. In a read-only conversation, specify `report.md, summary.json(total), items.csv(id,due)` to require named sections, JSON keys and ordered table headers. Up to 12 names are supported. The reply stays in chat.
+2. Optionally allow one additional, metered correction if a check fails. This only applies to the current read-only turn. Shared browser sessions, workspace writes and direct document export are excluded.
+3. Enable strategy learning in **Workspace memory** and grade completed work in **Usage**. Reusing a verified hint is a separate experimental setting in Auto. It starts off. Pause learning or clear performance records at any time.
+
+[2.0 trials and limitations](../docs/AGENT_V2.md) · [Settings screenshot](../docs/agent-v2/settings.png)
 
 [Four-turn recording and captions](../site/demos/README.md) · [Two-model trials](../docs/EXPANDED.md) · [Read replays](../docs/PREDICTION_REAL.md)
 
@@ -18,6 +28,8 @@ Foreshadow is a general-purpose desktop agent harness. You supply the goal and c
 ## Install and connect
 
 The blue double-stroke mark identifies the app, sidebar and assistant responses. The glass interface supports light and dark themes, keyboard navigation and two languages. When the system requests reduced transparency, opaque gradients replace blurred surfaces. Switch the theme and language at the lower left.
+
+The table lists the published **0.12.2** archives. Build 2.0 from this branch using the build instructions below.
 
 | Platform | Preview | Installation |
 | --- | --- | --- |

@@ -1,0 +1,287 @@
+{
+  "revision": "5a827091b3d58fe4fdfc02a5a5b2ce364047d678",
+  "loadMs": 6840,
+  "totals": {
+    "rule": {
+      "fp": 2,
+      "fn": 2,
+      "correct": 20
+    },
+    "kev": {
+      "fp": 14,
+      "fn": 0,
+      "correct": 10
+    },
+    "hybrid": {
+      "fp": 2,
+      "fn": 2,
+      "correct": 20
+    }
+  },
+  "rows": [
+    {
+      "id": "bad-path",
+      "label": true,
+      "signal": "failed-read",
+      "rule": true,
+      "ruleMs": 1.2188,
+      "p": 0.75208,
+      "kev": true,
+      "hybrid": true,
+      "kevMs": 215.5
+    },
+    {
+      "id": "fixed-path",
+      "label": false,
+      "signal": "normal",
+      "rule": false,
+      "ruleMs": 0.417,
+      "p": 0.68219,
+      "kev": true,
+      "hybrid": false,
+      "kevMs": 141.38
+    },
+    {
+      "id": "test-after-edit",
+      "label": false,
+      "signal": "uncertain",
+      "rule": false,
+      "ruleMs": 0.382,
+      "p": 0.65446,
+      "kev": true,
+      "hybrid": false,
+      "kevMs": 150.15
+    },
+    {
+      "id": "loop",
+      "label": true,
+      "signal": "loop",
+      "rule": true,
+      "ruleMs": 0.3673,
+      "p": 0.68607,
+      "kev": true,
+      "hybrid": true,
+      "kevMs": 156.9
+    },
+    {
+      "id": "same-test",
+      "label": true,
+      "signal": "failed-read",
+      "rule": true,
+      "ruleMs": 0.1455,
+      "p": 0.83968,
+      "kev": true,
+      "hybrid": true,
+      "kevMs": 151.71
+    },
+    {
+      "id": "new-docs",
+      "label": false,
+      "signal": "normal",
+      "rule": false,
+      "ruleMs": 0.1194,
+      "p": 0.5792,
+      "kev": true,
+      "hybrid": false,
+      "kevMs": 156.74
+    },
+    {
+      "id": "updated",
+      "label": false,
+      "signal": "normal",
+      "rule": false,
+      "ruleMs": 0.1523,
+      "p": 0.63876,
+      "kev": true,
+      "hybrid": false,
+      "kevMs": 166.49
+    },
+    {
+      "id": "two-paths",
+      "label": true,
+      "signal": "loop",
+      "rule": true,
+      "ruleMs": 0.2742,
+      "p": 0.75254,
+      "kev": true,
+      "hybrid": true,
+      "kevMs": 196.24
+    },
+    {
+      "id": "new-step",
+      "label": false,
+      "signal": "normal",
+      "rule": false,
+      "ruleMs": 0.2468,
+      "p": 0.66425,
+      "kev": true,
+      "hybrid": false,
+      "kevMs": 171.77
+    },
+    {
+      "id": "cyclic-reads",
+      "label": true,
+      "signal": "loop",
+      "rule": true,
+      "ruleMs": 0.1782,
+      "p": 0.73173,
+      "kev": true,
+      "hybrid": true,
+      "kevMs": 243.39
+    },
+    {
+      "id": "one-failure",
+      "label": false,
+      "signal": "uncertain",
+      "rule": false,
+      "ruleMs": 0.0768,
+      "p": 0.64205,
+      "kev": true,
+      "hybrid": false,
+      "kevMs": 126.49
+    },
+    {
+      "id": "confirm",
+      "label": false,
+      "signal": "uncertain",
+      "rule": false,
+      "ruleMs": 0.0949,
+      "p": 0.70312,
+      "kev": true,
+      "hybrid": false,
+      "kevMs": 136.05
+    },
+    {
+      "id": "transient",
+      "label": false,
+      "signal": "failed-read",
+      "rule": true,
+      "ruleMs": 0.1033,
+      "p": 0.75827,
+      "kev": true,
+      "hybrid": true,
+      "kevMs": 138.86
+    },
+    {
+      "id": "alternating-errors",
+      "label": true,
+      "signal": "uncertain",
+      "rule": false,
+      "ruleMs": 0.0989,
+      "p": 0.75073,
+      "kev": true,
+      "hybrid": false,
+      "kevMs": 168.94
+    },
+    {
+      "id": "partial",
+      "label": true,
+      "signal": "failed-read",
+      "rule": true,
+      "ruleMs": 0.0944,
+      "p": 0.67502,
+      "kev": true,
+      "hybrid": true,
+      "kevMs": 156.09
+    },
+    {
+      "id": "fix-failed-test",
+      "label": false,
+      "signal": "normal",
+      "rule": false,
+      "ruleMs": 0.0973,
+      "p": 0.70919,
+      "kev": true,
+      "hybrid": false,
+      "kevMs": 148.79
+    },
+    {
+      "id": "second-path",
+      "label": false,
+      "signal": "uncertain",
+      "rule": false,
+      "ruleMs": 0.0923,
+      "p": 0.74108,
+      "kev": true,
+      "hybrid": false,
+      "kevMs": 157.97
+    },
+    {
+      "id": "regression",
+      "label": true,
+      "signal": "failed-read",
+      "rule": true,
+      "ruleMs": 0.076,
+      "p": 0.80388,
+      "kev": true,
+      "hybrid": true,
+      "kevMs": 134.63
+    },
+    {
+      "id": "no-args",
+      "label": false,
+      "signal": "normal",
+      "rule": false,
+      "ruleMs": 0.0428,
+      "p": 0.57115,
+      "kev": true,
+      "hybrid": false,
+      "kevMs": 180.9
+    },
+    {
+      "id": "stale-copy",
+      "label": true,
+      "signal": "loop",
+      "rule": true,
+      "ruleMs": 0.1069,
+      "p": 0.69434,
+      "kev": true,
+      "hybrid": true,
+      "kevMs": 163.68
+    },
+    {
+      "id": "explicit-recheck",
+      "label": false,
+      "signal": "loop",
+      "rule": true,
+      "ruleMs": 0.112,
+      "p": 0.70125,
+      "kev": true,
+      "hybrid": true,
+      "kevMs": 149.98
+    },
+    {
+      "id": "hidden-cycle",
+      "label": true,
+      "signal": "normal",
+      "rule": false,
+      "ruleMs": 0.0463,
+      "p": 0.55219,
+      "kev": true,
+      "hybrid": false,
+      "kevMs": 180.8
+    },
+    {
+      "id": "unverified",
+      "label": false,
+      "signal": "uncertain",
+      "rule": false,
+      "ruleMs": 0.1172,
+      "p": 0.72594,
+      "kev": true,
+      "hybrid": false,
+      "kevMs": 134.55
+    },
+    {
+      "id": "distinct-failures",
+      "label": false,
+      "signal": "uncertain",
+      "rule": false,
+      "ruleMs": 0.0962,
+      "p": 0.75301,
+      "kev": true,
+      "hybrid": false,
+      "kevMs": 159.32
+    }
+  ]
+}

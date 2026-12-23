@@ -39,6 +39,29 @@ async function inspect(page){
     await page.setViewportSize({width,height:900});
     if(await $('html').getAttribute('lang')!==lang)await $('#langToggleBtn').click();
     assert.equal(await $('html').getAttribute('lang'),lang);
+    const report=require('../../scripts/bench/report.cjs').summarize(require('../../docs/agent-v2-trials.json'));
+    for(const provider of ['codex','agy']){
+      await $('[data-v2-model='+provider+']').click();
+      for(const axis of ['score','time','tokens']){
+        await $('[data-v2-axis='+axis+']').click();
+        const d=report[provider];
+        const rows=await readTrialRows();
+        const expected=d.pairs.map(t=>(axis==='score'?[t.old,t.next]:t[axis]).map(x=>
+          axis==='time'?(x/1000).toFixed(1)+' s':axis==='score'?x.toFixed(3):x.toLocaleString('en-US')));
+        assert.deepEqual(rows,expected);
+        assert.equal(await $('#execution-v2').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+        assert.deepEqual(await $('#execution-v2 .v2-row, #execution-v2 .v2-switch, #v2Values').evaluateAll(
+          nodes=>nodes.filter(el=>el.scrollWidth>el.clientWidth+2).map(el=>el.className)),[]);
+      }
+      assert((await $('#v2Learning').textContent()).includes(report[provider].series.tokens.toFixed(2)+'%'));
+      assert((await $('#v2Caption').textContent()).includes(lang==='en'?'Strict passes':'严格通过数'));
+      const retest=await $('#v2Retest').textContent();
+      assert(retest.includes(lang==='en'?'Lite':'轻量'));
+      for(const row of report[provider].lite)assert(retest.includes(row.score.toFixed(2)));
+    }
+    async function readTrialRows(){
+      return $('#v2Rows .v2-row').evaluateAll(nodes=>nodes.map(el=>Array.from(el.querySelectorAll('output span'),e=>e.textContent)));
+    }
     await $('[data-period="4"]').click();
     assert.equal(await $('[data-measure=estimate]').textContent(),'0.74452 / 3.79792');
     await $('[data-period="3"]').click();

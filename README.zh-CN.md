@@ -2,6 +2,10 @@
 
 # Foreshadow
 
+**[Agent 2.0 开发预览与实测](docs/AGENT_V2.zh-CN.md)** · [执行设置](desktop/README.zh-CN.md) · [0.12 系列历史对照](docs/ARCHITECTURE.md)
+
+本分支提供 2.0 源码。下方公开下载仍指向 0.12.2。桌面版本与独立 MCP 包分别编号。
+
 **模型还在思考下一步，Foreshadow 已经在本机准备可能用到的材料。**
 
 Foreshadow 是一款通用桌面 Agent 运行环境（Agent Harness）。你选择工作区和模型，说明目标及验收条件。模型决定如何拆解任务，Foreshadow 管理工具权限、任务队列和工作记忆，记录执行过程，并在本机提前准备相关段落、表格统计和可能用到的文件。

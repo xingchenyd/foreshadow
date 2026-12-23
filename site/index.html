@@ -6,11 +6,14 @@
 <title>Foreshadow · 预测式上下文与本地 Agent 底座</title>
 <meta name="description" content="Foreshadow 是一款通用 Agent 应用。根据任务在本地提前准备文件、选取证据并复用已有材料。支持 Codex、Antigravity 和兼容 API，提供 Windows、macOS 与独立 MCP。">
 <link rel="icon" href="./mark.svg">
-<link rel="preload" href="./fonts/foreshadow-sc.woff2?v=12.2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./styles.css?v=12.2">
+<link rel="preload" href="./fonts/foreshadow-sc.woff2?v=2.0" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./styles.css?v=2.0">
 <link rel="stylesheet" href="./optics.css?v=12.2">
 <link rel="stylesheet" href="./trials.css?v=12.2">
 <link rel="stylesheet" href="./context-preview.css?v=12.2">
+<link rel="stylesheet" href="./execution.css?v=2.0">
+<script src="./execution-data.js?v=2.0" defer></script>
+<script src="./execution.js?v=2.0" defer></script>
 <script src="./context-preview.js?v=12.2" defer></script>
 <script src="./trials-data.js?v=12.2" defer></script>
 <script src="./learning-data.js?v=12.2" defer></script>
@@ -38,7 +41,7 @@
    <a href="#how"><span class="zh">工作原理</span><span class="en">How it works</span></a>
    <a href="#agent"><span class="zh">桌面应用</span><span class="en">Desktop</span></a>
    <a href="#trials"><span class="zh">实测记录</span><span class="en">Results</span></a>
-   <a href="#architectures"><span class="zh">两种架构</span><span class="en">Architectures</span></a>
+   <a href="#architectures"><span class="zh">架构演进</span><span class="en">Architectures</span></a>
   </nav>
   <div class="util">
    <button id="themeToggleBtn" aria-label="切换配色"><svg class="ico" aria-hidden="true"><use href="#sun"/></svg><svg class="ico" aria-hidden="true"><use href="#night"/></svg></button>
@@ -54,7 +57,7 @@
     <h1 id="title"><span class="zh">你的 Agent，<br><em>提前读一步。</em></span><span class="en">An agent that<br><em>reads ahead.</em></span></h1>
     <p class="intro"><span class="zh">接入你选择的模型，安排代码修复、文件处理和多步任务。Foreshadow 在本地预读文件，还可根据耗时、用量和你的反馈调整执行策略。</span><span class="en">Bring your model for code fixes, file work and multi-step tasks. Foreshadow reads ahead locally and can adapt using time, token use and your feedback.</span></p>
     <div class="actions"><a class="cta" href="https://github.com/xingchenyd/foreshadow/releases/download/agent-v0.12.2/Foreshadow-Agent-0.12.2-win32-x64.zip"><svg class="ico" aria-hidden="true"><use href="#down"/></svg><span class="zh">下载 Windows 版</span><span class="en">Download for Windows</span></a><a class="alt" href="#demo"><svg class="ico" aria-hidden="true"><path d="M7 4l13 8-13 8Z" fill="currentColor"/></svg><span class="zh">看实机演示</span><span class="en">Watch demo</span><svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a></div>
-    <p class="meta"><span class="status-led"></span>Windows <i></i> <a href="#mac-downloads" class="mac-jump">macOS ↘</a> <i></i> v0.12.2 <span class="zh">预览版</span><span class="en">preview</span> <i></i> <span class="zh">开源 · MIT</span><span class="en">Open source · MIT</span> <a href="#architectures" class="ctx-jump"><span class="zh">查看实测 ↓</span><span class="en">View results ↓</span></a></p>
+    <p class="meta"><span class="status-led"></span>Windows <i></i> <a href="#mac-downloads" class="mac-jump">macOS ↘</a> <i></i> v0.12.2 <span class="zh">预览版</span><span class="en">preview</span> <i></i> <span class="zh">开源 · MIT</span><span class="en">Open source · MIT</span> <a href="#execution-v2" class="ctx-jump"><span class="zh">2.0 实测 ↓</span><span class="en">2.0 trials ↓</span></a></p>
   </div>
   <div class="visual" data-phase="0">
    <div class="optic" aria-hidden="true">
@@ -159,7 +162,7 @@
   </div>
 </div></section>
 <section id="architectures" class="chapter" aria-labelledby="archTitle"><div class="wrap">
-  <div class="kicker">Foreshadow Agent <b></b> <span class="zh">两种架构</span><span class="en">Two architectures</span></div>
+  <div class="kicker">Foreshadow Agent <b></b> <span class="zh">0.12 系列 · 历史结果</span><span class="en">0.12 series · earlier results</span></div>
   <h2 id="archTitle"><span class="zh">提前备好材料，逐步学会怎样执行</span><span class="en">Preparing context and learning how to act</span></h2>
   <div class="paths">
     <article>
@@ -196,6 +199,37 @@
     </article>
   </div>
   <div class="route-note"><span class="zh">两版任务和对照组不同。降幅仅在各自实验内计算，不能用来给版本排名。</span><span class="en">Each figure compares settings within one study. The workloads and controls differ across versions.</span><a href="https://github.com/xingchenyd/foreshadow/blob/main/docs/ARCHITECTURE.md"><span class="zh">架构文档 ↗</span><span class="en">Architecture notes ↗</span></a></div>
+</div></section>
+<section id="execution-v2" class="chapter tint" aria-labelledby="v2Title"><div class="wrap">
+  <div class="kicker">AGENT 2.0 <b></b> <span class="zh">开发预览 · 双模型对照</span><span class="en">Developer preview · paired trials</span></div>
+  <h2 id="v2Title"><span class="zh">同一批任务，换个执行策略。</span><span class="en">The same tasks, a different execution policy.</span></h2>
+  <p class="v2-intro"><span class="zh">下表比较 0.12.2 和 2.0 的自动策略。自动策略在两种模型上都增加了总用时与 Token，Neon 还少通过一题。因此 2.0 默认使用轻量模式。你可以主动选择自动模式，或授权一次格式修正。</span><span class="en">This comparison tests 2.0 Auto against 0.12.2. Auto took longer and used more tokens on both models. Neon also lost one strict pass. Agent 2.0 therefore starts in Lite. Auto and a single format correction are opt-in.</span></p>
+  <div class="v2-surface">
+    <div class="v2-controls">
+      <div class="v2-switch" role="group" aria-label="Model">
+        <button type="button" data-v2-model="codex" aria-pressed="true">Astra</button>
+        <button type="button" data-v2-model="agy" aria-pressed="false">Neon</button>
+      </div>
+      <div class="v2-switch" role="group" aria-label="Metric">
+        <button type="button" data-v2-axis="score" aria-pressed="true"><span class="zh">得分</span><span class="en">Score</span></button>
+        <button type="button" data-v2-axis="time" aria-pressed="false"><span class="zh">用时</span><span class="en">Time</span></button>
+        <button type="button" data-v2-axis="tokens" aria-pressed="false">Token</button>
+      </div>
+    </div>
+    <div id="v2Values" aria-live="polite"></div>
+    <div class="v2-legend"><span><i></i>0.12.2</span><span><i></i>2.0 Auto</span><small id="v2Scale"></small></div>
+    <div id="v2Rows"></div>
+    <p id="v2Caption"></p>
+    <p id="v2Retest"></p>
+  </div>
+  <p class="note"><span class="zh">从 Harness-Bench 选取六题，每个模型每版各跑一次。原任务和输入以只读文本提供，独立运行上游评分程序。得分取平均，用时和 Token 取合计。结果仅适用于本次受控实验，不能作为官方榜单成绩。</span><span class="en">Six Harness-Bench tasks, one run per model and version. We supplied read-only text inputs and ran the upstream graders independently. Scores are means. Time and tokens are totals. This controlled sample is outside the official leaderboard.</span></p>
+  <div class="v2-secondary">
+    <div><h3><span class="zh">同类任务能否越用越省？</span><span class="en">Can repeated work cost less?</span></h3><p id="v2Learning"></p></div>
+    <div><h3><span class="zh">修正提示多救回几题？</span><span class="en">How many failures were recovered?</span></h3><p id="v2Recovery"></p></div>
+  </div>
+  <div class="v2-links"><a href="https://github.com/xingchenyd/foreshadow/blob/codex/foreshadow-2/docs/AGENT_V2.md"><span class="zh">实验方法与限制 ↗</span><span class="en">Methods and limits ↗</span></a>
+  <a href="https://github.com/xingchenyd/foreshadow/blob/codex/foreshadow-2/docs/agent-v2-trials.json"><span class="zh">逐轮数据 ↗</span><span class="en">Trial data ↗</span></a>
+  <a href="#architectures"><span class="zh">查看 0.12 系列 ↑</span><span class="en">Earlier 0.12 results ↑</span></a></div>
 </div></section>
 <section id="demo" class="chapter reel"><div class="wrap">
   <div class="kicker">LIVE <b></b> <span class="zh">Windows 实录 · 51 秒</span><span class="en">Windows recording · 51 s</span></div>

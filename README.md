@@ -2,6 +2,10 @@
 
 # Foreshadow
 
+**[Agent 2.0 developer preview and measurements](docs/AGENT_V2.md)** · [Execution settings](desktop/README.md) · [Earlier 0.12 evidence](docs/ARCHITECTURE.md)
+
+This branch contains 2.0 source. Public downloads below still target 0.12.2. The standalone MCP package has its own version.
+
 **While your model thinks, Foreshadow prepares the evidence it may need next.**
 
 Foreshadow is a general-purpose desktop agent harness. Choose a workspace and a model, then describe the outcome and how to check it. The model plans the work. Foreshadow manages tool permissions, queued tasks and workspace memory, records what happened, and prepares relevant passages, table statistics and likely next files on your machine.
