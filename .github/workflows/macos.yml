@@ -2,6 +2,12 @@ name: macOS preview
 
 on:
   workflow_dispatch:
+    inputs:
+      apple_fallback:
+        description: 'Build only Apple silicon on macOS 26 when macOS 15 capacity is unavailable'
+        type: boolean
+        required: false
+        default: false
   push:
     branches: [main]
     paths:
@@ -30,11 +36,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: macos-15
-            arch: arm64
-          - runner: macos-15-intel
-            arch: x64
+        # Keep the normal two-platform matrix for pull requests and releases.
+        # A manual fallback consumes one standard runner and preserves Intel results.
+        include: >-
+          ${{ fromJSON(inputs.apple_fallback &&
+            '[{"runner":"macos-26","arch":"arm64"}]' ||
+            '[{"runner":"macos-15","arch":"arm64"},{"runner":"macos-15-intel","arch":"x64"}]') }}
     env:
       ARCH: ${{ matrix.arch }}
 
