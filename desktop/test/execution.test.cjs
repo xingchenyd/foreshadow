@@ -127,7 +127,7 @@ test('held-out recovery is separate from the additional effect of memory',()=>{
   assert.equal(audit.recommendation,'none');
 });
 
-async function runTurn(t,{answers=[bad,good],provider='codex',repair=true,switchOff=false,budget=false,partial=false}={}){
+async function runTurn(t,{answers=[bad,good],provider='codex',level='auto',repair=true,switchOff=false,budget=false,partial=false}={}){
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'fs-v2-'));
   const calls=[];
   const vault={isEncryptionAvailable:()=>true,encryptString:s=>Buffer.from(s),decryptString:s=>s.toString()};
@@ -151,7 +151,7 @@ async function runTurn(t,{answers=[bad,good],provider='codex',repair=true,switch
     memory,update(){},createCodex:create,createAgy:create});
   t.after(async()=>{await ws.close();fs.rmSync(root,{force:true,recursive:true});});
   if(provider==='codex')await ws.connect();else await ws.connectGoogle();
-  ws.run({provider,model:'fixture',mode:'read-only',text:input,execution:{...options,repair}});
+  ws.run({provider,model:'fixture',mode:'read-only',text:input,execution:{...options,level,repair}});
   await ws.pending.done;
   return {task:ws.current,p:ws.getState().execution,ws,root,vault,memory,calls};
 }
@@ -242,4 +242,17 @@ test('project templates and labels remain outside the execution profile',()=>{
   assert(!JSON.stringify(a).includes('private.csv'));
   assert(!JSON.stringify(a).includes(input));
   assert(!JSON.stringify(a).includes('id,name'));
+});
+
+test('Lite keeps the original message and sends the same named-file protocol as the classic control',async t=>{
+  const {instruction}=require('../delivery.cjs');
+  const lite={...options,level:'lite'};
+  const p=plan(task,lite,input,{});
+  assert.equal(guidance(p,[]),'');
+  assert.equal(guidance(p,lite.files),instruction(lite.files));
+  for(const provider of ['codex','agy']){
+    const {calls,p:receipt}=await runTurn(t,{provider,level:'lite',answers:[good],repair:false});
+    assert.equal(receipt.level,'lite');
+    assert.deepEqual(calls,[input+instruction(lite.files)]);
+  }
 });

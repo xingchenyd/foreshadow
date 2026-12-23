@@ -289,6 +289,10 @@ async function smoke() {
   await draft('Explore the repo. Read the two files.');
   assert.equal(calls.length, 4);
   await click('#executionOpen');
+  assert.equal(await $('#executionPanel [data-level="lite"]').getAttribute('aria-pressed'),'true');
+  await click('#executionPanel [data-level="auto"]');
+  assert.equal(await $('#executionPanel [data-level="auto"]').getAttribute('aria-pressed'),'true');
+  assert(!(await $('#executionRepair').isChecked()));
   await click('#executionPanel [data-level="heavy"]');
   await $('#executionFiles').fill('review.json(ok)');
   await $('#executionRepair').check();

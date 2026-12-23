@@ -21,7 +21,9 @@ function createExecution({$,el,icon,bridge,errorText,focusPrompt}){
   check.type='checkbox';check.id='executionRepair';repeat.append(check,caption);
   apply.id='executionApply';actions.append(cancel,apply);
   panel.append(header,modes,help,label,input,repeat,examples,note,notice,actions);document.body.append(panel);
-  let state,choice,level='auto',draft='auto',files='',repair=false,lessons=false;
+  // Start with observation and no extra task guidance. Auto is an explicit
+  // choice until broader held-out evidence supports it as the default.
+  let state,choice,level='lite',draft='lite',files='',repair=false,lessons=false;
   const labels=()=>({
     auto:tr('自动','Auto'),lite:tr('轻量','Lite'),balanced:tr('均衡','Balanced'),heavy:tr('深入','Heavy'),off:tr('经典','Classic')
   });
