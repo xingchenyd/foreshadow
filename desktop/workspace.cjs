@@ -11,6 +11,7 @@ const { DEFAULT_PREFETCH, ranked, validPrefetch } = require('./prefetch.cjs');
 
 const display=require('./stream.cjs');
 const execution=require('./execution.cjs');
+const turnBudget=require('./turn-budget.cjs');
 const delivery=require('./delivery.cjs');
 const verification=require('./verification.cjs');
 const {saveHistory,saveProgress,recoverProgress,retain}=require('./history.cjs');
@@ -375,6 +376,7 @@ class Workspace {
     } else if (e.type === 'notice' || e.type === 'fatal') {
       task.messages.push({role:e.type === 'notice' ? 'notice' : 'error',text:hide(e.text).slice(0,1200)});
     }
+    job.budget?.inspect(e);
     if(job.monitor&&['tool','usage','plan'].includes(e.type))this.trace(job);
     if(this.history.tasks.includes(task)&&Date.now()-(job.savedAt||0)>3500){
       job.savedAt=Date.now();
@@ -472,10 +474,10 @@ class Workspace {
     if(config){
       const groups=this.memory?.executionGroups?.();
       const p=execution.plan({...options,id:resume?.id},config,text,groups);
-      const extra=execution.guidance(p,config.files,config.fields);
+      const extra=execution.guidance(p,config.files,config.fields)+turnBudget.guidance(config.minutes);
       if(this.api?.apiKey&&extra.includes(this.api.apiKey))throw Error('请勿在交付清单中包含 API 密钥。');
       if(prompt.length+extra.length>(provider==='api'?12000:64000)){
-        if(config.files.length)throw Error('文件清单和消息超过本轮限制，请缩短正文。');
+        if(config.files.length||config.minutes)throw Error('文件清单和消息超过本轮限制，请缩短正文。');
       }else{
         prompt+=extra;
         if(packing)p.packing={blocks:packing.blocks,before:packing.before,after:packing.after};
@@ -548,6 +550,7 @@ class Workspace {
     job.savedAt=Date.now();
     try{this.save();}catch{/* A persistent failure is shown at completion. */}
     this.notify();
+    job.budget=turnBudget.install(this,job);
     job.done = this.execute(job, fresh, text, inputs);
   }
 
@@ -638,6 +641,7 @@ class Workspace {
         const files=inputs.config?.files;
         job.holdAnswer=!!(job.policy&&files?.length);
         if(job.holdAnswer)args.finalOnly=true;
+        job.signal.signal.throwIfAborted();
         result=await engine.send(text,args);
         if(job.holdAnswer&&!job.cancelled&&result.status==='completed'){
           result=await this.checkDelivery(job,result,inputs.config,inputs.query);
@@ -668,6 +672,7 @@ class Workspace {
       const message = shortError(e,this.api?.apiKey);
       if (!job.cancelled && task.messages.at(-1)?.text !== message) task.messages.push({role:'error',text:message});
     } finally {
+      job.budget?.close();
       display.preview(task);
       // A steer acknowledgement can arrive just after turn/completed. Keep
       // the job bound until its instruction has been recorded or rejected.
@@ -749,7 +754,7 @@ class Workspace {
       p.unmetered=!Number.isSafeInteger(u?.input)||!Number.isSafeInteger(u?.output)||
         (task.provider==='agy'&&!Number.isSafeInteger(u.total))||
         (task.provider==='api'&&job.reports!==task.requests);
-      if(p.unmetered||signal==='budget'||result.noRepair||!result.text||job.steering||this.closed||
+      if((job.budget&&job.budget.left()<30000)||p.unmetered||signal==='budget'||result.noRepair||!result.text||job.steering||this.closed||
          inspected.issues.some(s=>s.includes('unavailable'))||
          task.provider==='codex'&&this.storage?.servers?.some(s=>s.enabled)){
         p.blocked=true;

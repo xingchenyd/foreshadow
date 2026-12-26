@@ -298,6 +298,7 @@ async function smoke() {
   await click('#executionPanel summary');
   await $('#executionRules').fill('type review.json.ok boolean');
   await $('#executionSample').check();
+  await $('#executionMinutes').selectOption('6');
   await $('#executionRepair').check();
   await click('#executionApply');
   await prompt.fill('Review the result and return a JSON object.');
@@ -305,6 +306,8 @@ async function smoke() {
   await view(s=>!s.busy&&s.execution?.fixed===true);
   const graded=await state();
   assert.equal(graded.execution.level,'heavy');
+  assert.equal(graded.execution.minutes,6);
+  assert.equal(graded.execution.expired,false);
   assert.equal(graded.execution.verification.passed,1);
   assert(!JSON.stringify(calls).includes('type review.json.ok boolean'));
   assert.equal(graded.execution.attempts,2);
@@ -317,6 +320,7 @@ async function smoke() {
   assert.equal(await $('#executionFiles').inputValue(),'');
   assert.equal(await $('#executionRules').inputValue(),'');
   assert(!await $('#executionSample').isChecked());
+  assert.equal(await $('#executionMinutes').inputValue(),'0');
   assert(!(await $('#executionRepair').isChecked()));
   await press('Escape');
   console.log('2.0 execution settings, verified correction and metering passed.');

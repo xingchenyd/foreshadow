@@ -37,6 +37,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "agent:terminal": "node scripts/terminal.cjs",
     "build:test": "tsc -p tsconfig.test.json",
     "test": "npm run build && npm run build:test && node --test \"dist-test/tests/*.test.js\"",
     "test:regression": "npm run build && npm run build:test && node --test dist-test/tests/regression.test.js"

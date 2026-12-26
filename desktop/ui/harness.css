@@ -58,3 +58,68 @@ main:has(#welcome:not([hidden])) #stream{display:flex;align-items:flex-end}
 .execution-panel summary{cursor:pointer;font-size:13px;color:var(--blue);line-height:1.5}
 .execution-panel .recall-switch span{line-height:1.5;overflow-wrap:anywhere}
 .execution-panel details textarea{box-sizing:border-box}
+.execution-panel .execution-budget{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;font-size:13px}
+.execution-budget select{background:var(--well);color:var(--ink);border:1px solid var(--stroke);border-radius:8px;padding:6px 10px;max-width:62%;font:inherit}
+.execution-panel #executionMinutesInfo{margin:6px 0 14px;line-height:1.55;font-size:12px;color:var(--muted)}
+
+/* Separate offline workspace. Keep the editor and task list independent of chat settings. */
+#isolatedOpen{width:100%;display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:11px 14px;text-align:left;border:1px solid var(--stroke);border-radius:12px;color:var(--blue);background:var(--well)}
+#isolatedOpen:hover:enabled{background:var(--tint);border-color:var(--blue)}
+#isolatedOpen span{display:grid;flex:1;gap:2px}
+#isolatedOpen strong{color:var(--ink)}
+#isolatedOpen small{font-size:12px;line-height:1.4;color:var(--muted)}
+#isolatedPanel{width:min(675px,94vw);padding:20px 24px;max-height:min(860px,92dvh);overflow:hidden}
+#isolatedPanel[open]{display:flex;flex-direction:column}
+#isolatedPanel::backdrop{background:#030c1d40;backdrop-filter:blur(4px)}
+#isolatedPanel :is(header,.iso-controls,#isolatedStatus,#isolatedError){flex:none}
+#isolatedPanel .iso-body{min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding:12px;margin:5px -10px -4px;padding:0 10px 5px}
+#isolatedPanel :is(p,.iso-warning):empty{display:none}
+#isolatedPanel .problem{color:var(--red)}
+#isolatedPanel #isolatedError{max-height:15dvh;overflow:auto}
+#isolatedPanel .iso-controls,#isolatedPanel .iso-row,#isolatedPanel .iso-launch,#isolatedPanel .iso-actions{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#isolatedPanel .iso-controls{gap:4px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+#isolatedPanel button{flex-shrink:0;font-size:13px}
+#isolatedPanel .iso-controls button{color:var(--muted);padding:7px 13px;font-weight:550}
+#isolatedPanel .iso-controls [aria-pressed=true]{color:var(--blue);background:var(--tint)}
+#isolatedRefresh{margin-left:auto}
+#isolatedPanel :is(.text-button,.memory-use){min-height:33px;padding-inline:11px}
+#isolatedPanel .iso-launch{border-top:1px solid var(--line);margin-top:10px;padding:10px 0 0;gap:22px}
+#isolatedPanel .iso-launch p{margin:0}
+#isolatedPanel .iso-create>p,#isolatedPanel .iso-history>p{line-height:1.7;color:var(--tone);font-size:13px}
+#isolatedPanel :is(input,textarea,select){width:100%;min-width:0;padding:8px 10px;background:var(--well);color:var(--ink);border:1px solid var(--stroke);border-radius:9px;font:400 13px/1.6 var(--ui)}
+#isolatedPanel :is(input,textarea,select):focus{border-color:var(--blue)}
+#isolatedPanel :is(input,textarea)::placeholder{color:var(--muted)}
+#isolatedPanel textarea{display:block;margin:4px 0;min-height:70px;resize:vertical}
+#isolatedPanel #isolatedGoal{height:100px;min-height:90px;font-size:14px;padding:10px 12px}
+#isolatedPanel fieldset{border:0;padding:0;min-width:0;margin:12px 0 0}
+#isolatedPanel label{margin:0}
+#isolatedPanel .iso-limits{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:12px}
+#isolatedPanel .iso-limits label{display:grid;grid-template-rows:auto 1fr;gap:5px;min-width:0}
+#isolatedPanel .iso-limits :is(input,select){min-height:38px}
+#isolatedPanel :is(#isolatedFields>.iso-row,.iso-output,.iso-actions){margin-top:11px}
+#isolatedPanel .iso-file{padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--well);margin-block:7px}
+#isolatedPanel .iso-file textarea{font-family:var(--mono);margin:7px 0 0}
+#isolatedPanel .iso-count{font-variant-numeric:tabular-nums;margin:1px 0 0}
+#isolatedPanel .iso-empty{padding:35px 12px;text-align:center}
+#isolatedPanel .iso-task{margin-top:14px;border:1px solid var(--stroke);border-radius:13px;background:var(--well);padding:15px}
+#isolatedPanel .iso-task h3{min-width:0;line-height:1.55;overflow-wrap:anywhere;user-select:text;white-space:pre-wrap}
+#isolatedPanel .iso-phase{flex:none;background:var(--tint);font-size:12px;font-weight:550;padding:3px 8px;border-radius:7px;color:var(--blue)}
+#isolatedPanel :is(.iso-phase.attention,.iso-warning){color:var(--amber)}
+#isolatedPanel .iso-task .iso-actions{justify-content:flex-start;flex-wrap:wrap}
+#isolatedPanel [data-action=dispose]{margin-left:auto}
+#isolatedPanel :is(#isolatedStatus,.iso-task p){font-variant-numeric:tabular-nums}
+@media(max-height:630px){
+  #isolatedPanel{padding:15px 20px;max-height:94dvh}
+  #isolatedPanel header{margin-bottom:8px}
+  #isolatedPanel .iso-controls{padding-bottom:6px}
+}
+@media(max-width:550px){
+  #isolatedPanel{padding-inline:14px}
+  #isolatedPanel .iso-limits{grid-template-columns:1fr 1fr;gap:7px}
+  #isolatedPanel .iso-limits label:first-child{grid-column:1/-1}
+  #isolatedPanel .iso-launch{gap:9px;align-items:flex-start;flex-direction:column}
+  #isolatedPanel #isolatedStart{width:100%}
+  #isolatedPanel .iso-controls button{padding-inline:7px}
+  #isolatedPanel .iso-output{flex-wrap:wrap}
+  #isolatedPanel .iso-task>.iso-row:first-child{align-items:flex-start;flex-direction:column-reverse;gap:5px}
+}

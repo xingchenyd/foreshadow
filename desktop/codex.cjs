@@ -92,7 +92,7 @@ async function findCodex(env=process.env,execute=promisify(execFile)) {
 }
 
 class CodexSession {
-  constructor({ codexPath, nodePath, cliPath, nodeEnv = {}, emit = () => {},
+  constructor({ codexPath, nodePath, cliPath, nodeEnv = process.versions.electron ? {ELECTRON_RUN_AS_NODE:'1'} : {}, emit = () => {},
     spawnImpl = spawn, probeWindows = process.platform === 'win32' ? supportsMxc : null,
     requestTimeout = 45_000, turnTimeout = 600_000 }) {
     if (![codexPath, nodePath, cliPath].every(p => typeof p === 'string' && path.isAbsolute(p))) {

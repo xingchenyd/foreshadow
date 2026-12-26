@@ -145,7 +145,7 @@ function settings(value,mode,format,shared){
   const {files,fields}=delivery.contract(value.files);
   if(files.length&&(mode!=='read-only'||format||shared))throw Error('文件清单只支持只读文本对话，请关闭网页和文档导出。');
   if(value.pack===true&&(mode!=='read-only'||format||shared))throw Error('材料压缩仅支持只读文本对话。');
-  return {files,fields,sampling:value.sampling===true,pack:value.pack===true,rules:verification.parseRules(value.rules,files),level:value.level,repair:files.length>0&&value.repair===true,lessons:value.lessons===true};
+  return {files,fields,minutes:require('./turn-budget.cjs').minutes(value.minutes),sampling:value.sampling===true,pack:value.pack===true,rules:verification.parseRules(value.rules,files),level:value.level,repair:files.length>0&&value.repair===true,lessons:value.lessons===true};
 }
 function plan(task,options,text,groups){
   const {files}=options;
@@ -156,7 +156,7 @@ function plan(task,options,text,groups){
   const bucket=text.length<1800?'short':text.length<8000?'medium':'long';
   // R1 observations and different contracts must never license intervention.
   const key=hash(['r2',task.provider,task.model,task.effort,task.apiBinding,task.mode,category,
-    bucket,files,options.repair,options.fields||{},options.rules||[],compactOK,...(options.pack?[true]:[]),...(options.sampling?['sampling']:[])]);
+    bucket,files,options.repair,options.fields||{},options.rules||[],compactOK,...(options.pack?[true]:[]),...(options.minutes?[options.minutes]:[]),...(options.sampling?['sampling']:[])]);
   const session=task.id?hash(task.id):null;
   const sample=hash([key,text.trim()]);
   const g=groups?.[key];
@@ -166,7 +166,7 @@ function plan(task,options,text,groups){
   const {level,why,compact=false}=decision;
   const trained=!repeat&&options.lessons===true&&options.level==='auto'&&!g?.hold?Object.keys(g?.lessons||{})
     .filter(k=>Object.hasOwn(lessons,k)&&g.lessons[k]>=2):[];
-  return {id:randomUUID(),key,session,sample,base,level,why,category,trained,compact,
+  return {id:randomUUID(),key,session,sample,minutes:options.minutes,base,level,why,category,trained,compact,
     seen:g?.rows.length||0,repeat,frontier:frontier((g?.rows||[]).filter(r=>!r.compact))};
 }
 function guidance(p,files,fields){
@@ -185,7 +185,7 @@ function correction(check,files,policy,fields){
     '. '+(learned?lessons[failure]+' ':'')+'Keep correct content. Return the complete replacement from the same evidence. No tools or external actions.'+delivery.instruction(files,fields);
 }
 function summary(p,progress){
-  return {id:p.id,level:p.level,why:p.why,packing:p.packing,compact:p.compact,restored:p.restored,format:p.format,verification:p.verification,retained:p.retained,category:p.category,learned:!!p.used,seen:p.seen,
+  return {id:p.id,...(p.minutes?{minutes:p.minutes,nudge:p.nudge,expired:!!p.expired,nearLimit:!!p.nearLimit}:{}),level:p.level,why:p.why,packing:p.packing,compact:p.compact,restored:p.restored,format:p.format,verification:p.verification,retained:p.retained,category:p.category,learned:!!p.used,seen:p.seen,
     frontier:p.frontier,...progress,checks:p.checks,valid:p.validOutput,attempts:p.attempts,recovery:p.recovery,
     fixed:p.fixed,blocked:p.blocked,unmetered:p.unmetered,ms:p.ms,rateable:!!p.rateable,pass:p.pass};
 }

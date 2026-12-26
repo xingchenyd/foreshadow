@@ -24,12 +24,13 @@ let workspace;
 let closing = false;
 const {BrowserDesk}=require('./browser.cjs');
 const browser=new BrowserDesk({owner:()=>windowRef,workspace:()=>workspace});
-let memory;
+let memory,isolated;
 const entry = path.join(__dirname,'ui','index.html');
 const entryUrl = pathToFileURL(entry).href;
 function wire() {
   const actions = {
     getState: () => workspace.getState(),
+    isolated: input=>isolated.handle(input),
     browser: input=>browser.handle(input),
     jobAction: input=>workspace.jobAction(input),
     memory: input=>{
@@ -120,7 +121,7 @@ function wire() {
       }
       try {
         const value = await action(arg);
-        if (!['getState','listFiles','findFiles','findTaskText','previewFile','gitInfo','draftStatus','parseMaterial','prepareDraft','inspectExcerpts','showResult','browser','memory'].includes(command) && !event.sender.isDestroyed()) {
+        if (!['isolated','getState','listFiles','findFiles','findTaskText','previewFile','gitInfo','draftStatus','parseMaterial','prepareDraft','inspectExcerpts','showResult','browser','memory'].includes(command) && !event.sender.isDestroyed()) {
           event.sender.send('agent:state',workspace.getState());
         }
         return {ok:true,value};
@@ -147,7 +148,8 @@ function showMain(){
 function confirmQuit(){
   if(workspace.resolving)return false;
   const lost = !workspace.followUps.persistent && workspace.followUps.queues.size>0;
-  const {pending,reviewPending,unsent,english:en}=workspace;
+  const {reviewPending,unsent,english:en}=workspace;
+  const pending=workspace.pending||isolated?.inflight;
   const {volatileJobs,hasCopies}=workspace.jobs;
   if(!pending&&!reviewPending&&!lost&&!unsent&&!volatileJobs&&!hasCopies)return true;
   if(mac)showMain();
@@ -229,6 +231,28 @@ function boot() {
     update:stream.update,
     stream:stream.text
   });
+  isolated=new (require('./isolated.cjs').IsolatedDesk)({
+    home:app.getPath('userData'),
+    confirm:async(action,t,pending)=>{
+      const en=workspace.english,remove=action==='dispose',resume=action==='resume';
+      const lines=[t.model+' · '+t.minutes+(en?' min · ':' 分钟 · ')+t.turns+(en?' replies':' 次回复'),t.goal.slice(0,200)];
+      if(remove)lines.push(en?'Delete this container and its local checkpoint? Exported copies will remain.':'删除这个容器与本机检查点，已导出的文件会保留。');
+      else{
+        if(!resume)lines.push(Object.keys(t.files).length+(en?' inline files':' 个输入文件'));
+        lines.push(en?'Metered task. The model receives your task and command outputs, and can run commands in a networkless Docker container. Local checkpoints include private text. No project folder is mounted.':'会消耗模型额度。模型会收到任务和命令结果，并在禁网 Docker 容器内执行命令。本机检查点包含原文片段，不挂载项目文件夹。');
+        if(resume)lines.push(en?'Starts a new time window using existing files.':'保留原容器的文件，重新开始计时。');
+        if(pending)lines.push(en?'The last action is unconfirmed. Resume only after checking the files.':'上次操作结果未确认。请先检查文件，确认后再继续。');
+      }
+      const ok=remove?(en?'Delete':'删除'):resume?(en?'Reviewed, resume':'已核对，继续运行'):(en?'Start':'开始运行');
+      const r=await dialog.showMessageBox(windowRef,{type:'warning',title:'Foreshadow Agent',message:remove?(en?'Delete isolated task?':'删除隔离任务？'):(en?'Run isolated task?':'运行隔离任务？'),
+        detail:lines.join('\n'),buttons:[en?'Cancel':'取消',ok],defaultId:0,cancelId:0});
+      return r.response===1&&!closing;
+    },
+    destination:async name=>{
+      const r=await dialog.showSaveDialog(windowRef,{title:workspace.english?'Export to a new file':'导出到新文件',defaultPath:path.join(documents(),path.basename(name))});
+      return r.canceled?null:r.filePath;
+    }
+  });
   wire();
   windowRef = new BrowserWindow({
     width:1220,height:820,minWidth:780,minHeight:560,show:false,
@@ -269,7 +293,7 @@ else {
     if(windowRef&&!windowRef.isDestroyed()&&!confirmQuit())return;
     closing = true;
     const timer = setTimeout(() => app.exit(0),4500);
-    Promise.allSettled([browser.close(),workspace.close()]).finally(() => { clearTimeout(timer); app.quit(); });
+    Promise.allSettled([browser.close(),isolated?.close(),workspace.close()]).finally(() => { clearTimeout(timer); app.quit(); });
   });
   app.whenReady().then(boot).catch(error => {
     dialog.showErrorBox('Foreshadow Agent 无法启动',error.message);

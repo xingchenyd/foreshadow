@@ -8,6 +8,9 @@ function createExecution({$,el,icon,bridge,errorText,focusPrompt}){
   panel.id='executionPanel';panel.setAttribute('aria-labelledby','executionTitle');title.id='executionTitle';
   close.append(icon('close'));close.onclick=()=>panel.close();
   header.append(title,close);
+  const budgetRow=el('label','execution-budget'),budgetLabel=el('span'),budget=el('select'),budgetHelp=el('p');
+  budget.id='executionMinutes';budget.setAttribute('aria-describedby','executionMinutesInfo');
+  budgetHelp.id='executionMinutesInfo';budgetRow.append(budgetLabel,budget);
   const modes=el('div','execution-modes'),help=el('p'),note=el('p'),label=el('label'),input=el('input');
   const criteria=el('label'),rules=el('textarea'),detail=el('details'),more=el('summary'),syntax=el('p');
   criteria.htmlFor='executionRules';rules.id=criteria.htmlFor;rules.maxLength=2048;rules.rows=3;rules.spellcheck=false;
@@ -28,9 +31,12 @@ function createExecution({$,el,icon,bridge,errorText,focusPrompt}){
   input.placeholder='report.md, summary.json(total), results.csv(id,due)';input.autocomplete='off';
   check.type='checkbox';check.id='executionRepair';repeat.append(check,caption);
   apply.id='executionApply';actions.append(cancel,apply);
-  panel.append(header,modes,help,label,input,repeat,detail,examples,note,notice,actions);document.body.append(panel);
+  panel.append(header,modes,help,budgetRow,budgetHelp,label,input,repeat,detail,examples,note,notice,actions);document.body.append(panel);
+  const isolated=createIsolated({el,icon,bridge,errorText,tr});
+  header.after(isolated.trigger);
   // Start with observation and no extra task guidance. Auto is an explicit
   // choice until broader held-out evidence supports it as the default.
+  let minutes=0;
   let state,choice,level='lite',draft='lite',files='',ruleText='',packed=false,sampling=false,repair=false,lessons=false;
   const labels=()=>({
     auto:tr('自动','Auto'),lite:tr('轻量','Lite'),balanced:tr('均衡','Balanced'),heavy:tr('深入','Heavy'),off:tr('经典','Classic')
@@ -48,7 +54,7 @@ function createExecution({$,el,icon,bridge,errorText,focusPrompt}){
     check.disabled=input.disabled||!input.value.trim();
     rules.disabled=check.disabled;
     pack.disabled=input.disabled||(!rules.disabled&&/^\s*quote\s/m.test(rules.value));
-    sample.disabled=draft==='off';
+    sample.disabled=budget.disabled=draft==='off';
     if(check.disabled)check.checked=false;
     learn.disabled=draft!=='auto'||!readOnly;
     if(learn.disabled)learn.checked=false;
@@ -64,10 +70,19 @@ function createExecution({$,el,icon,bridge,errorText,focusPrompt}){
   input.oninput=rules.oninput=render;
   function refresh(){
     trigger.textContent=tr('执行 · ','Plan · ')+labels()[level]+(files?'  +'+files.replace(/\([^)]*\)/g,'').split(/[\s,，]+/).filter(Boolean).length:'');
+    if(minutes)trigger.textContent+=' · '+minutes+tr(' 分钟',' min');
     trigger.title=tr('执行策略和本轮交付检查','Execution strategy and delivery checks');
   }
   trigger.onclick=()=>{
     draft=level;
+    isolated.refresh(choice?.provider);
+    budgetLabel.textContent=tr('本轮时限','Turn deadline');
+    budget.replaceChildren(...[0,3,6,9].map(n=>{
+      const opt=el('option',null,n?n+tr(' 分钟',' min'):tr('客户端默认','Client default'));
+      opt.value=String(n);return opt;
+    }));
+    budget.value=String(minutes);
+    budgetHelp.textContent=tr('选定时限后，到时请求停止。Codex 可在同一轮收到一次重复操作或收尾提示。恢复前请核对已完成的操作。','A custom deadline requests a stop at expiry. Codex may receive one in-turn reminder. Check prior changes before resuming.');
     title.textContent=tr('执行策略','Execution strategy');close.ariaLabel=tr('关闭','Close');
     label.textContent=tr('本轮交付清单（可选）','Files for this turn (optional)');
     caption.textContent=tr('检查不通过时，允许一次额外的计量修正','Allow one extra metered request if a check fails');
@@ -86,13 +101,14 @@ function createExecution({$,el,icon,bridge,errorText,focusPrompt}){
   cancel.onclick=()=>panel.close();
   apply.onclick=()=>{
     level=draft;
+    minutes=budget.disabled?0:Number(budget.value);
     files=input.disabled?'':input.value.trim();
     ruleText=files?rules.value.trim():'';
     packed=!pack.disabled&&pack.checked;sampling=!sample.disabled&&sample.checked;
     repair=!!files&&check.checked;lessons=learn.checked;
     refresh();panel.close();focusPrompt();
   };
-  function clear(){files='';ruleText='';packed=sampling=false;repair=false;lessons=false;refresh();}
+  function clear(){minutes=0;files='';ruleText='';packed=sampling=false;repair=false;lessons=false;refresh();}
   function show(p){
     trace.hidden=!p;
     if(!p)return;
@@ -105,6 +121,9 @@ function createExecution({$,el,icon,bridge,errorText,focusPrompt}){
     trace.replaceChildren(el('strong',null,[labels()[p.level],why[p.why],reasons[p.signal]].join(' · ')));
     trace.append(el('p',null,[tr('已评价','Ratings')+' '+p.seen,tr('发送','Sends')+' '+p.attempts,
       tr('工具','Tools')+' '+p.tools,tr('失败','Errors')+' '+p.failures,tr('提醒','Alerts')+' '+p.alarms].join('  ·  ')));
+    if(p.minutes)trace.append(el('p',p.expired?'execution-error':'',tr('时限 ','Deadline ')+p.minutes+tr(' 分钟',' min')+
+      (p.expired?tr(' · 已请求停止，请核对结果',' · Stop requested, check results'):p.nearLimit?tr(' · 已进入收尾阶段',' · Final quarter'):'')+
+      (p.nudge==='repeat'||p.nudge==='time'?tr(' · 已发送一次提示',' · One reminder sent'):p.nudge==='unconfirmed'?tr(' · 提示未确认',' · Reminder unconfirmed'):'')));
     if(p.compact)trace.append(el('p',null,tr('本轮使用单个 JSON 简写','Short JSON protocol')));
     if(p.abstained)trace.append(el('p',null,tr('保留观察，不判为循环的事件 ','Events observed without a loop verdict ')+p.abstained));
     if(p.packing)trace.append(el('p',null,tr('材料压缩 · 字符数 ','Source packing · characters ')+p.packing.before+' → '+p.packing.after));
@@ -149,5 +168,5 @@ function createExecution({$,el,icon,bridge,errorText,focusPrompt}){
     trigger.hidden=settings.provider==='local';trigger.disabled=!!next.busy;
     refresh();show(next.execution);
   }
-  return {sync,clear,config:()=>({level,files,repair,lessons,rules:ruleText,pack:packed,sampling})};
+  return {sync,clear,config:()=>({level,files,repair,lessons,rules:ruleText,pack:packed,sampling,...(minutes?{minutes}:{})})};
 }

@@ -100,11 +100,13 @@ function restorePreview(work,{id}){
   if(!t||!id||id!==t.id||!t.cwd||t.provider==='local'||['draft','running'].includes(t.status)){
     throw new Error('该记录不能恢复为新任务。');
   }
-  const reference=excerpt(t.messages);
-  if(!reference)throw new Error('没有可恢复的对话。');
+  const note=require('./turn-budget.cjs').recovery(t);
+  const body=excerpt(t.messages,MAX_REFERENCE-note.length);
+  const reference=note+body;
+  if(!body)throw new Error('没有可恢复的对话。');
   const length=textSize(t.messages);
   const stamp=digest([id,t.updatedAt,reference,t.provider,t.model,t.effort,rootBinding(t.cwd),apiBinding(work.api)]);
-  return {restore:true,id,stamp,reference,clipped:length>MAX_REFERENCE,model:t.model||t.provider};
+  return {restore:true,id,stamp,reference,clipped:length+note.length>MAX_REFERENCE,model:t.model||t.provider};
 }
 
 function restoredText(work,input){

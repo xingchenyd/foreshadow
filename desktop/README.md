@@ -1,4 +1,8 @@
-# Foreshadow Agent 2.0.1
+# Foreshadow Agent 2.0.2
+
+Open **Plan → Isolated tasks** with Docker running. Choose a signed-in Astra or Neon client, fill the example, and confirm a metered run. Export `summary.json` to a new file. The expected subtotals are 200 for books and 35 for food, totaling 235. Only supplied text files are staged. The container has no network or host mounts. The model sees the goal and terminal observations. Checkpoints include plaintext excerpts locally. Avoid secrets and remove the job after reviewing the output.
+
+Ordinary turns also support optional 3, 6 or 9 minute deadlines. Setup, generation and repairs share the same clock. Codex can receive one reminder during the active turn. Expiry requests cancellation. Check prior changes before a restart.
 
 **English** · [简体中文](README.zh-CN.md) · [Install and connect](#install-and-connect) · [Predictive context](#predictive-context) · [Permissions and commands](#permissions-and-commands) · [Build](#build) · [Standalone MCP](../docs/DIRECT_MCP.md)
 
