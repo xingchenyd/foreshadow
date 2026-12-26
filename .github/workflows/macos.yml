@@ -37,10 +37,13 @@ jobs:
       fail-fast: false
       matrix:
         # Keep the normal two-platform matrix for pull requests and releases.
-        # A manual fallback consumes one standard runner and preserves Intel results.
+        # Use the newer ARM pool for manual previews. Keep the normal
+        # two-platform PR/release matrix and the dedicated ARM retry.
         include: >-
           ${{ fromJSON(inputs.apple_fallback &&
             '[{"runner":"macos-26","arch":"arm64"}]' ||
+            github.event_name == 'workflow_dispatch' &&
+            '[{"runner":"macos-26","arch":"arm64"},{"runner":"macos-15-intel","arch":"x64"}]' ||
             '[{"runner":"macos-15","arch":"arm64"},{"runner":"macos-15-intel","arch":"x64"}]') }}
     env:
       ARCH: ${{ matrix.arch }}
