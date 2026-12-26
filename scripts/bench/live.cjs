@@ -4,7 +4,7 @@ const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const assert=require('node:assert/strict');
 const delivery=require('../../desktop/delivery.cjs');
 const modelIds={codex:'gpt-6.3-astra',agy:'gemini-4-neon-xhigh'};
-async function trial({provider,arm,fixture,root,diagnostic,learning,accept,prefix}){
+async function trial({provider,arm,fixture,root,diagnostic,learning,accept,prefix,capture=false}){
   const legacy=arm==='legacy',model=modelIds[provider],codex=provider==='codex';
   const from=file=>require(path.join(root,'desktop',file+'.cjs'));
   const {Workspace}=from('workspace'),{Memory}=from('recall');
@@ -16,13 +16,14 @@ async function trial({provider,arm,fixture,root,diagnostic,learning,accept,prefi
   if(learning&&!memory.data.adapt)memory.action({action:'save',global:'',project:'',cwd,learn:false,adapt:true},cwd,[]);
   const files=delivery.names(fixture.files);
   const sent=[];
-  let answer='';
+  let answer='',initial='';
   function create(emit){
     class Measured extends Session{
       async send(text,args){
         const start=performance.now();
         const result=await super.send(text,{...args,finalOnly:true});
         answer=(result.finalText||result.text||'').trim();
+        if(!sent.length)initial=answer;
         sent.push({ms:Math.round(performance.now()-start),chars:text.length});
         return result;
       }
@@ -52,6 +53,8 @@ async function trial({provider,arm,fixture,root,diagnostic,learning,accept,prefi
     assert.equal(task.status,'completed',task.messages.findLast(m=>m.role==='error')?.text||task.status);
     assert.equal(task.model,model);
     if(codex)assert.equal(task.effort,'xhigh');
+    if(task.execution?.restored||task.execution?.retained)
+      answer=task.messages.findLast(m=>m.role==='assistant')?.text||answer;
     const check=delivery.inspect(answer,files);
     if(!legacy&&!prefix)assert(task.execution?.level,'2.0 execution plan not active');
     const events=task.messages.filter(t=>t.role==='tool');
@@ -59,7 +62,9 @@ async function trial({provider,arm,fixture,root,diagnostic,learning,accept,prefi
     const passed=accept?accept(check,reads):undefined;
     const p=task.execution;
     if(learning&&p?.rateable)memory.action({action:'reviewExecution',id:p.id,cwd,pass:passed},cwd,[],task);
-    return {id:fixture.id,provider,model,arm,ms,sent,passed,reason:p?.why,seen:p?.seen,learned:p?.learned,tokens:usage?.total,input:usage?.input,output:usage?.output,
+    const evidence=capture?{initial,category:p?.category,compact:!!p?.compact,restored:!!p?.restored,
+      packing:p?.packing,kept:!!p?.retained,checks:p?.verification,accepted:p?.valid}:undefined;
+    return {id:fixture.id,provider,model,arm,ms,sent,passed,evidence,reason:p?.why,seen:p?.seen,learned:p?.learned,tokens:usage?.total,input:usage?.input,output:usage?.output,
       cached:usage?.cached,credits:usage?.standard,tools:events.length,reads,
       level:task.execution?.level,valid:check.valid,artifacts:check.artifacts};
   }finally{
@@ -69,7 +74,7 @@ async function trial({provider,arm,fixture,root,diagnostic,learning,accept,prefi
 }
 async function main(){
   const [, ,flag,provider,arm,ids]=process.argv;
-  assert(flag==='--live'&&Object.hasOwn(modelIds,provider)&&['legacy','v2'].includes(arm));
+  assert(flag==='--live'&&Object.hasOwn(modelIds,provider)&&['legacy','v2','r2'].includes(arm));
   const root=arm==='legacy'?path.resolve(process.env.FORESHADOW_LEGACY):path.resolve(__dirname,'../..');
   assert(!process.cwd().startsWith(root)&&!process.cwd().startsWith(path.resolve(__dirname,'../..')));
   if(arm==='legacy')assert.equal(require(path.join(root,'desktop/package.json')).version,'0.12.2');

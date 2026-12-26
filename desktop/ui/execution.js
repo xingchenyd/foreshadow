@@ -9,6 +9,14 @@ function createExecution({$,el,icon,bridge,errorText,focusPrompt}){
   close.append(icon('close'));close.onclick=()=>panel.close();
   header.append(title,close);
   const modes=el('div','execution-modes'),help=el('p'),note=el('p'),label=el('label'),input=el('input');
+  const criteria=el('label'),rules=el('textarea'),detail=el('details'),more=el('summary'),syntax=el('p');
+  criteria.htmlFor='executionRules';rules.id=criteria.htmlFor;rules.maxLength=2048;rules.rows=3;rules.spellcheck=false;
+  rules.placeholder='unique items.csv.id\nsum items.csv.amount summary.json.total';
+  const packRow=el('label','recall-switch'),pack=el('input'),packCaption=el('span');
+  pack.type='checkbox';pack.id='executionPack';packRow.append(pack,packCaption);
+  const sampleRow=el('label','recall-switch'),sample=el('input'),sampleCaption=el('span');
+  sample.type='checkbox';sample.id='executionSample';sampleRow.append(sample,sampleCaption);
+  detail.append(more,criteria,rules,syntax,packRow,sampleRow);
   const repeat=el('label','recall-switch'),check=el('input'),caption=el('span'),notice=el('p','memory-error');
   const examples=el('label','recall-switch'),learn=el('input'),reuse=el('span');
   learn.type='checkbox';learn.id='executionLessons';examples.append(learn,reuse);
@@ -20,10 +28,10 @@ function createExecution({$,el,icon,bridge,errorText,focusPrompt}){
   input.placeholder='report.md, summary.json(total), results.csv(id,due)';input.autocomplete='off';
   check.type='checkbox';check.id='executionRepair';repeat.append(check,caption);
   apply.id='executionApply';actions.append(cancel,apply);
-  panel.append(header,modes,help,label,input,repeat,examples,note,notice,actions);document.body.append(panel);
+  panel.append(header,modes,help,label,input,repeat,detail,examples,note,notice,actions);document.body.append(panel);
   // Start with observation and no extra task guidance. Auto is an explicit
   // choice until broader held-out evidence supports it as the default.
-  let state,choice,level='lite',draft='lite',files='',repair=false,lessons=false;
+  let state,choice,level='lite',draft='lite',files='',ruleText='',packed=false,sampling=false,repair=false,lessons=false;
   const labels=()=>({
     auto:tr('自动','Auto'),lite:tr('轻量','Lite'),balanced:tr('均衡','Balanced'),heavy:tr('深入','Heavy'),off:tr('经典','Classic')
   });
@@ -38,11 +46,14 @@ function createExecution({$,el,icon,bridge,errorText,focusPrompt}){
     const readOnly=choice.mode!=='workspace-write';
     input.disabled=draft==='off'||!readOnly;
     check.disabled=input.disabled||!input.value.trim();
+    rules.disabled=check.disabled;
+    pack.disabled=input.disabled||(!rules.disabled&&/^\s*quote\s/m.test(rules.value));
+    sample.disabled=draft==='off';
     if(check.disabled)check.checked=false;
     learn.disabled=draft!=='auto'||!readOnly;
     if(learn.disabled)learn.checked=false;
     help.textContent={
-      auto:tr('按任务复杂度选择强度。启用工作记忆中的策略学习后，会参考同模型、同类任务的已验收结果。','Choose by task complexity. With learning enabled, prior ratings for similar tasks on this model guide selection.'),
+      auto:tr('先保持原提问。开启学习后，两次不同任务验收通过才可试用单文件简写，重复失败后才试用额外核对。','Start without coaching. With learning enabled, try shorter JSON after two distinct successes, or extra checks after repeated failures.'),
       lite:tr('保持请求简短，只检查明确列出的文件。','Keep the prompt short. Check any requested file list.'),
       balanced:tr('按任务类型附加一次针对性核对。','Add a focused check for this kind of task.'),
       heavy:tr('请模型在本轮内复核边界条件、文件间一致性和遗漏。','Ask the model to review edge cases, consistency and omissions within this turn.'),
@@ -50,7 +61,7 @@ function createExecution({$,el,icon,bridge,errorText,focusPrompt}){
     }[draft];
     notice.textContent=readOnly?'':tr('当前任务允许写入。文件清单和自动修正仅用于只读对话。','File lists and correction require a read-only chat.');
   }
-  input.oninput=render;
+  input.oninput=rules.oninput=render;
   function refresh(){
     trigger.textContent=tr('执行 · ','Plan · ')+labels()[level]+(files?'  +'+files.replace(/\([^)]*\)/g,'').split(/[\s,，]+/).filter(Boolean).length:'');
     trigger.title=tr('执行策略和本轮交付检查','Execution strategy and delivery checks');
@@ -59,7 +70,13 @@ function createExecution({$,el,icon,bridge,errorText,focusPrompt}){
     draft=level;
     title.textContent=tr('执行策略','Execution strategy');close.ariaLabel=tr('关闭','Close');
     label.textContent=tr('本轮交付清单（可选）','Files for this turn (optional)');
-    caption.textContent=tr('格式不合格时，允许再请求一次修正，另计用量','Allow one extra, metered request if the format fails');
+    caption.textContent=tr('检查不通过时，允许一次额外的计量修正','Allow one extra metered request if a check fails');
+    more.textContent=tr('验收规则、材料压缩和重复采样','Checks, source packing and repeat sampling');
+    criteria.textContent=tr('本地验收规则（每行一条，先填写交付清单）','Local checks, one per line after specifying files');
+    syntax.textContent=tr('可检查字段类型、枚举、行数、编号唯一性、合计、引用和原文。规则留在本机，修正只提示失败类别。','Check types, enums, rows, unique IDs, sums, references and quotes. Only failure categories enter a correction.');
+    packCaption.textContent=tr('压缩标记为 <<<SOURCE 文件名>>> 至 <<<END SOURCE>>> 的 JSONL 和 TAP 数据。逐字引文核对时停用。','Pack JSONL and TAP blocks marked <<<SOURCE filename>>> to <<<END SOURCE>>>. Off for exact quote checks.');
+    sampleCaption.textContent=tr('本轮需要重复采样，暂停重复工具提醒','Repeated checks are intentional. Mute repeat alerts this turn.');
+    rules.value=ruleText;pack.checked=packed;sample.checked=sampling;detail.open=!!ruleText||packed||sampling;
     reuse.textContent=tr('实验选项 · 仅在同类失败时复用已验收的修正提示','Experimental · Use verified hints for matching failures');
     note.textContent=tr('最多 12 个文件，分段返回到对话中。可在括号内指定 JSON 必需键或表格列名与顺序。内容需单独验收。复用提示还需启用工作记忆中的策略学习。','Up to 12 files shown in chat. Parentheses specify required JSON keys or ordered table headers. Review content separately. Reusing hints also requires strategy learning in Workspace memory.');
     input.value=files;check.checked=repair;learn.checked=lessons;
@@ -70,15 +87,17 @@ function createExecution({$,el,icon,bridge,errorText,focusPrompt}){
   apply.onclick=()=>{
     level=draft;
     files=input.disabled?'':input.value.trim();
+    ruleText=files?rules.value.trim():'';
+    packed=!pack.disabled&&pack.checked;sampling=!sample.disabled&&sample.checked;
     repair=!!files&&check.checked;lessons=learn.checked;
     refresh();panel.close();focusPrompt();
   };
-  function clear(){files='';repair=false;lessons=false;refresh();}
+  function clear(){files='';ruleText='';packed=sampling=false;repair=false;lessons=false;refresh();}
   function show(p){
     trace.hidden=!p;
     if(!p)return;
     const why={
-      cold:tr('初始策略','Initial policy'),baseline:tr('基线','Baseline'),trial:tr('限次比较','Trial'),
+      repeat:tr('重复请求，暂停试用','Repeat, trial skipped'),cold:tr('初始策略','Initial policy'),baseline:tr('基线','Baseline'),trial:tr('限次比较','Trial'),
       verified:tr('按验收记录选取','Selected by ratings'),manual:tr('手动','Manual'),rollback:tr('已回退','Rolled back')
     };
     const reasons={normal:tr('正常','Normal'),uncertain:tr('观察中','Watching'),budget:tr('已达修正预算','Correction budget reached'),
@@ -86,10 +105,21 @@ function createExecution({$,el,icon,bridge,errorText,focusPrompt}){
     trace.replaceChildren(el('strong',null,[labels()[p.level],why[p.why],reasons[p.signal]].join(' · ')));
     trace.append(el('p',null,[tr('已评价','Ratings')+' '+p.seen,tr('发送','Sends')+' '+p.attempts,
       tr('工具','Tools')+' '+p.tools,tr('失败','Errors')+' '+p.failures,tr('提醒','Alerts')+' '+p.alarms].join('  ·  ')));
+    if(p.compact)trace.append(el('p',null,tr('本轮使用单个 JSON 简写','Short JSON protocol')));
+    if(p.abstained)trace.append(el('p',null,tr('保留观察，不判为循环的事件 ','Events observed without a loop verdict ')+p.abstained));
+    if(p.packing)trace.append(el('p',null,tr('材料压缩 · 字符数 ','Source packing · characters ')+p.packing.before+' → '+p.packing.after));
+    if(p.restored)trace.append(el('p',null,tr('已在本机补全文件标记','File marker added locally')));
+    if(p.verification){
+      const v=p.verification;
+      trace.append(el('p',v.valid?'':'execution-error',tr('本地验收规则 ','Local checks ')+v.passed+'/'+v.total));
+      for(const issue of v.issues)trace.append(el('p','execution-error',issue));
+    }
+    if(p.unmetered)trace.append(el('p','execution-error',tr('首轮用量不完整，已跳过修正','Missing usage. Skipped correction.')));
+    if(p.retained)trace.append(el('p','execution-error',tr('修正未通过，已在本地保留首稿，外部会话仍可能包含修订','Original displayed locally. The provider may retain the revision.')));
     if(p.learned)trace.append(el('p',null,tr('已使用经过验收的修正经验','Applied a previously verified correction')));
     if(p.checks){
       trace.append(el('p',p.valid?'':'execution-error',p.checks+tr(' 个文件 · ',' files · ')+
-        (p.fixed?tr('修正后格式通过','Format passed after correction'):p.valid?tr('格式通过','Format passed'):tr('格式待核对','Check format'))+
+        (p.fixed?tr('修正后格式通过','Format passed after correction'):(p.format??p.valid)?tr('格式通过','Format passed'):tr('格式待核对','Check format'))+
         tr(' · 内容需另行验收',' · Review content separately')));
     }
     for(const item of p.frontier||[])trace.append(el('p',null,labels()[item.level]+'  '+item.passes+'/'+item.n+
@@ -119,5 +149,5 @@ function createExecution({$,el,icon,bridge,errorText,focusPrompt}){
     trigger.hidden=settings.provider==='local';trigger.disabled=!!next.busy;
     refresh();show(next.execution);
   }
-  return {sync,clear,config:()=>({level,files,repair,lessons})};
+  return {sync,clear,config:()=>({level,files,repair,lessons,rules:ruleText,pack:packed,sampling})};
 }

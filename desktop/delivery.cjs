@@ -81,3 +81,17 @@ function inspect(answer,files,fields={}){
   return {artifacts,issues:[...new Set(issues)],valid:!issues.length};
 }
 module.exports={names,instruction,inspect,table,contract};
+
+// A lone JSON object/array or a single fenced equivalent can be framed locally.
+// Leave its exact payload alone. Never splice prose or infer a missing value.
+function recoverFrame(answer,files,fields){
+  if(files.length!==1||!(/\.json$/i.test(files[0])))return;
+  const raw=String(answer||'').trim();
+  const fence=/^\x60{3}(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n\x60{3}$/i.exec(raw);
+  const value=fence?fence[1].trim():raw;
+  if(!/^[{\[]/.test(value))return;
+  try{JSON.parse(value);}catch{return;}
+  const framed='<<<FILE '+files[0]+'>>>\n'+value;
+  if(inspect(framed,files,fields).valid)return framed;
+}
+module.exports.recoverFrame=recoverFrame;

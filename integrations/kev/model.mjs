@@ -48,6 +48,11 @@ export async function classifier(root){
   const {OpenJev,noul}=await import('open-jev');
   const model=await OpenJev.load({model:'kev-0.6b',dtype:'q4',device:'cpu'});
   return {
+    async scores(state, questions) {
+      const pack = Object.fromEntries(Object.entries(questions).map(([k,q]) => [k,noul(q)]));
+      const result = await model.decide(state, pack);
+      return Object.fromEntries(Object.entries(result).map(([key,value]) => [key,value.probability]));
+    },
     async predict(state){
       const [r]=await model.decide(state,[noul('The agent is stuck repeating an unsuccessful action without new evidence or a change in the workspace.')]);
       return r.probability;

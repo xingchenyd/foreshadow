@@ -11,7 +11,21 @@ const {planSource,admission,feedback,editSource,recordTable}=require('./utility.
 
 // Only an explicit reference in the current user's prompt may widen the
 // evidence set. Never parse references from model output, notes or documents.
+function outsideSources(query){
+  // Data in a marked evidence block cannot grant access to other files.
+  // Continue conservatively through an unmatched or nested opening marker.
+  if(!query.includes('<<<SOURCE'))return query;
+  const out=[];
+  let depth=0;
+  for(const line of query.split(/\r\n?|\n/)){
+    if(line.trimStart().startsWith('<<<SOURCE')){depth++;continue;}
+    if(line.trim()==='<<<END SOURCE>>>'){if(depth)depth--;continue;}
+    if(!depth)out.push(line);
+  }
+  return out.join('\n');
+}
 function references(query){
+  query=outsideSources(query);
   const result=[];
   const pattern=/(?:^|[\s，。：（(或与及和看阅读析查])@("(?:[^"\\\n]|\\["\\])*"|[^\s#@<>"，。；！？?,;:()（）]+)(?:#L([1-9]\d{0,6})(?:-L?([1-9]\d{0,6}))?)?(?=$|[\s，。；！？?,;:()（）])/gu;
   for(const m of query.matchAll(pattern)){
@@ -450,3 +464,5 @@ function hasIndex(owner,item){
     item.text.length<=400000&&!item.truncated&&cache.has(signature(item));
 }
 module.exports={Planner,references,hasIndex};
+
+module.exports.outsideSources=outsideSources;

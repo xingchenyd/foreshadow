@@ -441,11 +441,13 @@ class CodexSession {
   _tool(item, running) {
     const event = {
       type: 'tool', id: item.id,
-      status: running ? 'running' : item.error || ['failed', 'declined'].includes(item.status) ? 'error' : 'done',
+      status: running ? 'running' : item.error || item.result?.isError===true || ['failed', 'declined'].includes(item.status) ? 'error' : 'done',
     };
     if (item.type === 'mcpToolCall' && item.server === 'foreshadow' && TOOLS.includes(item.tool)) {
       event.name = item.tool;
       event.detail = visiblePath(this.cwd, item.arguments?.path);
+      if(!running&&item.result?.content?.length)
+        Object.defineProperty(event,'resultKey',{value:require('./execution.cjs').resultKey(item.arguments,item.result.content)});
       const meta = item.result?.structuredContent;
       if (SOURCES.includes(meta?.source)) event.source = meta.source;
       if (meta?.prediction) event.prediction = meta.prediction;

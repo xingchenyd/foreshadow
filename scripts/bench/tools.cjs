@@ -37,7 +37,7 @@ async function main(){
   for(const [kind,arm] of [['release','legacy'],['release','v2'],['audit','v2'],['audit','legacy']]){
     if(prior.some(r=>r.id===kind&&r.arm===arm))continue;
     const root=arm==='legacy'?path.resolve(process.env.FORESHADOW_LEGACY):path.resolve(__dirname,'../..');
-    assert.equal(require(path.join(root,'desktop/package.json')).version,arm==='legacy'?'0.12.2':'2.0.0');
+    assert.equal(require(path.join(root,'desktop/package.json')).version,arm==='legacy'?'0.12.2':'2.0.1');
     const row=await trial({root,provider,arm,...fixture(kind)});
     delete row.artifacts;
     fs.appendFileSync(log,JSON.stringify(row)+'\n',{mode:0o600});

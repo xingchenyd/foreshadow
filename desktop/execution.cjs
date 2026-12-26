@@ -1,6 +1,7 @@
 'use strict';
 const {createHash,randomUUID}=require('node:crypto');
 const delivery=require('./delivery.cjs');
+const verification=require('./verification.cjs');
 const hash=parts=>createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 const LEVELS=['lite','balanced','heavy'];
 const valid=n=>Number.isFinite(n)&&n>0;
@@ -9,6 +10,7 @@ const valid=n=>Number.isFinite(n)&&n>0;
 // A modified file, a new successful read or a completed plan step resets the run.
 class Progress {
   constructor(limits={}){
+    this.abstained=0;
     this.ids=new Set();this.seen=new Set();this.tail=[];this.steps=0;
     this.tools=0;this.failures=0;this.alarms=0;this.limits=limits;
     this.signal='normal';this.consecutive=0;
@@ -27,14 +29,19 @@ class Progress {
     if(failed)this.failures++;
     const changed=!failed&&/^(?:write_file|apply_patch|edit_file|filechange|patch|update_file)$/.test(name);
     if(changed){this.seen.clear();return this.reset();}
+    // R2 live sessions never infer stasis from a tool name alone. Do not
+    // persist the result fingerprint in history, receipts or preferences.
+    if(this.limits.evidence&&(this.limits.sampling||!e.resultKey)){
+      this.abstained++;return this.reset();
+    }
     // A missing argument can hide multiple different calls. Count, never guess.
     if(!name||!detail||detail.length>=350)return this.reset();
-    const id=hash([name,detail,e.status]);
+    const id=hash([name,detail,e.status,e.resultKey]);
     if(!failed&&!this.seen.has(id)){this.seen.add(id);this.reset();}
     this.tail.push(id);this.tail=this.tail.slice(-8);
     this.consecutive=this.tail.at(-2)===id?this.consecutive+1:1;
     const cycle=this.tail.length>=6&&this.tail.slice(-4).every((v,i)=>v===this.tail.at(i-6));
-    const next=failed&&this.consecutive>=2?'failed-read':this.consecutive>=3||cycle?'loop':
+    const next=failed&&this.consecutive>=(this.limits.evidence?3:2)?'failed-read':this.consecutive>=3||cycle?'loop':
       failed||this.consecutive>=2?'uncertain':'normal';
     if(next!==this.signal&&['failed-read','loop'].includes(next))this.alarms++;
     this.signal=next;
@@ -42,7 +49,7 @@ class Progress {
   reset(){this.tail=[];this.consecutive=0;this.signal='normal';}
   snapshot(ms,tokens){
     const exhausted=this.tools>=this.limits.tools||ms>=this.limits.ms||tokens>=this.limits.tokens;
-    return {tools:this.tools,failures:this.failures,alarms:this.alarms,steps:this.steps,
+    return {abstained:this.abstained,tools:this.tools,failures:this.failures,alarms:this.alarms,steps:this.steps,
       repeat:this.consecutive,signal:exhausted?'budget':this.signal};
   }
 }
@@ -75,6 +82,7 @@ const lessons={
 };
 function reason(issues){
   const s=issues.join(' ');
+  if(/^rule /.test(s))return 'rule';
   return /missing|empty/.test(s)?'missing':/invalid JSON/.test(s)?'json':/invalid table/.test(s)?'table':'framing';
 }
 function aggregate(rows){
@@ -88,30 +96,36 @@ function frontier(rows){
   return points.filter(x=>!points.some(y=>y.rate>=x.rate&&y.tokens<=x.tokens&&y.ms<=x.ms&&
     (y.rate>x.rate||y.ms<x.ms||y.tokens<x.tokens)));
 }
-function choose(group,base){
-  if(!group||group.hold)return {level:base,why:group?.hold?'rollback':'cold'};
+// Auto abstains by default. A short output protocol is the only automatic
+// exploration on a successful baseline. More coaching requires observed errors.
+function choose(group,base='lite',allowCompact=false){
+  const stay=why=>({level:base,why});
+  if(!group||group.hold)return stay(group?.hold?'rollback':'cold');
   const {rows}=group;
-  const ref=rows.filter(r=>r.level===base);
-  const stats=aggregate(ref);
-  if(ref.length<2||ref.some(r=>!valid(r.tokens)||!valid(r.ms)))return {level:base,why:'baseline'};
-  const eligible=frontier(rows).filter(x=>x.level!==base&&x.rate>=stats.rate&&
-    (x.rate>stats.rate&&(!stats.passes||x.ms<=stats.ms*1.25&&x.tokens<=stats.tokens*1.25)||
-      (stats.ms&&stats.tokens&&x.ms<=stats.ms&&x.tokens<=stats.tokens&&
-      (x.ms<=.9*stats.ms||x.tokens<=.9*stats.tokens))));
-  eligible.sort((a,b)=>b.rate-a.rate||a.tokens-b.tokens||a.ms-b.ms);
-  if(eligible.length)return {level:eligible[0].level,why:'verified'};
-  // Explicit opt-in only. Gather a limited number of trials before promotion.
-  const candidate=stats.rate<1?'heavy':'lite';
-  if(candidate!==base&&rows.filter(r=>r.level===candidate).length<2)return {level:candidate,why:'trial'};
-  return {level:base,why:'baseline'};
+  const ref=aggregate(rows.filter(r=>r.level===base&&!r.compact));
+  if(ref.n<2||rows.some(r=>!valid(r.tokens)||!valid(r.ms)))return stay('baseline');
+  if(ref.passes===ref.n&&allowCompact){
+    const trial=aggregate(rows.filter(r=>r.compact));
+    if(trial.n<2)return {level:base,why:'trial',compact:true};
+    if(trial.rate===1&&trial.ms<=ref.ms&&trial.tokens<=ref.tokens&&
+       (trial.ms<=ref.ms*.9||trial.tokens<=ref.tokens*.95))
+      return {level:base,why:'verified',compact:true};
+    return stay('baseline');
+  }
+  if(ref.n-ref.passes<2)return stay('baseline');
+  const help=aggregate(rows.filter(r=>r.level==='balanced'));
+  if(!help.n||help.n<2&&help.rate===1)return {level:'balanced',why:'trial'};
+  if(help.n>=2&&help.rate===1&&help.rate>ref.rate&&(!ref.passes||
+      help.ms<=ref.ms*1.25&&help.tokens<=ref.tokens*1.25))return {level:'balanced',why:'verified'};
+  return stay('baseline');
 }
 function record(groups,ticket,pass){
   const {key,id,level,base,session,ms,tokens,recovery,validOutput,why}=ticket;
   if(typeof pass!=='boolean'||!LEVELS.includes(level)||!LEVELS.includes(base))throw Error('Invalid observation');
   const g=groups[key]??={rows:[],lessons:{},hold:false};
-  if(g.rows.some(r=>r.id===id||r.session===session))return false;
+  if(g.rows.some(r=>r.id===id||r.session===session||ticket.sample&&r.sample===ticket.sample))return false;
   const ok=pass&&validOutput!==false;
-  const baseline=aggregate(g.rows.filter(r=>r.level===base));
+  const baseline=aggregate(g.rows.filter(r=>r.level===base&&!r.compact));
   const excess=baseline.passes&&(ms>baseline.ms*1.5||tokens>baseline.tokens*1.5);
   if((why==='trial'||why==='verified')&&(!ok||!valid(ms)||!valid(tokens)||excess)||!ok&&ticket.used)g.hold=true;
   if(recovery&&Object.hasOwn(lessons,recovery)){
@@ -119,7 +133,7 @@ function record(groups,ticket,pass){
     else delete g.lessons[recovery];
   }
   if(!ok&&ticket.used)delete g.lessons[ticket.used];
-  g.rows.push({id,session,level,pass:ok,ms,tokens});
+  g.rows.push({id,session,level,pass:ok,ms,tokens,sample:ticket.sample,compact:!!ticket.compact});
   g.rows=g.rows.slice(-24);
   if(Object.keys(groups).length>128)delete groups[Object.keys(groups)[0]];
   return true;
@@ -130,22 +144,33 @@ function settings(value,mode,format,shared){
   if(!['auto',...LEVELS].includes(value.level))throw Error('请选择有效的执行强度。');
   const {files,fields}=delivery.contract(value.files);
   if(files.length&&(mode!=='read-only'||format||shared))throw Error('文件清单只支持只读文本对话，请关闭网页和文档导出。');
-  return {files,fields,level:value.level,repair:files.length>0&&value.repair===true,lessons:value.lessons===true};
+  if(value.pack===true&&(mode!=='read-only'||format||shared))throw Error('材料压缩仅支持只读文本对话。');
+  return {files,fields,sampling:value.sampling===true,pack:value.pack===true,rules:verification.parseRules(value.rules,files),level:value.level,repair:files.length>0&&value.repair===true,lessons:value.lessons===true};
 }
 function plan(task,options,text,groups){
   const {files}=options;
   const category=family(text,files);
-  const base=files.length>3?'heavy':(files.length||text.length>1800||task.mode==='workspace-write')?'balanced':'lite';
-  const key=hash([task.provider,task.model,task.effort,task.apiBinding,task.mode,category,base,!!files.length,options.repair,!!Object.keys(options.fields||{}).length]);
+  const base='lite';
+  const compactOK=files.length===1&&/\.json$/i.test(files[0])&&!options.rules?.length&&
+    !Object.keys(options.fields||{}).length&&task.mode==='read-only'&&!text.includes('<<<FILE ');
+  const bucket=text.length<1800?'short':text.length<8000?'medium':'long';
+  // R1 observations and different contracts must never license intervention.
+  const key=hash(['r2',task.provider,task.model,task.effort,task.apiBinding,task.mode,category,
+    bucket,files,options.repair,options.fields||{},options.rules||[],compactOK,...(options.pack?[true]:[]),...(options.sampling?['sampling']:[])]);
   const session=task.id?hash(task.id):null;
+  const sample=hash([key,text.trim()]);
   const g=groups?.[key];
-  const {level,why}=options.level==='auto'?choose(g,base):{level:options.level,why:'manual'};
-  const trained=options.lessons===true&&options.level==='auto'&&!g?.hold?Object.keys(g?.lessons||{})
+  const repeat=g?.rows.some(r=>r.session===session||r.sample===sample)===true;
+  const decision=options.level!=='auto'?{level:options.level,why:'manual'}:
+    repeat?{level:base,why:'repeat'}:choose(g,base,compactOK);
+  const {level,why,compact=false}=decision;
+  const trained=!repeat&&options.lessons===true&&options.level==='auto'&&!g?.hold?Object.keys(g?.lessons||{})
     .filter(k=>Object.hasOwn(lessons,k)&&g.lessons[k]>=2):[];
-  return {id:randomUUID(),key,session,base,level,why,category,trained,
-    seen:g?.rows.length||0,repeat:g?.rows.some(r=>r.session===session)===true,frontier:frontier(g?.rows||[])};
+  return {id:randomUUID(),key,session,sample,base,level,why,category,trained,compact,
+    seen:g?.rows.length||0,repeat,frontier:frontier((g?.rows||[]).filter(r=>!r.compact))};
 }
 function guidance(p,files,fields){
+  if(p.compact)return '\n\nReturn only the JSON value for '+files[0]+'. No Markdown.';
   const parts=[];
   if(p.level!=='lite')parts.push(checks[p.category]);
   if(p.level==='heavy')parts.push('Before answering, silently compare your proposed output with every explicit constraint, including edge cases and cross-file consistency. Correct any mismatches. Do not add a review section.');
@@ -156,14 +181,21 @@ function correction(check,files,policy,fields){
   const failure=reason(check.issues);
   const learned=policy?.trained?.includes(failure);
   if(learned)policy.used=failure;
-  return 'Correct the preceding delivery once. The local format check found '+check.issues.slice(0,12).join(', ')+
+  return 'Correct the preceding delivery once. The local delivery check found '+check.issues.slice(0,12).join(', ')+
     '. '+(learned?lessons[failure]+' ':'')+'Keep correct content. Return the complete replacement from the same evidence. No tools or external actions.'+delivery.instruction(files,fields);
 }
 function summary(p,progress){
-  return {id:p.id,level:p.level,why:p.why,category:p.category,learned:!!p.used,seen:p.seen,
+  return {id:p.id,level:p.level,why:p.why,packing:p.packing,compact:p.compact,restored:p.restored,format:p.format,verification:p.verification,retained:p.retained,category:p.category,learned:!!p.used,seen:p.seen,
     frontier:p.frontier,...progress,checks:p.checks,valid:p.validOutput,attempts:p.attempts,recovery:p.recovery,
-    fixed:p.fixed,blocked:p.blocked,ms:p.ms,rateable:!!p.rateable,pass:p.pass};
+    fixed:p.fixed,blocked:p.blocked,unmetered:p.unmetered,ms:p.ms,rateable:!!p.rateable,pass:p.pass};
 }
 const limits={lite:{tools:8,ms:120000,tokens:24000},balanced:{tools:18,ms:240000,tokens:48000},
   heavy:{tools:32,ms:480000,tokens:96000}};
-module.exports={Progress,sessionKey:hash,levels:LEVELS,limits,settings,plan,guidance,correction,summary,reason,record,frontier,choose,aggregate};
+function resultKey(args,body){
+  if(!args||!body)return;
+  try{
+    const encoded=JSON.stringify([args,body]);
+    if(encoded.length<=256*1024)return hash(encoded);
+  }catch{/* Unavailable evidence only changes the observation count. */}
+}
+module.exports={Progress,resultKey,sessionKey:hash,levels:LEVELS,limits,settings,plan,guidance,correction,summary,reason,record,frontier,choose,aggregate};

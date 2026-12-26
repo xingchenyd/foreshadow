@@ -217,6 +217,9 @@ else {
     assert.deepEqual(await session.send('again'), { text: '答2', status: 'completed' });
     assert.equal(events.filter(e => e.type === 'delta').map(e => e.text).join(''), '早答1答2');
     assert.deepEqual(events.filter(e => e.type === 'usage'), Array(2).fill({ type: 'usage', input: 80, output: 4, cached: 30 }));
+    const read=events.find(e=>e.type==='tool'&&e.status==='done'&&e.name==='read_file');
+    assert.match(read.resultKey,/^[a-f0-9]{64}$/);
+    assert(!JSON.stringify(read).includes(read.resultKey));
     assert.deepEqual(events.find(e => e.type === 'tool' && e.status === 'done' && e.name === 'read_file'),
       { type: 'tool', name: 'read_file', id: 'tool-1', detail: 'price.ts', status: 'done', source: 'swan_completed_hit', waitMs: 0.31 });
     await session.start({ cwd: workspace, mode: 'workspace-write', model: 'example', prefetch: 'off' });

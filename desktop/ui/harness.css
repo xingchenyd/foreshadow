@@ -53,3 +53,8 @@ main:has(#welcome:not([hidden])) #stream{display:flex;align-items:flex-end}
 #executionTrace .actions{justify-content:flex-start}
 .footnote:has(#executionOpen:not([hidden])) #scope{min-width:0;flex:1}
 @container(max-width:640px){.footnote:has(#executionOpen:not([hidden])) #keys{display:none}}
+
+.execution-panel details{margin:14px 0;padding:10px 12px;background:var(--well);border:1px solid var(--stroke);border-radius:10px}
+.execution-panel summary{cursor:pointer;font-size:13px;color:var(--blue);line-height:1.5}
+.execution-panel .recall-switch span{line-height:1.5;overflow-wrap:anywhere}
+.execution-panel details textarea{box-sizing:border-box}

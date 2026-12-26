@@ -1,4 +1,4 @@
-# Foreshadow Agent 2.0.0
+# Foreshadow Agent 2.0.1
 
 **English** · [简体中文](README.zh-CN.md) · [Install and connect](#install-and-connect) · [Predictive context](#predictive-context) · [Permissions and commands](#permissions-and-commands) · [Build](#build) · [Standalone MCP](../docs/DIRECT_MCP.md)
 
@@ -6,11 +6,14 @@ Foreshadow is a general-purpose desktop agent harness. You supply the goal and c
 
 ## Execution checks
 
-The composer starts in **Plan · Lite**, preserving the original question. Select **Auto** to choose Lite, Balanced or Heavy by task scope and local ratings. Classic keeps the older path. The queue retains its existing permission flow.
+The composer starts in **Plan · Lite**, preserving the original question. Auto starts with Lite. With learning on, two distinct successes permit a short JSON trial. Two failures permit a Balanced trial. Heavy remains manual. Classic keeps the older path. The queue retains its existing permission flow.
 
 1. In a read-only conversation, specify `report.md, summary.json(total), items.csv(id,due)` to require named sections, JSON keys and ordered table headers. Up to 12 names are supported. The reply stays in chat.
 2. Optionally allow one additional, metered correction if a check fails. This only applies to the current read-only turn. Shared browser sessions, workspace writes and direct document export are excluded.
 3. Enable strategy learning in **Workspace memory** and grade completed work in **Usage**. Reusing a verified hint is a separate experimental setting in Auto. It starts off. Pause learning or clear performance records at any time.
+
+4. Under **Checks, source packing and repeat sampling**, use `unique items.csv.id` and `sum items.csv.due summary.json.total` on separate lines with the matching file list. Checks stay local. Failed corrections retain the first draft on screen. The provider may remember the revision. Missing usage blocks paid correction.
+5. To opt into reversible source packing use separate lines for `<<<SOURCE orders.jsonl>>>` and `<<<END SOURCE>>>`. Canonical JSONL and Node TAP pass blocks must round-trip exactly and save at least 20% of characters. Exact quotes disable packing. Mute repeat alerts for intentional sampling. The app never forwards a request to Jev.
 
 [2.0 trials and limitations](../docs/AGENT_V2.md) · [Settings screenshot](../docs/agent-v2/settings.png)
 

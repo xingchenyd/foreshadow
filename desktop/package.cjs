@@ -6,7 +6,7 @@ const { execFileSync } = require('node:child_process');
 const manifest = require('./package.json');
 
 const appFiles = [
-  'context-policy.cjs', 'held-document.cjs', 'utility.cjs', 'execution.cjs', 'delivery.cjs', 'usage.cjs', 'source-windows.cjs',
+  'context-policy.cjs', 'held-document.cjs', 'utility.cjs', 'execution.cjs', 'delivery.cjs', 'verification.cjs', 'source-pack.cjs', 'usage.cjs', 'source-windows.cjs',
   'preparation.cjs', 'history.cjs', 'task-list.cjs', 'branches.cjs', 'anticipation.cjs', 'path-forecast.cjs',
   'evidence.cjs', 'table-grid.cjs', 'table-focus.cjs', 'table-tool.cjs', 'recall.cjs', 'jobs.cjs', 'followups.cjs', 'browser.cjs',
   'focus.cjs', 'api.cjs', 'api-stream.cjs', 'api-files.cjs', 'deliverables.cjs', 'web-preview.cjs',

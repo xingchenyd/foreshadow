@@ -368,7 +368,7 @@ class ApiSession {
     const event = { type: 'tool', id: 'api-' + ++this.#sequence, name, detail };
     this.emit({ ...event, status: 'running' });
     const start = performance.now();
-    let status = 'error';
+    let status = 'error',resultKey;
     try {
       signal.throwIfAborted();
       if (duplicate) {
@@ -454,13 +454,16 @@ class ApiSession {
       if (result?.isError || typeof text !== 'string') {
         return { failed: true, text: 'Tool failed. Check the workspace path and arguments.' };
       }
+      resultKey=require('./execution.cjs').resultKey(args,text);
       if (name === 'read_file' && this.writer) await this.writer.observe(args.path, this.#redact(text));
       status = 'done';
       event.source = result.structuredContent?.source;
       if (result.structuredContent?.prediction) event.prediction = result.structuredContent.prediction;
       return { text: this.#redact(text), source: event.source };
     } finally {
-      this.emit({ ...event, status, waitMs: Math.round(performance.now() - start) });
+      const finished={...event,status,waitMs:Math.round(performance.now()-start)};
+      if(resultKey)Object.defineProperty(finished,'resultKey',{value:resultKey});
+      this.emit(finished);
     }
   }
 

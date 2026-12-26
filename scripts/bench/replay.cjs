@@ -33,7 +33,8 @@ function run(){
     const project='p'+(i+1);
     for(const [j,[failure,raw,replacement]] of samples(i+1).entries()){
       for(const arm of ['none','repair','learned']){
-        const p=plan({...task,id:project+'_'+j},config,prompt,arm==='learned'?groups:{});
+        const query=prompt+' for project '+project+', item '+j;
+        const p=plan({...task,id:project+'_'+j},config,query,arm==='learned'?groups:{});
         // Lock all non-recovery variables, including model and level.
         p.level=p.base;p.why='manual';
         const initial=inspect(raw,files);
@@ -44,7 +45,7 @@ function run(){
           result=inspect(replacement,files);
         }
         const pass=!!(result.valid&&JSON.parse(result.artifacts['queue.json']).count===i+1);
-        const chars=(prompt+guidance(p,files)+raw+extra+(extra?replacement:'')).length;
+        const chars=(query+guidance(p,files)+raw+extra+(extra?replacement:'')).length;
         const ms=extra?2:1,tokens=Math.ceil(chars/4);
         rows.push({project,instance:String(j),split,arm,failure,pass,ms,tokens});
         if(arm==='learned'){

@@ -1,0 +1,366 @@
+[
+  [
+    {
+      "name": "partial material reuse is counted once per prepared page and advances after a real read",
+      "id": 24,
+      "ms": "77.922"
+    },
+    {
+      "name": "planner cleanup discards warm pages, ignores late events, and keeps the read quota on a hit",
+      "id": 25,
+      "ms": "40.3746"
+    },
+    {
+      "name": "on a random access miss, the next prepared range uses the exact short-read end and cannot affect another material",
+      "id": 26,
+      "ms": "13.2813"
+    },
+    {
+      "name": "serialized evidence stays within request limits, even for escape-heavy content",
+      "id": 27,
+      "ms": "75.0858"
+    },
+    {
+      "name": "a forecast verification step matches only answer numbers, with local sums separate from excerpts",
+      "id": 28,
+      "ms": "111.0321"
+    },
+    {
+      "name": "CSV delimiters beside three digits remain separators when matching evidence",
+      "id": 29,
+      "ms": "82.2847"
+    },
+    {
+      "name": "a missing requested peak is observable without changing the reply or adding a second model request",
+      "id": 30,
+      "ms": "93.8909"
+    },
+    {
+      "name": "a cancelled turn retains request attempts without accepting late text",
+      "id": 31,
+      "ms": "47.9362"
+    },
+    {
+      "name": "a request stopped before preparation never contributes evidence or warm pages",
+      "id": 32,
+      "ms": "2.4694"
+    },
+    {
+      "name": "a single explicit repair target can supply bounded exact lines without creating an attachment",
+      "id": 33,
+      "ms": "227.5658"
+    },
+    {
+      "name": "a repair request cannot widen an explicit line range, clipped preview or multi-source selection",
+      "id": 34,
+      "ms": "292.1291"
+    },
+    {
+      "name": "local calculations requested by the model are separate from page hits, raw re-reads and forecasts",
+      "id": 35,
+      "ms": "32.6237"
+    },
+    {
+      "name": "native snapshot access never prepares inaccessible pages or advertises a foreign material tool",
+      "id": 36,
+      "ms": "15.0128"
+    },
+    {
+      "name": "create nested text without overwrite, guard paths, content, links and cancellation",
+      "id": 37,
+      "ms": "57.7103"
+    },
+    {
+      "name": "edit requires a recent exact excerpt, one unique match and unchanged file and ancestors",
+      "id": 38,
+      "ms": "87.615"
+    },
+    {
+      "name": "openai reads a supplied attachment, creates a report, verifies, revises and supports review undo",
+      "id": 39,
+      "ms": "3047.6165"
+    },
+    {
+      "name": "anthropic reads a supplied attachment, creates a report, verifies, revises and supports review undo",
+      "id": 40,
+      "ms": "2219.8694"
+    },
+    {
+      "name": "gemini reads a supplied attachment, creates a report, verifies, revises and supports review undo",
+      "id": 41,
+      "ms": "1876.2404"
+    },
+    {
+      "name": "multiple creates and same-batch edit invalidate prefetch and duplicate reads before verification",
+      "id": 42,
+      "ms": "1349.9571"
+    },
+    {
+      "name": "long generated text survives the native payload budget without repeating the whole file",
+      "id": 43,
+      "ms": "664.3631"
+    },
+    {
+      "name": "read-only material access is limited to the supplying turn and never discloses resolver errors",
+      "id": 44,
+      "ms": "276.8272"
+    },
+    {
+      "name": "unknown tool and excessive batch are rejected before any file is created",
+      "id": 45,
+      "ms": "276.9008"
+    },
+    {
+      "name": "openai requests each verification separately and refreshes local reads afterwards",
+      "id": 46,
+      "ms": "796.7318"
+    },
+    {
+      "name": "anthropic requests each verification separately and refreshes local reads afterwards",
+      "id": 47,
+      "ms": "683.326"
+    },
+    {
+      "name": "gemini requests each verification separately and refreshes local reads afterwards",
+      "id": 48,
+      "ms": "717.6139"
+    },
+    {
+      "name": "no commands without write mode and an explicit per-turn approval callback",
+      "id": 49,
+      "ms": "481.0434"
+    },
+    {
+      "name": "declining a command blocks retries in this batch and removes the tool for the rest of the turn",
+      "id": 50,
+      "ms": "255.8522"
+    },
+    {
+      "name": "stop cancels the pending approval and prevents remaining writes",
+      "id": 51,
+      "ms": "212.8338"
+    },
+    {
+      "name": "openai offers aggregate reads for this attachment only and never stores the result as chat history",
+      "id": 52,
+      "ms": "216.38"
+    },
+    {
+      "name": "anthropic offers aggregate reads for this attachment only and never stores the result as chat history",
+      "id": 53,
+      "ms": "182.3449"
+    },
+    {
+      "name": "gemini offers aggregate reads for this attachment only and never stores the result as chat history",
+      "id": 54,
+      "ms": "192.8992"
+    },
+    {
+      "name": "recall reads a bounded omitted prefix and handles literal matches, UTF-16 and eviction",
+      "id": 55,
+      "ms": "55.8086"
+    },
+    {
+      "name": "cold history ranks rare terms, adjacent words and Chinese phrases without crossing the live boundary",
+      "id": 56,
+      "ms": "38.3502"
+    },
+    {
+      "name": "openai separates temporary material from bounded same-session recall",
+      "id": 57,
+      "ms": "1650.9261"
+    },
+    {
+      "name": "anthropic separates temporary material from bounded same-session recall",
+      "id": 58,
+      "ms": "1359.4238"
+    },
+    {
+      "name": "gemini separates temporary material from bounded same-session recall",
+      "id": 59,
+      "ms": "1065.785"
+    }
+  ],
+  [
+    {
+      "name": "Office pptx uses internal relationships only and can be read back as an attachment",
+      "id": 203,
+      "ms": "354.9768"
+    },
+    {
+      "name": "Office xlsx uses internal relationships only and can be read back as an attachment",
+      "id": 204,
+      "ms": "289.8212"
+    },
+    {
+      "name": "Excel treats formulas as literal inline strings, preserves identifiers and parses multiline quoted CSV",
+      "id": 205,
+      "ms": "11.2905"
+    },
+    {
+      "name": "Excel reads a fenced TSV response and addresses columns beyond Z",
+      "id": 206,
+      "ms": "35.3485"
+    },
+    {
+      "name": "Slides split prose and data across pages and repeat the table header",
+      "id": 207,
+      "ms": "137.7717"
+    },
+    {
+      "name": "File-like input stays literal and invalid or over-limit data fails clearly",
+      "id": 208,
+      "ms": "106.1482"
+    },
+    {
+      "name": "follow-ups edit, reorder and drain once on the same read-only conversation",
+      "id": 209,
+      "ms": "328.0807"
+    },
+    {
+      "name": "navigation pauses pending text, never delivers it to another task, or on returning",
+      "id": 210,
+      "ms": "142.1786"
+    },
+    {
+      "name": "stop preserves encrypted unsent text and never restarts it without an explicit resume",
+      "id": 211,
+      "ms": "236.6472"
+    },
+    {
+      "name": "failed turns, replaced roots, stale edits and secret material fail closed",
+      "id": 212,
+      "ms": "188.3062"
+    },
+    {
+      "name": "recovery survives a first-turn crash and the history cap without sending an extra turn",
+      "id": 213,
+      "ms": "109.2035"
+    },
+    {
+      "name": "the queue is bounded and a vault outage never falls back to plaintext drafts",
+      "id": 214,
+      "ms": "93.836"
+    },
+    {
+      "name": "a write-enabled task requires review and separate consent for each follow-up",
+      "id": 215,
+      "ms": "518.2943"
+    },
+    {
+      "name": "steer records only acknowledged input and waits for late acknowledgements before draining",
+      "id": 216,
+      "ms": "142.9215"
+    },
+    {
+      "name": "official Codex steer uses the exact current thread and expected turn, with no other capabilities",
+      "id": 217,
+      "ms": "1.664"
+    },
+    {
+      "name": "a queue can reference only the text subset pinned on this read-only turn",
+      "id": 218,
+      "ms": "222.2318"
+    },
+    {
+      "name": "a missing or replaced pin never becomes a plain automatic send",
+      "id": 219,
+      "ms": "87.1104"
+    },
+    {
+      "name": "unpin, task switch, pause and restoration invalidate delivery requests",
+      "id": 220,
+      "ms": "185.7034"
+    },
+    {
+      "name": "only previously attached text qualifies, never a write grant, steer, image or invented slot",
+      "id": 221,
+      "ms": "88.1758"
+    },
+    {
+      "name": "habits are bounded coarse transitions with Windows, Unix, and test path support",
+      "id": 222,
+      "ms": "6.6107"
+    },
+    {
+      "name": "one vote per transition per completed task, with no transitions across user turns",
+      "id": 223,
+      "ms": "2.9502"
+    },
+    {
+      "name": "weak and divided history cannot create candidates or override strong direct evidence",
+      "id": 224,
+      "ms": "1.9365"
+    },
+    {
+      "name": "memory stores notes under local encryption and separates project preference from cross-project counts",
+      "id": 225,
+      "ms": "85.5044"
+    },
+    {
+      "name": "reset survives follow-up turns in old tasks and permits learning in newly created tasks",
+      "id": 226,
+      "ms": "35.6865"
+    },
+    {
+      "name": "focused head and region never split a UTF-16 surrogate pair and retain original offsets",
+      "id": 227,
+      "ms": "31.1294"
+    },
+    {
+      "name": "query-aware Chinese and English excerpts spend the same text budget and keep exact follow-up offsets",
+      "id": 228,
+      "ms": "18.2628"
+    },
+    {
+      "name": "Workspace injects preference text only on approved turns and never saves it as a user prompt",
+      "id": 229,
+      "ms": "177.6272"
+    },
+    {
+      "name": "real smart and adaptive MCP reads rerank competing imports and reuse the chosen file",
+      "id": 230,
+      "ms": "386.6642"
+    },
+    {
+      "name": "pinned selections retain exact offsets and cover each input once, even on repeated or unrelated questions",
+      "id": 231,
+      "ms": "215.0224"
+    },
+    {
+      "name": "reuse never borrows from an unpublished, failed, replaced, unpinned or untrusted document",
+      "id": 232,
+      "ms": "183.8261"
+    },
+    {
+      "name": "pinned prose needs a compatible thread, unchanged source and no expensive cache override",
+      "id": 233,
+      "ms": "19.913"
+    },
+    {
+      "name": "checkpoints store only current replies and restore both slots as interrupted",
+      "id": 234,
+      "ms": "178.9042"
+    },
+    {
+      "name": "a snapshot supersedes stale, invalid, broken and overlarge partial replies",
+      "id": 235,
+      "ms": "481.253"
+    },
+    {
+      "name": "new events after a full save replace the unfinished suffix without duplicating a partial message",
+      "id": 236,
+      "ms": "152.6151"
+    },
+    {
+      "name": "the 240-entry limit frees older read traces first without changing the conversation or last turn",
+      "id": 237,
+      "ms": "1.6879"
+    },
+    {
+      "name": "rotations keep the initial goal and latest requests with original turn numbers and one gap",
+      "id": 238,
+      "ms": "52.9055"
+    }
+  ]
+]
