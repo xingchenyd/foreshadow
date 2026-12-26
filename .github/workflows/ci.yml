@@ -48,6 +48,7 @@ jobs:
           node --test "desktop/test/*.test.cjs"
           node scripts/learning/report.cjs --check
           node scripts/bench/report.cjs --check
+          node scripts/bench/r2-report.cjs --check
           node --test "scripts/bench/*.test.cjs" "integrations/kev/*.test.mjs"
 
       - name: Check both site languages and compare all published trials in Chrome

@@ -2,6 +2,10 @@
 
 # Foreshadow
 
+**[2.0.1 新一轮对照](docs/AGENT_V2_R2.zh-CN.md)** · [复核 μ 与真实 Jev 实验](docs/KEV_R2.zh-CN.md) · [交付验收规则](docs/VERIFICATION.zh-CN.md) · [脱敏计量](docs/agent-v2/r2-trials.json)
+
+2.0.1 仍为开发预览。新版按任务反馈选择介入时机，支持核对金额、引用和编号，并可选择压缩 JSONL 和 Node TAP 记录。新旧两版的公开题得分持平。压缩组的两个模型都节约了 Token，耗时均有增加。
+
 **[Agent 2.0 开发预览与实测](docs/AGENT_V2.zh-CN.md)** · [执行设置](desktop/README.zh-CN.md) · [0.12 系列历史对照](docs/ARCHITECTURE.md)
 
 本分支提供 2.0 源码。下方公开下载仍指向 0.12.2。桌面版本与独立 MCP 包分别编号。

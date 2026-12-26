@@ -1,5 +1,7 @@
 # Agent 2.0 evaluation
 
+For the 2.0.1 cross-project, live transfer, correction and packing studies use the [R2 instructions](R2.md). For the historical measurements below, use [the original checkout](https://github.com/xingchenyd/foreshadow/tree/811a3ec2e2b200eeff9a01d7732213a92937d9c5).
+
 The desktop default requires no benchmark, Docker service or local model. All paid paths are separate opt-in commands. Use a new private results directory for each study. Raw model output is written there and must stay out of Git.
 
 ## Recount without model calls

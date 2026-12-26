@@ -28,6 +28,76 @@ async function serve(route){
     return route.fulfill({path:file,...(type?{contentType:type}:{})});
   }catch(e){failure.push(e.message);return route.abort();}
 }
+async function inspectR2(page,offline){
+  const cases=['public','transfer','learn','series','repair','packing'];
+  const locator=s=>page.locator(s);
+  const earlier=await locator('#v2Rows').innerText();
+  assert.equal(await locator('#r2Rows details').count(),cases.length);
+  for(const doc of ['AGENT_V2_R2','KEV_R2']){
+    assert.equal(await locator('.r2-links a[href$="/docs/'+doc+'.zh-CN.md"]').count(),1);
+  }
+  const first=locator('#r2Rows summary').first();
+  await first.focus();
+  await page.keyboard.press('Enter');
+  await locator('[data-r2-model=agy]').click();
+  assert.equal(await locator('#r2Rows details[open]').count(),1);
+  assert.equal(await locator('#v2Rows').innerText(),earlier);
+  for(const width of [1360,768,420,320]){
+    await page.setViewportSize({width,height:980});
+    for(const lang of ['zh-CN','en']){
+      if(await locator('html').getAttribute('lang')!==lang)
+        await locator(offline?'#language':'#langToggleBtn').evaluate(button=>button.click());
+      await page.evaluate(()=>document.fonts.ready);
+      for(const theme of ['dark','light']){
+        if(await locator('html').getAttribute('data-theme')!==theme)
+          await locator(offline?'#theme':'#themeToggleBtn').evaluate(button=>button.click());
+        const problems=await page.evaluate(({cases,lang,theme})=>{
+          const errors=[];
+          const panel=document.querySelector('#r2Panel');
+          if(document.documentElement.lang!==lang||document.documentElement.dataset.theme!==theme)errors.push('switch');
+          const rows=[...panel.querySelectorAll('details')];
+          if(rows.some((e,i)=>e.dataset.r2Study!==cases[i]))errors.push('study order');
+          for(const item of rows)if(!item.open)item.querySelector('summary').click();
+          const pick=attr=>{
+            const button=panel.querySelector('['+attr+']');
+            button.click();
+            if(button.getAttribute('aria-pressed')!=='true')errors.push(attr);
+          };
+          const axes=['pass','ms','tokens'];
+          const value=(v,k)=>k==='pass'?v.pass+' / '+v.n:k==='ms'?(v.ms/1000).toFixed(3)+' s':v.tokens.toLocaleString('en-US');
+          for(const provider of ['codex','agy']){
+            pick('data-r2-model='+provider);
+            for(const metric of axes){
+              pick('data-r2-axis='+metric);
+              for(const study of cases){
+                const item=panel.querySelector('[data-r2-study='+study+']');
+                const source=window.foreshadowR2[provider][study];
+                const arms=item.querySelectorAll('.r2-arm');
+                if(!item.open||arms.length!==2)errors.push(study+' disclosure');
+                for(const [i,key] of ['a','b'].entries()){
+                  const data=source[key];
+                  const ratio=data[metric]/(metric==='pass'?data.n:Math.max(1,source.a[metric],source.b[metric]));
+                  const width=parseFloat(arms[i].querySelector('i').style.width);
+                  if(!Number.isFinite(width)||Math.abs(width/100-ratio)>.00001)errors.push(study+' scale');
+                  if(arms[i].querySelector('.r2-number').textContent!==value(data,metric))errors.push(study+' '+metric);
+                  const table=item.querySelector('tbody').rows;
+                  if(axes.some((m,j)=>table[j].cells[i+1].textContent!==value(data,m)))errors.push(study+' details');
+                }
+              }
+              if(/undefined|NaN|Infinity/.test(panel.innerText))errors.push('missing measurements');
+              if(!panel.innerText.includes(lang==='en'?'Draft review':'初稿修正'))errors.push('study labels');
+              const nodes=[panel,...panel.querySelectorAll('summary,.v2-switch,.r2-arm,.r2-detail,table,th,td')];
+              if(nodes.some(el=>el.scrollWidth>el.clientWidth+2))errors.push(metric+' overflow');
+            }
+          }
+          return errors;
+        },{cases,lang,theme});
+        assert.deepEqual(problems,[],[offline?'offline':'site',width,lang,theme,problems].join(' '));
+      }
+    }
+  }
+  console.log(offline?'offline':'site','2.0.1 comparisons passed across 4 widths, 2 languages and 2 themes');
+}
 async function inspect(page){
   const $=s=>page.locator(s);
   page.setDefaultTimeout(10000);
@@ -147,6 +217,7 @@ async function inspect(page){
       console.log(lang,width,provider,result.comparisons,'comparisons');
     }
   }
+  await inspectR2(page,false);
   assert.deepEqual(failure,[]);
 }
 async function run(){
@@ -155,6 +226,14 @@ async function run(){
   try{
     const page=await browser.newPage({reducedMotion:'reduce',serviceWorkers:'block'});
     await inspect(page);
+    await page.close();
+    const report=await browser.newPage({reducedMotion:'reduce',serviceWorkers:'block'});
+    report.on('pageerror',e=>failure.push(e.message));
+    await report.route('**/*',route=>{failure.push('offline network request');return route.abort();});
+    await report.setContent(require('../../scripts/bench/standalone.cjs').render());
+    await report.evaluate(()=>document.fonts.ready);
+    await inspectR2(report,true);
+    assert.deepEqual(failure,[]);
   }finally{await browser.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

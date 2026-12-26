@@ -11,7 +11,9 @@
 <link rel="stylesheet" href="./optics.css?v=12.2">
 <link rel="stylesheet" href="./trials.css?v=12.2">
 <link rel="stylesheet" href="./context-preview.css?v=12.2">
-<link rel="stylesheet" href="./execution.css?v=2.0">
+<link rel="stylesheet" href="./execution.css?v=2.0.1">
+<script src="./r2-data.js?v=2.0.1" defer></script>
+<script src="./r2-view.js?v=2.0.1" defer></script>
 <script src="./execution-data.js?v=2.0" defer></script>
 <script src="./execution.js?v=2.0" defer></script>
 <script src="./context-preview.js?v=12.2" defer></script>
@@ -201,9 +203,31 @@
   <div class="route-note"><span class="zh">两版任务和对照组不同。降幅仅在各自实验内计算，不能用来给版本排名。</span><span class="en">Each figure compares settings within one study. The workloads and controls differ across versions.</span><a href="https://github.com/xingchenyd/foreshadow/blob/main/docs/ARCHITECTURE.md"><span class="zh">架构文档 ↗</span><span class="en">Architecture notes ↗</span></a></div>
 </div></section>
 <section id="execution-v2" class="chapter tint" aria-labelledby="v2Title"><div class="wrap">
-  <div class="kicker">AGENT 2.0 <b></b> <span class="zh">开发预览 · 双模型对照</span><span class="en">Developer preview · paired trials</span></div>
+  <div class="kicker">AGENT 2.0.1 <b></b> <span class="zh">开发预览 · 双模型对照</span><span class="en">Developer preview · paired trials</span></div>
   <h2 id="v2Title"><span class="zh">同一批任务，换个执行策略。</span><span class="en">The same tasks, a different execution policy.</span></h2>
-  <p class="v2-intro"><span class="zh">下表比较 0.12.2 和 2.0 的自动策略。自动策略在两种模型上都增加了总用时与 Token，Neon 还少通过一题。因此 2.0 默认使用轻量模式。你可以主动选择自动模式，或授权一次格式修正。</span><span class="en">This comparison tests 2.0 Auto against 0.12.2. Auto took longer and used more tokens on both models. Neon also lost one strict pass. Agent 2.0 therefore starts in Lite. Auto and a single format correction are opt-in.</span></p>
+  <p class="v2-intro"><span class="zh">保留历史经验、只修正检查不通过的初稿、压缩重复格式，如何影响任务质量与成本？先看严格通过数，再切换用时和 Token。展开任一行，可核对这组实验的做法和全部指标。</span><span class="en">What changes when the agent learns from history, reviews only failed drafts or compacts repeated formatting? Check strict passes first, then switch to time or tokens. Expand any row to see the method and all three totals.</span></p>
+  <div id="r2Panel" class="v2-surface">
+    <div class="v2-controls">
+      <div class="v2-switch" id="r2Models" role="group" aria-label="模型">
+        <button type="button" data-r2-model="codex" aria-pressed="true">Astra</button>
+        <button type="button" data-r2-model="agy" aria-pressed="false">Neon</button>
+      </div>
+      <div class="v2-switch" id="r2Axes" role="group" aria-label="指标">
+        <button type="button" data-r2-axis="pass" aria-pressed="true"><span class="zh">严格通过</span><span class="en">Passes</span></button>
+        <button type="button" data-r2-axis="ms" aria-pressed="false"><span class="zh">总用时</span><span class="en">Time</span></button>
+        <button type="button" data-r2-axis="tokens" aria-pressed="false"><span class="zh">Token</span><span class="en">Tokens</span></button>
+      </div>
+    </div>
+    <p id="r2Scale" aria-live="polite"><span class="zh">实测数据未加载，请查看下方报告。</span><span class="en">Trial data unavailable. See the reports below.</span></p>
+    <div id="r2Rows"></div>
+    <p class="note"><span class="zh">新任务对照、历史经验、持续学习共用同一批 16 题和部分运行记录，不能将三组合计。初稿修正仅计额外请求的用时和 Token。各组任务不同，请在同一行内比较。</span><span class="en">New tasks, prior experience and continuous learning share 16 tasks and some of the same runs. Do not add these totals. Draft review counts only extra requests for time and tokens. Compare settings within a row.</span></p>
+  </div>
+  <div class="v2-links r2-links">
+    <a href="https://github.com/xingchenyd/foreshadow/blob/codex/foreshadow-2/docs/AGENT_V2_R2.zh-CN.md"><span class="zh">2.0.1 实验报告 ↗</span><span class="en">2.0.1 study (中文) ↗</span></a>
+    <a href="https://github.com/xingchenyd/foreshadow/blob/codex/foreshadow-2/docs/KEV_R2.zh-CN.md"><span class="zh">μ、Jev 与 Kev 的对照研究 ↗</span><span class="en">μ, Jev and Kev (中文) ↗</span></a>
+  </div>
+  <h3 class="r2-history"><span class="zh">上一轮实验 · 0.12.2 与 2.0.0</span><span class="en">Earlier trial · 0.12.2 and 2.0.0</span></h3>
+  <p class="v2-intro"><span class="zh">与 0.12.2 相比，2.0.0 的自动策略在两种模型上都增加了总用时与 Token，Neon 还少通过一题。因此 2.0.0 默认使用轻量模式，自动模式和一次格式修正均需主动开启。</span><span class="en">Compared with 0.12.2, 2.0.0 Auto took longer and used more tokens on both models. Neon also lost one strict pass. Agent 2.0.0 therefore starts in Lite. Auto and a single format correction are opt-in.</span></p>
   <div class="v2-surface">
     <div class="v2-controls">
       <div class="v2-switch" role="group" aria-label="Model">

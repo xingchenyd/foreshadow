@@ -2,6 +2,10 @@
 
 # Foreshadow
 
+**[2.0.1 paired trials (Chinese)](docs/AGENT_V2_R2.zh-CN.md)** · [Reproduction (English)](scripts/bench/R2.md) · [Jev / Kev comparison](docs/KEV_R2.zh-CN.md) · [Redacted receipts](docs/agent-v2/r2-trials.json)
+
+2.0.1 remains a development preview. It adds measured intervention thresholds, cross-file checks and optional reversible JSONL and Node TAP packing. The six public tasks scored identically for both previews. Both models used fewer tokens with packed sources, with longer aggregate latency.
+
 **[Agent 2.0 developer preview and measurements](docs/AGENT_V2.md)** · [Execution settings](desktop/README.md) · [Earlier 0.12 evidence](docs/ARCHITECTURE.md)
 
 This branch contains 2.0 source. Public downloads below still target 0.12.2. The standalone MCP package has its own version.
