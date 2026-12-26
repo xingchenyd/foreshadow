@@ -1,4 +1,6 @@
-# Foreshadow Agent 2.0.2
+# Foreshadow Agent 2.0.3
+
+In an isolated task, attach a preview of short input files and samples from larger ones to the first request. Review the task field before sending and undo the preview if needed. This setting starts off. Keep sensitive data out of the job.
 
 Open **Plan → Isolated tasks** with Docker running. Choose a signed-in Astra or Neon client, fill the example, and confirm a metered run. Export `summary.json` to a new file. The expected subtotals are 200 for books and 35 for food, totaling 235. Only supplied text files are staged. The container has no network or host mounts. The model sees the goal and terminal observations. Checkpoints include plaintext excerpts locally. Avoid secrets and remove the job after reviewing the output.
 

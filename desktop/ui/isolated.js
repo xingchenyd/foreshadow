@@ -82,8 +82,70 @@ function createIsolated({el,icon,bridge,errorText,tr}){
     const add=button('isolatedAddFile','text-button',tr('添加文本文件','Add text file'),()=>addFile().name.focus());
     const total=el('p','iso-count');
     fileBar.append(el('strong',null,tr('输入文件（可选）','Input files (optional)')),add);
+    const previewRow=el('div','iso-preview'),info=node('p','isolatedPreviewInfo');
+    info.setAttribute('role','status');
+    const preview=button('isolatedPreview','secondary',tr('附加文件预览','Append file preview'),appendPreview);
+    const undo=button('isolatedUndoPreview','text-button',tr('撤销预览','Undo preview'),()=>removePreview(false));
+    preview.setAttribute('aria-describedby',info.id);
+    goal.setAttribute('aria-describedby',info.id);
+    previewRow.append(preview,undo,info);
+    let attached=null,removed=false;
+    function exactOffset(){
+      if(!attached)return -1;
+      const i=goal.value.indexOf(attached.fragment);
+      return i===goal.value.lastIndexOf(attached.fragment)?i:-1;
+    }
+    function updatePreview(){
+      if(attached&&!goal.value.includes(attached.marker)&&!goal.value.includes('{"fileCount":'))attached=null;
+      // A text undo can restore a now-stale, unedited preview.
+      if(attached?.stale&&exactOffset()>=0)return removePreview(true);
+      const edited=attached&&exactOffset()<0;
+      preview.disabled=!!attached||!files.length||!goal.value.trim();
+      undo.hidden=!attached;
+      undo.disabled=!!edited;
+      info.classList.toggle('iso-warning',!!edited);
+      if(edited){
+        info.textContent=attached.stale?
+          tr('文件已变化，预览也已手动编辑。请自行更新或移除旧片段，首条请求将发送框内全文。','Files changed after a preview edit. Update or remove stale excerpts before the first request sends this text.'):
+          tr('预览已手动编辑，请自行核对或移除。首条请求会发送框内全文。','You edited the preview. Review or remove it manually. The first request includes the entire task text.');
+      }else if(attached){
+        info.textContent=tr('已附加到任务说明。首条请求会发送预览，请先检查。','Added to the task. Review the preview before the first request sends it.');
+      }else{
+        info.textContent=removed?
+          tr('输入文件已变化，旧预览已移除。需要时请重新附加。','The files changed. The old preview was removed. Append it again if needed.'):
+          tr('可选。文件片段会随首条请求发送，请先检查。','Optional. Review file excerpts before sending them in the first request.');
+      }
+    }
+    function appendPreview(){
+      if(preview.disabled||attached)return;
+      const inputs=readFiles();
+      if(!inputs)return;
+      const original=goal.value;
+      const result=window.foreshadowPrepare(original,inputs);
+      if(result===original||!result.startsWith(original)||result.length>goal.maxLength)
+        return error(tr('没有可预览的文件或任务空间不足。可直接运行，或缩短说明后重试。','No eligible files or insufficient space. Run without a preview or shorten the task.'));
+      const fragment=result.slice(original.length);
+      const marker=fragment.split('\n').find(Boolean);
+      if(!marker||original.includes(marker))return error(tr('说明中已有预览，请先检查或移除。','Check or remove the preview already in the task.'));
+      issue.textContent='';removed=false;
+      attached={fragment,marker,stale:false};
+      goal.value=result;
+      updatePreview();
+      goal.focus();goal.setSelectionRange(original.length,original.length);
+    }
+    // Remove only the exact generated range. User edits before and after
+    // that range survive. Never restore an older copy of the whole task.
+    function removePreview(changed){
+      if(!attached)return;
+      const offset=exactOffset();
+      if(offset<0){attached.stale=attached.stale||changed;updatePreview();return;}
+      goal.value=goal.value.slice(0,offset)+goal.value.slice(offset+attached.fragment.length);
+      attached=null;removed=changed;issue.textContent='';updatePreview();
+      if(!changed){goal.focus();goal.setSelectionRange(offset,offset);}
+    }
     function count(){return files.reduce((sum,f)=>sum+f.content.value.length,0);}
     function refreshInputs(){
+      updatePreview();
       const size=count();
       total.textContent=tr('仅 UTF-8 文本，共 ','UTF-8 text only · ')+size.toLocaleString('en-US')+' / 200,000 '+tr('字符','characters');
       total.classList.toggle('problem',size>maxText);
@@ -99,13 +161,14 @@ function createIsolated({el,icon,bridge,errorText,tr}){
       content.ariaLabel=tr('文件内容','File contents');content.placeholder=tr('粘贴 UTF-8 内容','Paste UTF-8 text');
       const file={name,content};
       const remove=button(null,'text-button danger',tr('移除','Remove'),()=>{
-        files.splice(files.indexOf(file),1);box.remove();refreshInputs();add.focus();
+        files.splice(files.indexOf(file),1);box.remove();removePreview(true);refreshInputs();add.focus();
       });
-      files.push(file);bar.append(name,remove);box.append(bar,content);sources.append(box);refreshInputs();
+      files.push(file);bar.append(name,remove);box.append(bar,content);sources.append(box);removePreview(true);refreshInputs();
       return file;
     }
     for(const file of draft?.files||[])addFile(file.name,file.content);
-    form.append(row,goalBar,goal,fileBar,sources,total);
+    attached=draft?.preview||null;
+    form.append(row,goalBar,goal,previewRow,fileBar,sources,total);
     const submit=el('div','iso-launch');
     const start=button('isolatedStart','memory-use',tr('确认并运行','Review and run'),submitTask);
     submit.append(el('p',null,tr('确认后会消耗模型额度。容器和记录保留在本机，可在任务列表中删除。','Running uses model quota. Local records and containers stay until you delete the task.')),start);
@@ -114,12 +177,7 @@ function createIsolated({el,icon,bridge,errorText,tr}){
       issue.textContent=text;
       if(input){input.focus();input.scrollIntoView({block:'nearest'});}
     }
-    function submitTask(){
-      if(start.disabled||!Object.hasOwn(models,provider.value))return;
-      if(!goal.value.trim()||goal.value.length>goal.maxLength)
-        return error(tr('请填写任务，最多 32,000 字符。','Enter a task up to 32,000 characters.'),goal);
-      if(!minutes.checkValidity())return error(tr('时限须为 1 至 60 的整数。','Enter 1–60 whole minutes.'),minutes);
-      if(!turns.checkValidity())return error(tr('最多回复须为 1 至 80 的整数。','Enter a reply cap from 1 to 80.'),turns);
+    function readFiles(){
       if(count()>maxText)return error(tr('输入文件合计超过 200,000 字符。','The files exceed 200,000 characters in total.'),files.at(-1)?.content);
       const data=new Map();
       for(const file of files){
@@ -132,6 +190,16 @@ function createIsolated({el,icon,bridge,errorText,tr}){
       const inputs=Object.fromEntries(data);
       if(JSON.stringify(inputs).length>202000)
         return error(tr('计入文件名、换行和转义后材料过长，请缩短后重试。','Please shorten the files. Names, line breaks and escapes also count toward the transfer limit.'),files.at(-1)?.content);
+      return inputs;
+    }
+    function submitTask(){
+      if(start.disabled||!Object.hasOwn(models,provider.value))return;
+      if(!goal.value.trim()||goal.value.length>goal.maxLength)
+        return error(tr('请填写任务，最多 32,000 字符。','Enter a task up to 32,000 characters.'),goal);
+      if(!minutes.checkValidity())return error(tr('时限须为 1 至 60 的整数。','Enter 1–60 whole minutes.'),minutes);
+      if(!turns.checkValidity())return error(tr('最多回复须为 1 至 80 的整数。','Enter a reply cap from 1 to 80.'),turns);
+      const inputs=readFiles();
+      if(!inputs)return;
       request({action:'new',task:{provider:provider.value,model:models[provider.value],goal:goal.value,
         minutes:minutes.valueAsNumber,turns:turns.valueAsNumber,files:inputs}});
     }
@@ -260,7 +328,7 @@ function createIsolated({el,icon,bridge,errorText,tr}){
         if(action==='stop')stopping=input.id;
         if(!state.busy)stopping='';
         if(added){
-          draft=undefined;goal.value='';files.length=0;sources.replaceChildren();refreshInputs();
+          draft=undefined;attached=null;removed=false;goal.value='';files.length=0;sources.replaceChildren();refreshInputs();
         }
         if(added||(initial&&!interacted&&(next.busy||next.items.length))){
           page='list';body.scrollTop=0;
@@ -275,11 +343,15 @@ function createIsolated({el,icon,bridge,errorText,tr}){
       }
     }
     body.append(create,history);dialog.replaceChildren(head,controls,status,issue,body);
-    form.oninput=()=>{interacted=true;refreshInputs();};
+    form.oninput=e=>{
+      interacted=true;
+      if(sources.contains(e.target))removePreview(true);
+      refreshInputs();
+    };
     form.onclick=()=>{interacted=true;};
     dialog.onclose=()=>{
       clearTimeout(poll);alive=false;
-      draft={provider:provider.value,minutes:minutes.value,turns:turns.value,goal:goal.value,
+      draft={provider:provider.value,minutes:minutes.value,turns:turns.value,goal:goal.value,preview:attached,
         files:files.map(f=>({name:f.name.value,content:f.content.value}))};
       dialog.replaceChildren();dialog.onclose=null;
     };

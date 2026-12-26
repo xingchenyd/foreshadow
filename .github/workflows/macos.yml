@@ -83,6 +83,7 @@ jobs:
           exe="$app/Contents/MacOS/Foreshadow Agent"
           npm --prefix desktop run test:bundle -- "$app"
           npm --prefix desktop run test:mac -- "$app"
+          node desktop/scripts/smoke-isolated.cjs "$exe"
           node desktop/scripts/smoke-delivery.cjs "$exe"
           node desktop/scripts/smoke-context.cjs "$exe"
           node desktop/scripts/smoke-answers.cjs "$exe"
